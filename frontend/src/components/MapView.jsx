@@ -4,6 +4,7 @@ import L from "leaflet";
 import { BREAKPOINTS, pm25Color, pm25ToEpaAqi } from "../utils/aqi.js";
 import { LanguageContext } from '../App';
 import { t, translateCategory } from '../i18n';
+import { localStamp } from "../utils/time.js";
 import "./MapView.css";
 
 // Basemap: Stadia Maps "Alidade Smooth Dark", the near-black successor to
@@ -422,7 +423,7 @@ const GEOJSON_STATUS_KEYS = {
 const SLOW_LOAD_MS = 6000;
 
 const MapViewContent = forwardRef(
-  ({ geojson, geojsonStatus, predictions, onTractSelect, onBackgroundClick, selectedGeoid, searchMarker, sensorMarkers, existingSensors, activeTab = "map", generatedAt = null, liveLayersSupported = false }, _ref) => {
+  ({ geojson, geojsonStatus, predictions, onTractSelect, onBackgroundClick, selectedGeoid, searchMarker, sensorMarkers, existingSensors, activeTab = "map", generatedAt = null, savedAt = null, liveLayersSupported = false }, _ref) => {
     const { lang } = useContext(LanguageContext);
     const langRef = useRef(lang);
     useEffect(() => { langRef.current = lang; }, [lang]);
@@ -771,6 +772,11 @@ const MapViewContent = forwardRef(
     const statusKey = loadPending
       ? (loadSlow ? "map_waking_server" : "map_loading_tracts")
       : GEOJSON_STATUS_KEYS[geojsonStatus];
+    // The map is drawn from the saved copy: say how old it is, out of the way
+    // at the top, until live data replaces it.
+    const savedNote = !statusKey && savedAt
+      ? t(lang, "map_showing_saved", localStamp(savedAt, lang) ?? "")
+      : null;
 
     return (
       <div style={{ position: "relative", height: "100%", width: "100%" }}>
@@ -964,11 +970,11 @@ const MapViewContent = forwardRef(
         </MapContainer>
 
         {/* Always mounted so screen readers pick up the status change. */}
-        <div className="map-status-overlay" role="status" aria-live="polite">
-          {statusKey && (
+        <div className={`map-status-overlay${savedNote ? " is-note" : ""}`} role="status" aria-live="polite">
+          {(statusKey || savedNote) && (
             <div className={`map-status-card${geojsonStatus === "error" ? " is-error" : ""}`}>
               <span className="map-status-spinner" aria-hidden="true" />
-              <span>{t(lang, statusKey)}</span>
+              <span>{statusKey ? t(lang, statusKey) : savedNote}</span>
             </div>
           )}
         </div>

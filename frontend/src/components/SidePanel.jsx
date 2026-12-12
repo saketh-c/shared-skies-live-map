@@ -3,34 +3,13 @@ import { useContext, useEffect, useMemo, useState, memo } from "react";
 import { LanguageContext } from "../App";
 import { t, translateCategory, translateHealth, formatPercentile } from "../i18n";
 import SidebarHeader from "./SidebarHeader.jsx";
+import { localDateTime, localTime } from "../utils/time.js";
 
 const MISSING = "N/A";
 
 function fmt(val, decimals = 1) {
   if (val == null || isNaN(val)) return MISSING;
   return Number(val).toFixed(decimals);
-}
-
-// Local clock time of an ISO timestamp, e.g. "2:53 PM"; null if unparseable.
-function localTime(iso, lang) {
-  const ts = Date.parse(iso);
-  if (Number.isNaN(ts)) return null;
-  return new Date(ts).toLocaleTimeString(lang === "es" ? "es-US" : "en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
-
-// Date and time, for stamps that can be from yesterday.
-function localDateTime(iso, lang) {
-  const ts = Date.parse(iso);
-  if (Number.isNaN(ts)) return null;
-  return new Date(ts).toLocaleString(lang === "es" ? "es-US" : "en-US", {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
 }
 
 const DEFAULT_REFRESH_MIN = 15;
@@ -47,7 +26,9 @@ function UpdatedAgo({ generatedAt, lang }) {
   if (Number.isNaN(ts)) return null;
   // Clamp: a client clock running behind the server would otherwise go negative.
   const min = Math.max(0, Math.floor((now - ts) / 60000));
-  return min < 1 ? t(lang, "updated_just_now") : t(lang, "updated_minutes_ago", min);
+  if (min < 1) return t(lang, "updated_just_now");
+  // The saved copy shown while the server wakes up can be hours old.
+  return min < 120 ? t(lang, "updated_minutes_ago", min) : t(lang, "updated_hours_ago", Math.floor(min / 60));
 }
 
 // Credits that only hold while the backend actually uses the source: AirNow

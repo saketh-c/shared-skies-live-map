@@ -1,0 +1,57 @@
+name: Map snapshot
+
+# Saves a copy of the live predictions that the website shows while the free
+# Render backend wakes up, so visitors see a map within seconds instead of a
+# loading screen (SNAPSHOT_PREDICTIONS_URL in frontend/src/App.jsx).
+#
+# The copy lives in a commit that is on no branch, pointed at by the tag
+# map-snapshot, and is read from
+#   https://raw.githubusercontent.com/saketh-c/shared-skies-live-map/map-snapshot/predictions.json
+# scripts/build_map_snapshot.py lists the checks; a failed run leaves the
+# previous copy in place.
+#
+# Runs on every push to main and on a schedule. GitHub starts scheduled runs
+# late or skips them when it is busy, so the copy can be hours old; the website
+# labels it with its time. GitHub turns schedules off after 60 days without a
+# commit; re-enable from the Actions tab if that happens.
+#
+# Deploy safety: only the tag moves. Vercel and Render deploy branches, not
+# tags, and a push made with GITHUB_TOKEN starts no other workflow.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '7,27,47 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: map-snapshot
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+      - name: Fetch and check the live predictions
+        # Waits up to 10 min for a sleeping backend (which also wakes it).
+        run: python3 scripts/build_map_snapshot.py --out-dir "$RUNNER_TEMP/snap"
+      - name: Point the map-snapshot tag at the new copy
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          generated=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["generated_at"])' "$RUNNER_TEMP/snap/predictions.json")
+          blob=$(git hash-object -w "$RUNNER_TEMP/snap/predictions.json")
+          tree=$(printf '100644 blob %s\tpredictions.json\n' "$blob" | git mktree)
+          commit=$(git commit-tree "$tree" -m "Map snapshot of predictions generated at $generated")
+          git push --force origin "${commit}:refs/tags/map-snapshot"
+          echo "map-snapshot -> ${commit} (${generated})"

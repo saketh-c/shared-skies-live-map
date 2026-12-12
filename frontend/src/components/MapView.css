@@ -48,6 +48,16 @@
   line-height: 1.4;
 }
 .map-status-card.is-error { border-color: rgba(239, 68, 68, 0.45); }
+/* The saved-copy note sits at the top, left of the search box, so the map
+   under it stays readable. */
+.map-status-overlay.is-note {
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 16px 372px 0 56px;
+}
+@media (max-width: 700px) {
+  .map-status-overlay.is-note { padding: 84px 12px 0; }
+}
 .map-status-spinner {
   flex: none;
   width: 14px;

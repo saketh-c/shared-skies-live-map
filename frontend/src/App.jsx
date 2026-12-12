@@ -27,6 +27,16 @@ const RETRY_DELAYS_MS = [2000, 5000, 15000, 30000, 60000];
 const retryDelay = (attempt) => RETRY_DELAYS_MS[Math.min(attempt, RETRY_DELAYS_MS.length - 1)];
 // Failures before the map overlay stops saying "waking up" and says "error".
 const GEOJSON_WAKING_ATTEMPTS = 4;
+// While the backend is waking up, the map is drawn from saved copies instead of
+// a loading screen: the tract shapes from the repo (the same file the backend
+// serves) and the predictions from the map-snapshot tag, which
+// .github/workflows/map-snapshot.yml keeps current. Live predictions replace
+// the saved ones as soon as the backend answers.
+const RAW_REPO = "https://raw.githubusercontent.com/saketh-c/shared-skies-live-map";
+const SAVED_GEOJSON_URL = `${RAW_REPO}/main/backend/static/texas_all_tracts.geojson`;
+const SAVED_PREDICTIONS_URL = `${RAW_REPO}/map-snapshot/predictions.json`;
+// An awake backend starts answering in well under a second.
+const SAVED_COPY_AFTER_MS = 4000;
 // The first sensor-placement solve after a cold start can outlast the gateway.
 const QUANTUM_RETRY_DELAYS_MS = [5000, 15000, 30000];
 const VISIT_KEY = "ssi_visit_sent";
@@ -51,6 +61,8 @@ function TabFallback() {
 
 export default function App() {
   const [predictions, setPredictions] = useState(null);
+  // True while `predictions` is the saved copy rather than live data.
+  const [showingSaved, setShowingSaved] = useState(false);
   const [geojson, setGeojson] = useState(null);
   const [geojsonStatus, setGeojsonStatus] = useState("loading");
   // Store only the geoid; the tract itself is derived from the latest
@@ -75,6 +87,10 @@ export default function App() {
   const geoAttemptRef = useRef(0);
   const geoInFlightRef = useRef(false);
   const geoLoadedRef = useRef(false);
+  const geoRespondedRef = useRef(false); // the backend has started sending shapes
+  const geoCtrlRef = useRef(null);
+  const liveLoadedRef = useRef(false);
+  const savedCopyRef = useRef("idle"); // idle -> loading -> done (once per page load)
   const weatherCtrlRef = useRef(null);
   const pendingSearchRef = useRef(null);
   const visitStateRef = useRef("idle");
@@ -100,29 +116,74 @@ export default function App() {
 
   useEffect(() => { predictionsRef.current = predictions; }, [predictions]);
 
+  // Draws the map from the saved copies when the backend is slow to answer or
+  // failing. Runs at most once per page load; the live requests keep retrying
+  // meanwhile, and whatever live data arrives wins.
+  const loadSavedCopy = useCallback(async () => {
+    if (savedCopyRef.current !== "idle") return;
+    const needPredictions = !liveLoadedRef.current;
+    const needShapes = !geoLoadedRef.current && !geoRespondedRef.current;
+    if (!needPredictions && !needShapes) return;
+    savedCopyRef.current = "loading";
+    const getJson = async (url) => {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    };
+    const [saved, shapes] = await Promise.allSettled([
+      needPredictions ? getJson(SAVED_PREDICTIONS_URL) : null,
+      needShapes ? getJson(SAVED_GEOJSON_URL) : null,
+    ]);
+    if (shapes.status === "fulfilled" && shapes.value?.features?.[0]?.geometry && !geoLoadedRef.current) {
+      geoLoadedRef.current = true;
+      clearTimeout(geoTimerRef.current);
+      geoCtrlRef.current?.abort();
+      setGeojson(shapes.value);
+      setGeojsonStatus("ready");
+    }
+    const data = saved.status === "fulfilled" ? saved.value : null;
+    if (data?.tracts?.length > 0 && data.generated_at && !liveLoadedRef.current) {
+      setPredictions(data);
+      setShowingSaved(true);
+    }
+    for (const r of [saved, shapes]) {
+      if (r.status === "rejected") console.warn("Saved map copy unavailable:", r.reason?.message);
+    }
+    savedCopyRef.current = "done";
+  }, []);
+
   const fetchGeojson = useCallback(async () => {
     if (geoLoadedRef.current || geoInFlightRef.current) return;
     geoInFlightRef.current = true;
     clearTimeout(geoTimerRef.current);
+    const ctrl = new AbortController();
+    geoCtrlRef.current = ctrl;
     try {
-      const res = await fetch(`${API_BASE}/api/texas/tracts/geojson`);
+      const res = await fetch(`${API_BASE}/api/texas/tracts/geojson`, { signal: ctrl.signal });
       if (!res.ok) throw new Error(`GeoJSON error ${res.status}`);
+      // The server is awake and sending shapes; the saved copy isn't needed.
+      geoRespondedRef.current = true;
       const data = await res.json();
       if (!(data.features?.length > 0 && data.features[0].geometry)) {
         throw new Error("GeoJSON has no tract geometry");
       }
+      if (geoLoadedRef.current) return; // the saved copy (same shapes) got there first
       geoLoadedRef.current = true;
       setGeojson(data);
       setGeojsonStatus("ready");
     } catch (e) {
+      geoRespondedRef.current = false;
+      if (geoLoadedRef.current) return; // aborted because the saved copy loaded
       const attempt = geoAttemptRef.current++;
       console.warn(`Tract GeoJSON failed (attempt ${attempt + 1}), retrying:`, e.message);
       setGeojsonStatus(attempt + 1 < GEOJSON_WAKING_ATTEMPTS ? "retrying" : "error");
       geoTimerRef.current = setTimeout(fetchGeojson, retryDelay(attempt));
+      loadSavedCopy();
     } finally {
       geoInFlightRef.current = false;
+      if (geoCtrlRef.current === ctrl) geoCtrlRef.current = null;
     }
-  }, []);
+  }, [loadSavedCopy]);
 
   const fetchPredictions = useCallback(async () => {
     if (predInFlightRef.current) return;
@@ -135,11 +196,14 @@ export default function App() {
       if (!res.ok) throw new Error(`API error ${res.status}`);
       const data = await res.json();
       ok = true;
+      liveLoadedRef.current = true;
       lastFetchRef.current = Date.now();
       predAttemptRef.current = 0;
       // Most polls return the batch we already have; keeping the old object
-      // avoids restyling every tract polygon for nothing.
+      // avoids restyling every tract polygon for nothing. A saved copy of the
+      // same batch is the same data.
       setPredictions((prev) => (prev && prev.generated_at === data.generated_at ? prev : data));
+      setShowingSaved(false);
       setError(null);
       // A successful poll means the server is awake, so retry the tract
       // shapes now instead of waiting out the backoff.
@@ -148,6 +212,7 @@ export default function App() {
       console.error("Failed to fetch predictions:", e);
       predAttemptRef.current += 1;
       setError(e.message);
+      if (!liveLoadedRef.current) loadSavedCopy();
     } finally {
       predInFlightRef.current = false;
       setRefreshing(false);
@@ -159,11 +224,12 @@ export default function App() {
         ok ? POLL_MS : retryDelay(predAttemptRef.current - 1),
       );
     }
-  }, [fetchGeojson]);
+  }, [fetchGeojson, loadSavedCopy]);
 
   useEffect(() => {
     fetchPredictions();
     fetchGeojson();
+    const savedCopyTimer = setTimeout(loadSavedCopy, SAVED_COPY_AFTER_MS);
     const onVisibility = () => {
       clearTimeout(predTimerRef.current);
       if (document.hidden) return;
@@ -176,13 +242,16 @@ export default function App() {
       document.removeEventListener("visibilitychange", onVisibility);
       clearTimeout(predTimerRef.current);
       clearTimeout(geoTimerRef.current);
+      clearTimeout(savedCopyTimer);
     };
-  }, [fetchPredictions, fetchGeojson]);
+  }, [fetchPredictions, fetchGeojson, loadSavedCopy]);
 
   // Count a visit at most once per browser session; later loads in the same
-  // session only read the total. Re-tried once predictions arrive, in case the
-  // first attempt hit a sleeping server.
+  // session only read the total. Re-tried once live predictions arrive (the
+  // saved copy says nothing about the server), in case the first attempt hit a
+  // sleeping server.
   const predictionsLoaded = predictions != null;
+  const liveLoaded = predictionsLoaded && !showingSaved;
   useEffect(() => {
     if (visitStateRef.current !== "idle") return;
     visitStateRef.current = "inflight";
@@ -205,7 +274,7 @@ export default function App() {
         visitStateRef.current = "idle";
       }
     })();
-  }, [predictionsLoaded]);
+  }, [liveLoaded]);
 
   const tractsByGeoid = useMemo(() => {
     const m = new Map();
@@ -332,7 +401,8 @@ export default function App() {
   const sensorMarkersForMap = activeTab === "quantum" ? quantumSensors : null;
   // A backend that calibrates to EPA monitors also serves /api/live/sensors;
   // an older one has neither, and the map then never requests the endpoint.
-  const liveLayersSupported = predictions != null &&
+  // Not while the saved copy is up: the server those layers come from is asleep.
+  const liveLayersSupported = liveLoaded &&
     (predictions.calibration != null || predictions.data_sources?.airnow_monitors != null);
   const existingSensorsForMap = activeTab === "quantum" ? existingSensors : null;
 
@@ -442,6 +512,7 @@ export default function App() {
             existingSensors={existingSensorsForMap}
             activeTab={activeTab}
             generatedAt={predictions?.generated_at ?? null}
+            savedAt={showingSaved ? predictions.generated_at : null}
             liveLayersSupported={liveLayersSupported}
           />
         </div>
