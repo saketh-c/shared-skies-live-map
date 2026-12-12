@@ -20,8 +20,9 @@ const API_BASE = import.meta.env.VITE_API_URL || "";
 // every 5 min shows each new batch within ~5 min; unchanged polls are cheap
 // because the response carries an ETag and the browser revalidates with a 304.
 const POLL_MS = 5 * 60 * 1000;
-// Render free-tier cold starts take 30-60 s, so back off quickly at first and
-// then settle at one attempt per minute.
+// A Render free-tier cold start (boot, model load, first compute) can take a
+// few minutes, so back off quickly at first and then settle at one attempt
+// per minute.
 const RETRY_DELAYS_MS = [2000, 5000, 15000, 30000, 60000];
 const retryDelay = (attempt) => RETRY_DELAYS_MS[Math.min(attempt, RETRY_DELAYS_MS.length - 1)];
 // Failures before the map overlay stops saying "waking up" and says "error".

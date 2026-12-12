@@ -116,7 +116,7 @@ The backend runs on Render's free tier (one uvicorn process, 512 MB RAM, ephemer
 | `OPENMETEO_GRID_TTL_MIN` | 360 | Weather and CAMS grid refresh interval. |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | unset | Persistent visit counter. Without them the count lives in SQLite and resets on every Render restart. |
 | `ALLOWED_ORIGINS` | `*` | Comma-separated CORS allowlist. |
-| `KEEPALIVE_URL`, `KEEPALIVE_INTERVAL` | `RENDER_EXTERNAL_URL`, 840 s | The server pings its own public `/api/health` every 14 min so the free tier does not spin it down. |
+| `KEEPALIVE_URL`, `KEEPALIVE_INTERVAL` | `RENDER_EXTERNAL_URL`, 300 s | The server pings its own public `/api/health` every 5 min so the free tier does not spin it down (`.github/workflows/keep-warm.yml` also pings it from outside). |
 | `SSI_SNAPSHOTS_DIR` | `backend/static/snapshots` | Where the latest inputs and results are written. On Render this disk is wiped on every restart or deploy. |
 | `PYTHON_VERSION`, `MALLOC_ARENA_MAX`, `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS` | see `render.yaml` | Python version and memory settings for the 512 MB instance. |
 

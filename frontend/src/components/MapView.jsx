@@ -416,9 +416,10 @@ const GEOJSON_STATUS_KEYS = {
   retrying: "map_waking_server",
   error: "map_tracts_error",
 };
-// Shapes loaded but predictions still pending: after this long it is most
-// likely a cold start waiting on the first compute, so say so.
-const PREDICTIONS_SLOW_MS = 6000;
+// Shapes or predictions still pending after this long: most likely a cold
+// start (Render holds the request open while the server boots and runs its
+// first compute), so say so instead of a bare "Loading".
+const SLOW_LOAD_MS = 6000;
 
 const MapViewContent = forwardRef(
   ({ geojson, geojsonStatus, predictions, onTractSelect, onBackgroundClick, selectedGeoid, searchMarker, sensorMarkers, existingSensors, activeTab = "map", generatedAt = null, liveLayersSupported = false }, _ref) => {
@@ -760,14 +761,15 @@ const MapViewContent = forwardRef(
     // The shapes alone can't be drawn (hasPolygons needs predictions too), so
     // keep an overlay up until predictions arrive instead of a bare basemap.
     const predictionsPending = geojsonStatus === "ready" && predictions.length === 0;
-    const [predictionsSlow, setPredictionsSlow] = useState(false);
+    const loadPending = geojsonStatus === "loading" || predictionsPending;
+    const [loadSlow, setLoadSlow] = useState(false);
     useEffect(() => {
-      if (!predictionsPending) { setPredictionsSlow(false); return; }
-      const id = setTimeout(() => setPredictionsSlow(true), PREDICTIONS_SLOW_MS);
+      if (!loadPending) { setLoadSlow(false); return; }
+      const id = setTimeout(() => setLoadSlow(true), SLOW_LOAD_MS);
       return () => clearTimeout(id);
-    }, [predictionsPending]);
-    const statusKey = predictionsPending
-      ? (predictionsSlow ? "map_waking_server" : "map_loading_tracts")
+    }, [loadPending]);
+    const statusKey = loadPending
+      ? (loadSlow ? "map_waking_server" : "map_loading_tracts")
       : GEOJSON_STATUS_KEYS[geojsonStatus];
 
     return (

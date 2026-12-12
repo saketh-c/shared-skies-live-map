@@ -1,0 +1,31 @@
+name: Keep backend warm
+
+# Render's free instance shuts down after 15 minutes without inbound traffic,
+# and a cold start (boot, model load, first compute) leaves the map on
+# "Loading" for minutes. The backend also pings itself (KEEPALIVE_INTERVAL in
+# backend/main.py); this is a second pinger from outside. GitHub starts
+# scheduled workflows late, or skips them, when it is busy, so this narrows the
+# gaps rather than guaranteeing none: only a paid Render instance never sleeps.
+# GitHub turns scheduled workflows off after 60 days without a commit; re-enable
+# it from the Actions tab if that happens.
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: keep-warm
+  cancel-in-progress: true
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Ping the API (waits out a cold start)
+        run: |
+          curl -sS -o /dev/null -m 300 --retry 2 --retry-delay 15 \
+            -w "health -> HTTP %{http_code} in %{time_total}s\n" \
+            https://shared-skies-backend.onrender.com/api/health || true

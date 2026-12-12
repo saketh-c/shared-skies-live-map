@@ -119,9 +119,11 @@ async def lifespan(app: FastAPI):
 
     state["refresh_task"] = asyncio.create_task(refresh_loop(), name="refresh-loop")
 
-    # Keepalive loop: pings an external URL every ~14 min so Render's free tier
-    # never spins us down. Internal health() calls do NOT count as external traffic
-    # to Render; we must actually hit the public URL.
+    # Keepalive loop: pings an external URL every 5 min so Render's free tier
+    # never spins us down (it does after 15 min without inbound traffic; a 14-min
+    # interval left too little slack while a compute slows the ping). Internal
+    # health() calls do NOT count as external traffic to Render; we must
+    # actually hit the public URL. .github/workflows/keep-warm.yml pings too.
     async def _keepalive_loop():
         # Prefer explicit override, otherwise auto-detect Render's public URL.
         url = (
@@ -131,9 +133,9 @@ async def lifespan(app: FastAPI):
         if url:
             url = url.rstrip("/") + "/api/health"
         try:
-            interval = int(os.environ.get("KEEPALIVE_INTERVAL", "840"))  # 14 min
+            interval = int(os.environ.get("KEEPALIVE_INTERVAL", "300"))  # 5 min
         except Exception:
-            interval = 840
+            interval = 300
 
         if not url:
             print("Keepalive: no KEEPALIVE_URL or RENDER_EXTERNAL_URL set; disabled. "
