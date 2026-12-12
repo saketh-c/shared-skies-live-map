@@ -3,8 +3,8 @@
 The backend is a single uvicorn process, so plain dicts are enough: no Redis,
 no extra dependency. Memory is bounded by evicting the least recently seen
 keys once a table reaches its cap, and keys are stored as 8-byte digests, so a
-flood of spoofed or rotating IPs fills all three tables in main.py with under
-7 MB (measured). The per-IP limits trust X-Forwarded-For, so main.py also keeps
+flood of spoofed or rotating IPs fills all three tables in backend/limits.py with under
+7 MB (measured). The per-IP limits trust X-Forwarded-For, so limits.py also keeps
 global budgets (a single-key FixedWindowLimiter) on every upstream call a
 request can trigger.
 """

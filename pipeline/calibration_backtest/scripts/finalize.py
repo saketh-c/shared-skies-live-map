@@ -63,7 +63,7 @@ def main():
                                "ATM (README 'Mixed PM2.5 basis') removed; median pool "
                                f"{int(d.groupby('date')['n_pa'].first().median())} sensors; "
                                "no day had < 50"),
-            "model_value": ("backend.main.run_predictions_batch on the production bundle at each "
+            "model_value": ("backend.model.run_predictions_batch on the production bundle at each "
                             "monitor's coordinates; neighbor features from "
                             "backend.purpleair.compute_neighbor_features; batch == per-day "
                             "production call (max |diff| 0 over 8 random days)"),

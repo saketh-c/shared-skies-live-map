@@ -33,7 +33,8 @@ OUT = sys.argv[3]
 sys.path.insert(0, REPO)
 os.chdir(REPO)
 
-import backend.main as M  # noqa: E402
+from backend import config, weather_feed  # noqa: E402
+from backend import model as M  # noqa: E402
 from backend.purpleair import compute_neighbor_features  # noqa: E402
 
 MIN_POOL = 50
@@ -60,7 +61,7 @@ REGION_ANCHORS = [
 
 
 def hav(lat1, lon1, lat2, lon2):
-    return M._haversine_km_np(lat1, lon1, lat2, lon2)
+    return M.haversine_km_np(lat1, lon1, lat2, lon2)
 
 
 def region_of(lat, lon, state):
@@ -115,7 +116,7 @@ def main():
     hms_last = hms["date"].max()
     aq_last = aq.index.get_level_values("date").max()
 
-    with open(M.TRAINING_SENSORS_PATH) as f:
+    with open(config.TRAINING_SENSORS_PATH) as f:
         ts = json.load(f)
     ts_lat = np.array([s["lat"] for s in ts], float)
     ts_lon = np.array([s["lon"] for s in ts], float)
@@ -170,7 +171,7 @@ def main():
         df["aod"] = aqv["aod"].to_numpy()
         df["cams_pm25"] = aqv["cams_pm25"].to_numpy()
         tsd = np.min(hav(mlat[:, None], mlon[:, None], ts_lat[None, :], ts_lon[None, :]), axis=1)
-        df["dist_to_nearest_sensor"] = np.clip(tsd, 0.0, M.DIST_TO_SENSOR_MAX_KM)
+        df["dist_to_nearest_sensor"] = np.clip(tsd, 0.0, config.DIST_TO_SENSOR_MAX_KM)
         df["dist_to_coast"] = M._min_dist_to_points(mlat, mlon, M.TX_COAST_POINTS)
         for c in TEMPORAL_COLS:
             df[c] = float(shared[c])
@@ -185,11 +186,11 @@ def main():
 
     # One batch, production code path. Every model feature is a per-row column
     # here, so the shared weather/temporal scalars only matter for NaN fills.
-    M.state["bundle"] = M._load_bundle()
+    M.state["bundle"] = M.load_bundle()
     feats = M.state["bundle"]["feature_names"]
     missing = [f for f in feats if f not in data.columns and f not in ("latitude", "longitude")]
     print("features not supplied per row (training fill):", missing)
-    wfb = M._weather_fallback()
+    wfb = weather_feed.weather_fallback()
     tmp0 = M.get_temporal(datetime(2024, 6, 15, 12, tzinfo=timezone.utc))
     t1 = time.time()
     X = data[["lat", "lon"] + [f for f in feats if f in data.columns]].copy()

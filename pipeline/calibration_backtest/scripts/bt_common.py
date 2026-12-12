@@ -17,7 +17,7 @@ REGIONS = ["El Paso/far West", "Panhandle/South Plains", "DFW", "Houston/Gulf",
 
 
 def hav(lat1, lon1, lat2, lon2):
-    """Great-circle km; the same formula as backend.main._haversine_km_np."""
+    """Great-circle km; the same formula as backend.model.haversine_km_np."""
     lat1, lon1, lat2, lon2 = map(np.radians, (lat1, lon1, lat2, lon2))
     a = (np.sin((lat2 - lat1) / 2.0) ** 2
          + np.cos(lat1) * np.cos(lat2) * np.sin((lon2 - lon1) / 2.0) ** 2)

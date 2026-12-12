@@ -12,6 +12,10 @@ import numpy as np
 import pytest
 
 import backend.main as main
+from backend import airnow_feed, aqi, config, limits, placement, visits, weather_feed
+# Not plain `predictions`: that name is the conftest fixture holding the payload.
+from backend import predictions as predictions_module
+from backend.state import EPOCH
 from backend.ratelimit import RecentKeys
 
 TOP_LEVEL_KEYS = ["region", "display_name", "generated_at", "expires_at", "weather",
@@ -170,20 +174,20 @@ def test_city_and_tract_match_the_map(client, predictions):
 
 @pytest.fixture
 def fresh_visits(monkeypatch):
-    monkeypatch.setattr(main, "_visit_dedupe", RecentKeys(main.VISIT_DEDUPE_MIN * 60.0))
-    monkeypatch.setattr(main, "_public_visits_cache",
-                        {"count": None, "expires": main._EPOCH})
+    monkeypatch.setattr(limits, "visit_dedupe", RecentKeys(limits.VISIT_DEDUPE_MIN * 60.0))
+    monkeypatch.setattr(visits, "_public_visits_cache",
+                        {"count": None, "expires": EPOCH})
 
 
 def test_visit_counts_once_per_ip(client, fresh_visits):
-    start = main._get_visit_count_sync()
+    start = visits._get_visit_count_sync()
 
     def visit(xff):
         r = client.post("/api/visit", headers={"X-Forwarded-For": xff})
         assert r.status_code == 200
         body = r.json()
         assert set(body) == {"visits"} and isinstance(body["visits"], int)
-        return main._get_visit_count_sync()
+        return visits._get_visit_count_sync()
 
     assert visit("203.0.113.10") == start + 1
     assert visit("203.0.113.10") == start + 1
@@ -192,8 +196,8 @@ def test_visit_counts_once_per_ip(client, fresh_visits):
 
 
 def test_visit_window_is_30_min():
-    assert main.VISIT_DEDUPE_MIN == 30
-    assert main._visit_dedupe.ttl_s == 30 * 60
+    assert limits.VISIT_DEDUPE_MIN == 30
+    assert limits.visit_dedupe.ttl_s == 30 * 60
 
 
 def test_metrics_shape(client):
@@ -229,12 +233,12 @@ def test_sensor_placement_cold_requests_share_one_solve(client, monkeypatch):
         while not release.is_set():
             await asyncio.sleep(0.01)
         result = {"methods": {}, "existing_sensors": [], "num_existing_sensors": 0}
-        main._quantum_cache = {"data": result,
+        placement.quantum_cache = {"data": result,
                                "expires": datetime.now(timezone.utc) + timedelta(hours=1)}
         return result
 
-    monkeypatch.setattr(main, "_quantum_cache", {"data": None, "expires": main._EPOCH})
-    monkeypatch.setattr(main, "_solve_quantum_and_cache", fake_solve)
+    monkeypatch.setattr(placement, "quantum_cache", {"data": None, "expires": EPOCH})
+    monkeypatch.setattr(placement, "solve_quantum_and_cache", fake_solve)
 
     with ThreadPoolExecutor(max_workers=5) as pool:
         futures = [pool.submit(client.get, "/api/quantum/sensor-placement") for _ in range(5)]
@@ -246,7 +250,7 @@ def test_sensor_placement_cold_requests_share_one_solve(client, monkeypatch):
 
 
 def test_solver_inputs_from_main(client, monkeypatch):
-    """main.py hands the solver NaN (unknown) for tracts with no LOSO residual,
+    """placement.py hands the solver NaN (unknown) for tracts with no LOSO residual,
     the current network as plain {lat, lon}, and the documented parameters."""
     from backend.quantum import qubo_solver
 
@@ -260,13 +264,13 @@ def test_solver_inputs_from_main(client, monkeypatch):
 
     monkeypatch.setattr(qubo_solver, "solve_quantum", fake_solve)
     monkeypatch.setattr(qubo_solver, "compute_coverage", lambda *a, **k: {})
-    result = asyncio.run(main._run_quantum_placement())
+    result = asyncio.run(placement._run_quantum_placement())
 
     kw = seen["kwargs"]
     assert (kw["k"], kw["num_reads"], kw["top_candidates"], kw["proximity_threshold_miles"]) == (
         25, 500, 120, 8.0)
     md = kw["model_disagreement"]
-    residuals = main._load_loso_residuals()
+    residuals = placement._load_loso_residuals()
     known = np.array([str(t["geoid"]) in residuals for t in seen["tracts"]])
     assert md.dtype == np.float64 and len(md) == len(seen["tracts"]) == 6896
     assert 0 < known.sum() < len(known)
@@ -336,9 +340,9 @@ def test_calibrated_cycle_end_to_end(client, monkeypatch, no_snapshots, restore_
     from backend import calibration as C
 
     airnow = _fake_airnow(main.state["tract_lookup"])
-    monkeypatch.setattr(main, "_current_airnow_means", lambda now: airnow)
+    monkeypatch.setattr(predictions_module, "current_airnow_means", lambda now: airnow)
     monkeypatch.setitem(main.state, "last_calibration", None)
-    result = asyncio.run(main._compute_texas_predictions())
+    result = asyncio.run(predictions_module._compute_texas_predictions())
 
     cal = result["calibration"]
     assert cal["applied"] is True and cal["method"] == C.METHOD_ID
@@ -359,8 +363,8 @@ def test_calibrated_cycle_end_to_end(client, monkeypatch, no_snapshots, restore_
     shown = np.array([t["pm25"] for t in tr])
     assert np.allclose(fit.apply(lat, lon, raw), shown, atol=0.011)
     assert (shown >= 0).all() and not np.array_equal(shown, raw)
-    assert all(t["epa_aqi"] == main.pm25_to_epa_aqi(t["pm25"]) for t in tr[:500])
-    assert all(t["color"] == main.pm25_info(t["pm25"])["color"] for t in tr[:500])
+    assert all(t["epa_aqi"] == aqi.pm25_to_epa_aqi(t["pm25"]) for t in tr[:500])
+    assert all(t["color"] == aqi.pm25_info(t["pm25"])["color"] for t in tr[:500])
 
     # Every endpoint serves this same cycle.
     assert client.get("/api/texas/predictions").json()["calibration"] == cal
@@ -387,8 +391,8 @@ def test_calibrated_cycle_end_to_end(client, monkeypatch, no_snapshots, restore_
     assert h["airnow_window_end"] == airnow["window_end"]
 
     # AirNow down next cycle: the fit is reused (no fresh held-out score).
-    monkeypatch.setattr(main, "_current_airnow_means", lambda now: None)
-    again = asyncio.run(main._compute_texas_predictions())
+    monkeypatch.setattr(predictions_module, "current_airnow_means", lambda now: None)
+    again = asyncio.run(predictions_module._compute_texas_predictions())
     cal2 = again["calibration"]
     assert cal2["applied"] is True and cal2["reused_from"] == cal["fitted_at"]
     assert cal2["loo"] is None and cal2["monitors_used"] == 30
@@ -398,9 +402,9 @@ def test_calibrated_cycle_end_to_end(client, monkeypatch, no_snapshots, restore_
     # Past CALIBRATION_REUSE_MAX_H the map goes back to raw values and says so.
     old = dict(main.state["last_calibration"])
     old["fitted_at"] = (datetime.now(timezone.utc)
-                        - timedelta(hours=main.CALIBRATION_REUSE_MAX_H + 1)).isoformat()
+                        - timedelta(hours=config.CALIBRATION_REUSE_MAX_H + 1)).isoformat()
     monkeypatch.setitem(main.state, "last_calibration", old)
-    stale = asyncio.run(main._compute_texas_predictions())
+    stale = asyncio.run(predictions_module._compute_texas_predictions())
     assert stale["calibration"]["applied"] is False
     assert stale["value_semantics"] == RAW_SEMANTICS
     assert all(t["pm25"] == t["pm25_model"] for t in stale["tracts"])
@@ -413,11 +417,11 @@ def test_calibration_error_serves_raw_map(client, monkeypatch, no_snapshots,
     def boom(*a, **k):
         raise RuntimeError("calibration bug")
 
-    monkeypatch.setattr(main, "_current_airnow_means",
+    monkeypatch.setattr(predictions_module, "current_airnow_means",
                         lambda now: _fake_airnow(main.state["tract_lookup"]))
     monkeypatch.setitem(main.state, "last_calibration", None)
     monkeypatch.setattr(C, "fit", boom)
-    result = asyncio.run(main._compute_texas_predictions())
+    result = asyncio.run(predictions_module._compute_texas_predictions())
     assert result["calibration"]["applied"] is False
     assert all(t["pm25"] == t["pm25_model"] for t in result["tracts"])
     s = client.get("/api/live/sensors").json()
@@ -434,13 +438,13 @@ def test_airnow_means_keep_only_regulatory_monitors(monkeypatch):
                        "aliases": []} for i, a in enumerate(ids)}
     store.hours = {h: {"fetched_at": now, "etag": None, "values": {a: 6.0 for a in ids}}
                    for h in target_hours(now)[:24]}
-    monkeypatch.setattr(main, "_airnow_store", store)
-    m = main._current_airnow_means(now)
+    monkeypatch.setattr(airnow_feed, "_airnow_store", store)
+    m = airnow_feed.current_airnow_means(now)
     assert m["usable"] is True
     assert [x["id"] for x in m["monitors"]] == ids[:12]
 
-    monkeypatch.setattr(main, "_airnow_store", AirNowStore())
-    assert main._current_airnow_means(now) is None
+    monkeypatch.setattr(airnow_feed, "_airnow_store", AirNowStore())
+    assert airnow_feed.current_airnow_means(now) is None
 
 
 def test_airnow_refresh_never_blocks_the_compute(monkeypatch, no_snapshots):
@@ -450,10 +454,10 @@ def test_airnow_refresh_never_blocks_the_compute(monkeypatch, no_snapshots):
         async def refresh(self, now=None):
             await asyncio.sleep(10)
 
-    monkeypatch.setattr(main, "_airnow_store", Slow())
-    monkeypatch.setattr(main, "AIRNOW_REFRESH_TIMEOUT_S", 0.2)
+    monkeypatch.setattr(airnow_feed, "_airnow_store", Slow())
+    monkeypatch.setattr(airnow_feed, "AIRNOW_REFRESH_TIMEOUT_S", 0.2)
     t0 = time.monotonic()
-    asyncio.run(main._refresh_airnow())        # times out quietly
+    asyncio.run(airnow_feed.refresh_airnow())        # times out quietly
     assert time.monotonic() - t0 < 2.0
 
 
@@ -480,8 +484,8 @@ def test_conditions_prefer_nws_then_open_meteo(client, monkeypatch, no_snapshots
     monkeypatch.setattr(airquality, "fetch_conditions_grid", open_meteo)
     for grid, source in ((nws_grid, "nws"), (nws_down, "open-meteo")):
         monkeypatch.setattr(nws, "fetch_conditions_grid", grid)
-        monkeypatch.setattr(main, "_conditions_cache", {"data": None, "expires": main._EPOCH})
-        w = asyncio.run(main.get_display_weather(30.2672, -97.7431))
+        monkeypatch.setattr(weather_feed, "conditions_cache", {"data": None, "expires": EPOCH})
+        w = asyncio.run(weather_feed.get_display_weather(30.2672, -97.7431))
         assert w["source"] == source and w["temperature"] == 70.0
     assert w.get("station") is None
 
@@ -500,13 +504,13 @@ def test_click_weather_prefers_nws(monkeypatch):
         return None
 
     monkeypatch.setattr(nws, "fetch_point_current", point)
-    assert asyncio.run(main.get_click_weather(30.2, -97.7)) == obs
+    assert asyncio.run(weather_feed.get_click_weather(30.2, -97.7)) == obs
 
     # NWS has nothing: the Open-Meteo path (offline here) then the grid fallback.
     monkeypatch.setattr(nws, "fetch_point_current", no_point)
-    monkeypatch.setitem(main._click_weather_cooldown, "until", main._EPOCH)
-    monkeypatch.setattr(main, "_conditions_cache", {"data": None, "expires": main._EPOCH})
-    w = asyncio.run(main.get_click_weather(30.2, -97.7))
+    monkeypatch.setitem(weather_feed._click_weather_cooldown, "until", EPOCH)
+    monkeypatch.setattr(weather_feed, "conditions_cache", {"data": None, "expires": EPOCH})
+    w = asyncio.run(weather_feed.get_click_weather(30.2, -97.7))
     assert w["source"] == "fallback"
 
 
@@ -527,11 +531,11 @@ def test_hanging_nws_does_not_hold_up_the_compute(client, monkeypatch, no_snapsh
 
     monkeypatch.setattr(nws, "fetch_conditions_grid", hang)
     monkeypatch.setattr(nws, "fetch_point_current", point)
-    monkeypatch.setattr(main, "CONDITIONS_COMPUTE_WAIT_S", 0.3)
-    monkeypatch.setattr(main, "_conditions_cache", {"data": None, "expires": main._EPOCH})
-    monkeypatch.setattr(main, "_current_airnow_means", lambda now: None)
+    monkeypatch.setattr(predictions_module, "CONDITIONS_COMPUTE_WAIT_S", 0.3)
+    monkeypatch.setattr(weather_feed, "conditions_cache", {"data": None, "expires": EPOCH})
+    monkeypatch.setattr(predictions_module, "current_airnow_means", lambda now: None)
     t0 = time.monotonic()
-    result = asyncio.run(main._compute_texas_predictions())
+    result = asyncio.run(predictions_module._compute_texas_predictions())
     assert time.monotonic() - t0 < 15
     assert result["weather"]["source"] == "fallback"
     assert result["data_sources"]["conditions_source"] == "fallback"
@@ -552,9 +556,9 @@ def test_failed_conditions_fetch_backs_off_without_a_cache(client, monkeypatch, 
 
     monkeypatch.setattr(nws, "fetch_conditions_grid", down)
     monkeypatch.setattr(airquality, "fetch_conditions_grid", om_down)
-    monkeypatch.setattr(main, "_conditions_cache", {"data": None, "expires": main._EPOCH})
+    monkeypatch.setattr(weather_feed, "conditions_cache", {"data": None, "expires": EPOCH})
     for _ in range(3):
-        w = asyncio.run(main.get_display_weather(30.2672, -97.7431))
+        w = asyncio.run(weather_feed.get_display_weather(30.2672, -97.7431))
         assert w["source"] == "fallback"
     assert len(calls) == 1
-    assert main._conditions_cache["expires"] > datetime.now(timezone.utc) + timedelta(minutes=14)
+    assert weather_feed.conditions_cache["expires"] > datetime.now(timezone.utc) + timedelta(minutes=14)

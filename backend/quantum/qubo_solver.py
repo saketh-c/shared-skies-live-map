@@ -40,7 +40,7 @@ WEIGHTS = {"coverage": 0.30, "error": 0.20, "ej": 0.30, "pm25": 0.20}
 METHOD_DISPLAY = ("Classical simulated annealing over a quantum-inspired "
                   "QUBO formulation, with swap refinement")
 
-# Coverage disk radius for the overlap penalty; matches the radius main.py
+# Coverage disk radius for the overlap penalty; matches the radius placement.py
 # passes to compute_coverage, so the QUBO optimizes what the API reports.
 COVERAGE_RADIUS_MILES = 10.0
 

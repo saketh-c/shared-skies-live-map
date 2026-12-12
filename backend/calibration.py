@@ -28,7 +28,7 @@ slope also avoids the unstable per-day slopes (5th-95th percentile
 0.13-0.85, a few negative). It needs no relative humidity: the RH methods
 were 4-7% worse, and live RH is unreliable on Render.
 
-Public API (backend/main.py uses exactly these):
+Public API (backend/predictions.py uses exactly these):
   METHOD_ID: str          id published as calibration.method
   PARAMS: dict            the validated constants
   MIN_MONITORS: int       fewer valid monitors -> no fit
@@ -103,7 +103,7 @@ _CHUNK = 4096   # points per kernel block in apply (bounds peak memory)
 
 
 def _haversine_km(lat1, lon1, lat2, lon2):
-    """Great-circle km; the same formula as backend.main._haversine_km_np."""
+    """Great-circle km; the same formula as backend.model.haversine_km_np."""
     lat1, lon1, lat2, lon2 = map(np.radians, (lat1, lon1, lat2, lon2))
     a = (np.sin((lat2 - lat1) / 2.0) ** 2
          + np.cos(lat1) * np.cos(lat2) * np.sin((lon2 - lon1) / 2.0) ** 2)

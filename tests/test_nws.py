@@ -1,7 +1,7 @@
 """NWS display weather: station catalog filtering and pagination, unit
 conversions, stale/null fallback to the next station, the grid shape that
-main.get_display_weather reads, and never raising on failures. Offline: every
-api.weather.gov request goes through the conftest 'net' router."""
+weather_feed.get_display_weather reads, and never raising on failures.
+Offline: every api.weather.gov request goes through the conftest 'net' router."""
 import asyncio
 import re
 import time
@@ -303,17 +303,17 @@ def test_missing_field_borrowed_from_already_fetched_station(net):
 
 
 def test_grid_feeds_main_get_display_weather(net, monkeypatch):
-    import backend.main as main
+    from backend import weather_feed
     _route(net, stations={"TX": TX_STATIONS},
            obs={"KAAA": _obs("KAAA", t=25.0), "KDDD": _obs("KDDD", t=30.0)})
     g = _grid()
-    monkeypatch.setattr(main, "_conditions_cache",
+    monkeypatch.setattr(weather_feed, "conditions_cache",
                         {"data": g, "expires": datetime.now(timezone.utc) + timedelta(hours=1)})
-    w = asyncio.run(main.get_display_weather(30.2, -97.1, allow_fetch=False))
+    w = asyncio.run(weather_feed.get_display_weather(30.2, -97.1, allow_fetch=False))
     assert w["temperature"] == 77.0 and w["station"] == "KAAA" and w["source"] == "nws"
-    assert set(main.DISPLAY_WEATHER_FALLBACK) <= set(w)
+    assert set(weather_feed.DISPLAY_WEATHER_FALLBACK) <= set(w)
     # A point whose own cell is absent uses the nearest occupied cell.
-    far = asyncio.run(main.get_display_weather(33.4, -95.6, allow_fetch=False))
+    far = asyncio.run(weather_feed.get_display_weather(33.4, -95.6, allow_fetch=False))
     assert far["temperature"] == 86.0
 
 

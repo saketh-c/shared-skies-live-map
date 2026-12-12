@@ -27,7 +27,7 @@
   "truth": "EPA AQS hourly 88101 (preferred) + 88502, POCs averaged per site-hour, UTC day from Date GMT/Time GMT, >= 18 valid hours; site-hours 2,049,361 (88101 1,883,959; 88502-only 165,402); per-site UTC offsets constant (6 h Central, 7 h Mountain standard time), spot-checked by hand",
   "frac_hours_88101": 0.9195,
   "purpleair_pool": "p2_processed_v3 daily raw-ATM means, all sensors in and out of Texas that UTC day; the 39,101 legacy 2025 rows that are not raw ATM (README 'Mixed PM2.5 basis') removed; median pool 232 sensors; no day had < 50",
-  "model_value": "backend.main.run_predictions_batch on the production bundle at each monitor's coordinates; neighbor features from backend.purpleair.compute_neighbor_features; batch == per-day production call (max |diff| 0 over 8 random days)",
+  "model_value": "backend.model.run_predictions_batch on the production bundle at each monitor's coordinates; neighbor features from backend.purpleair.compute_neighbor_features; batch == per-day production call (max |diff| 0 over 8 random days)",
   "aod_cams_coverage_texas": 0.6582,
   "raw_model_vs_texas_monitors_all_days": {
    "bias": 0.931,

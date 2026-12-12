@@ -24,7 +24,7 @@ over 170,308 held-out predictions.
   time), and the UTC-day mean was checked by hand on sample rows.
   92.0% of the hours are 88101.
 - **Raw model value** at each monitor's exact coordinates through the
-  production code path (`backend.main.run_predictions_batch` on the production
+  production code path (`backend.model.run_predictions_batch` on the production
   bundle, neighbor features from `backend.purpleair.compute_neighbor_features`
   over that day's whole PurpleAir pool, in and out of Texas). The batch equals
   per-day production calls exactly (max difference 0). The 39,101 legacy 2025
@@ -299,7 +299,7 @@ absorbs almost all of what QC fixes; QC is not worth its complexity now.
 
 ## Applying the fit to raw sensor dots
 
-`backend/main.py` also applies the fit to raw PurpleAir values for the sensor
+`backend/predictions.py` also applies the fit to raw PurpleAir values for the sensor
 layer. Checked on collocated pairs (a sensor within 1.5 km of a Texas monitor,
 fit made without that monitor), test period, 2,547 pairs at 11 sites:
 raw sensor MAE 3.92 (r 0.69) → calibrated 2.24 (r 0.81).
