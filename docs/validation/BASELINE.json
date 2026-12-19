@@ -1,0 +1,180 @@
+{
+  "written_by": "pipeline/validation/baseline.py",
+  "git_commit": "d774b9a20b52869813d107c8f059cd95871ae85e",
+  "git_branch": "validation-rebuild",
+  "python": "3.12.2",
+  "platform": "macOS-27.0.1-arm64-arm-64bit",
+  "libraries": {
+    "numpy": "2.4.6",
+    "pandas": "2.2.2",
+    "scipy": "1.17.1",
+    "sklearn": "1.8.0",
+    "lightgbm": "4.6.0",
+    "xgboost": "3.2.0",
+    "catboost": "1.2.10",
+    "joblib": "1.5.3",
+    "pyarrow": "16.1.0"
+  },
+  "files": {
+    "p2_processed_v2.xls": {
+      "sha256": "c402096f8f2e7d994763361741568cdbad76f1c2b03b2bcc08ecb33e36f6f6df",
+      "bytes": 145908039
+    },
+    "p2_processed.xls": {
+      "sha256": "a2db951801bff3c70b4000dcf4296924d86a3e6bf6ecc1cd47976bf5b9a6c11b",
+      "bytes": 7784209
+    },
+    "pipeline/purpleair_training_ready.parquet": {
+      "sha256": "1c9d34e265cc49f4f41ca976418477aa15e43dc23263cf64eac8993669f4da78",
+      "bytes": 9557715
+    },
+    "8-8-26 huge retrain/dataset/p2_processed_v3.parquet": {
+      "sha256": "009e726be50260b5e74429f59e856749d827481adc062ca891cf09dbbace296a",
+      "bytes": 8688723
+    },
+    "8-8-26 huge retrain/dataset/sensor_tx_membership.csv": {
+      "sha256": "45af810b3b141762b2da856ca31638fb9292ed570a61f504f079c91bccd94385",
+      "bytes": 38347
+    },
+    "pipeline/sensor_tx_membership.csv": {
+      "sha256": "8653beff113f36ac43f39541d8d0e95e69cf5095a19d3b14a2c94e567d802e7e",
+      "bytes": 33653
+    },
+    "pipeline/hms_smoke_by_sensor.parquet": {
+      "sha256": "273365c4035d0d0c62bab6b3c9cf5fb1147ae8b74fbd00c382cb6eb5fb341314",
+      "bytes": 195941
+    },
+    "pipeline/airquality_by_cell.parquet": {
+      "sha256": "639dace8761c6a08df8ab7dfc972fd33e5f8cd5f8995c4a68f1154c4a637683b",
+      "bytes": 723662
+    },
+    "pipeline/met_extra_by_cell.parquet": {
+      "sha256": "1c043b323ac5f57b41611587d383e0b8c634de4e2f6f11890b070cd221be6243",
+      "bytes": 1117076
+    },
+    "pipeline/03_train_enhanced.py": {
+      "sha256": "709112f0d417aaea639c0188162f264b125c719e06769cba48e3fb4c5b53f6b7",
+      "bytes": 57335
+    },
+    "pipeline/neighbor_features.py": {
+      "sha256": "94a6aaad237d114dd1e72f4dfb4de3ccf00c2b3cb397c94796d29b2fccdb9fef",
+      "bytes": 6099
+    },
+    "models/ensemble.joblib": {
+      "sha256": "974c243781c94a7e6ccaf6d6eef48455deeda23acb0ce7ca694cbdd04750e4d8",
+      "bytes": 27496673
+    },
+    "models/metrics.json": {
+      "sha256": "256561eef4bfd90a9236331a72d02b568119b6e6a645192ddb0eebd7f93ff607",
+      "bytes": 2785
+    },
+    "models/feature_names.json": {
+      "sha256": "01d2c6f6572f435ead2295589eafd2cd373aadc8842c3b4e0154351f335a3890",
+      "bytes": 491
+    },
+    "models/training_sensors.json": {
+      "sha256": "0847f57a1de4f4740301e4953b7a3d2306536bc98214137fd15b65c5a7565c5a",
+      "bytes": 27372
+    },
+    "models/sensor_recent_pm.json": {
+      "sha256": "87fef93c1435103e5967c753f3dbb3ce6fffa5a56b8b09d4afeba1ece5708ca6",
+      "bytes": 59044
+    },
+    "models/loso_residuals.json": {
+      "sha256": "9757004cb65844da53cfc407de47b632eba9ad3d2074f6faf8dbbf3a403fbec7",
+      "bytes": 6228
+    }
+  },
+  "tests": {
+    "backend_pytest": {
+      "exit_code": 0,
+      "summary": "155 passed in 13.71s",
+      "passed": 155,
+      "failed": 0
+    },
+    "frontend_vitest": {
+      "exit_code": 0,
+      "summary": "Tests  55 passed (55)",
+      "passed": 55,
+      "note": "vitest is not installed in frontend/node_modules; npx fetched it for this run"
+    }
+  },
+  "reference_cv": {
+    "script": "pipeline/validation/reference_cv.py",
+    "source": "docs/validation/reference_cv_baseline.txt",
+    "model": "RandomForestRegressor(n_estimators=80, max_features='sqrt', max_depth=12, min_samples_leaf=12, random_state=42)",
+    "table": "p2_processed_v2.xls through pipeline/03_train_enhanced.load_data()",
+    "scores": {
+      "LOSO-like, no buffer": {
+        "n": 285798,
+        "r2": 0.713,
+        "rmse": 4.22,
+        "neighbour_mean_r2": 0.664,
+        "statewide_day_mean_r2": 0.441
+      },
+      "buffer 100 km": {
+        "n": 285798,
+        "r2": 0.438,
+        "rmse": 5.9,
+        "neighbour_mean_r2": 0.341,
+        "statewide_day_mean_r2": 0.341
+      },
+      "DFW held out, live neighbours": {
+        "n": 70218,
+        "r2": 0.603,
+        "rmse": 4.96,
+        "neighbour_mean_r2": 0.598,
+        "statewide_day_mean_r2": 0.453
+      },
+      "buffer 25 km": {
+        "n": 285798,
+        "r2": 0.649,
+        "rmse": 4.67,
+        "neighbour_mean_r2": 0.597,
+        "statewide_day_mean_r2": 0.402
+      },
+      "buffer 50 km": {
+        "n": 285798,
+        "r2": 0.578,
+        "rmse": 5.11,
+        "neighbour_mean_r2": 0.372,
+        "statewide_day_mean_r2": 0.372
+      },
+      "buffer 50 km + new year": {
+        "n": 122695,
+        "r2": 0.515,
+        "rmse": 5.18,
+        "neighbour_mean_r2": 0.346,
+        "statewide_day_mean_r2": 0.346
+      },
+      "buffer 100 km + new year": {
+        "n": 122695,
+        "r2": 0.368,
+        "rmse": 5.92,
+        "neighbour_mean_r2": 0.318,
+        "statewide_day_mean_r2": 0.318
+      }
+    },
+    "expected_checks": {
+      "LOSO-like, no buffer": {
+        "expected_r2": 0.713,
+        "got_r2": 0.713,
+        "tolerance": 0.005,
+        "reproduced": true
+      },
+      "buffer 100 km": {
+        "expected_r2": 0.438,
+        "got_r2": 0.438,
+        "tolerance": 0.005,
+        "reproduced": true
+      },
+      "DFW held out, live neighbours": {
+        "expected_r2": 0.602,
+        "got_r2": 0.603,
+        "tolerance": 0.005,
+        "reproduced": true
+      }
+    },
+    "all_reproduced": true
+  }
+}
