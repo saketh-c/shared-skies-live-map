@@ -66,3 +66,7 @@ catboost_info/
 
 # scripts/fetch_prediction_log.py output (about 1.7M tract rows a month)
 prediction_log/
+
+# Candidate model bundles (Phase 8 promotion check). Rebuilt by the command in
+# docs/validation/results/promotion_check.json; only models/ is served.
+models_candidate/

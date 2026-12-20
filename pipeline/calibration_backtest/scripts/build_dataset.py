@@ -1,7 +1,13 @@
 """Historical monitor-day dataset: EPA AQS truth + raw production-model value at
 each monitor's exact coordinates, computed with the PRODUCTION code path.
 
-usage: python -I build_dataset.py <repo> <monitor_truth.parquet> <out monitor_days.parquet>
+usage: python -I build_dataset.py <repo> <monitor_truth.parquet> <out monitor_days.parquet> [--bundle DIR]
+
+--bundle DIR  score a candidate bundle instead of the production one: DIR holds
+              its ensemble.joblib and the training_sensors.json its
+              dist_to_nearest_sensor feature was built from. Everything else
+              (pool, weather, smoke, CAMS, calendar, code path) is unchanged,
+              so two runs differ only in the model. Default: models/.
 
 Per UTC day d with >= 50 PurpleAir sensors in the pool:
   pool          all p2_processed_v3 sensors that day (in and out of Texas),
@@ -30,12 +36,21 @@ import pandas as pd
 REPO = sys.argv[1]
 TRUTH = sys.argv[2]
 OUT = sys.argv[3]
+BUNDLE = os.path.abspath(sys.argv[sys.argv.index("--bundle") + 1]) if "--bundle" in sys.argv else None
 sys.path.insert(0, REPO)
 os.chdir(REPO)
 
 from backend import config, weather_feed  # noqa: E402
 from backend import model as M  # noqa: E402
 from backend.purpleair import compute_neighbor_features  # noqa: E402
+
+if BUNDLE:
+    config.MODEL_PATH = os.path.join(BUNDLE, "ensemble.joblib")
+    config.TRAINING_SENSORS_PATH = os.path.join(BUNDLE, "training_sensors.json")
+    for _p in (config.MODEL_PATH, config.TRAINING_SENSORS_PATH):
+        if not os.path.exists(_p):
+            raise SystemExit("--bundle: missing " + _p)
+    print("bundle:", BUNDLE)
 
 MIN_POOL = 50
 START = pd.Timestamp("2023-01-01")
