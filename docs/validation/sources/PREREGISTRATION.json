@@ -1,0 +1,24 @@
+{
+ "document": "docs/validation/PREREGISTRATION.md",
+ "template": "docs/validation/templates/PREREGISTRATION.md",
+ "every_number_shown": [
+  {
+   "file": "pipeline/training_table_v4.report.json",
+   "path": "v4/sha256",
+   "format": null,
+   "shown": "41baf8b1738767d981161ea6ad9a861e8810dc6e97b681fb87aaddd50ed905f7"
+  },
+  {
+   "file": "v4_main.json",
+   "path": "meta/pm25_train_cap",
+   "format": ".0f",
+   "shown": "75"
+  },
+  {
+   "file": "phase3_model_choice.json",
+   "path": "chosen",
+   "format": null,
+   "shown": "rf80"
+  }
+ ]
+}
