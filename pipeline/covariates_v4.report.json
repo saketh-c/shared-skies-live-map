@@ -1,0 +1,57 @@
+{
+  "written_by": "pipeline/extend_covariates.py",
+  "table": "8-8-26 huge retrain/dataset/p2_processed_v3.parquet",
+  "sensors": 499,
+  "days": 2045,
+  "end_date": "2026-08-07",
+  "smoke": {
+    "rows_nonzero": 155169,
+    "day_status": {
+      "download": {
+        "cached": 1947,
+        "ok": 98
+      },
+      "days": {
+        "no_polygons_near_texas": 120,
+        "ok": 1925
+      }
+    },
+    "tiers": {
+      "1": 140186,
+      "2": 14155,
+      "3": 828
+    },
+    "vs_old_file": {
+      "sensor_days_compared": 412618,
+      "old_file_last_day": "2026-05-01",
+      "old_file_sensors": 467,
+      "different": 0
+    }
+  },
+  "aerosol": {
+    "cells": 110,
+    "rows": 161260,
+    "first_day": "2022-08-03",
+    "last_day": "2026-08-07",
+    "vs_old_file": {
+      "cell_days_compared": 147744,
+      "old_file_cells": 108,
+      "aod": {
+        "n": 147636,
+        "mean_abs_diff": 0.0,
+        "mean_diff": 0.0,
+        "max_abs_diff": 0.0,
+        "corr": 1.0,
+        "old_mean": 0.1560789317420322
+      },
+      "cams_pm25": {
+        "n": 147636,
+        "mean_abs_diff": 0.0,
+        "mean_diff": 0.0,
+        "max_abs_diff": 0.0,
+        "corr": 1.0,
+        "old_mean": 7.737821511465136
+      }
+    }
+  }
+}
