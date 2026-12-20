@@ -81,6 +81,28 @@ def test_backtests_of_different_monitor_values_are_refused(tmp_path, truth):
         pc.backtest_pair(str(tmp_path / "prod"), str(tmp_path / "cand"), n_boot=50)
 
 
+def test_the_tests_criterion_reads_the_commit_and_the_last_summary_line(tmp_path):
+    sha = "ab" * 20
+    head = "=== 2026-12-20 19:00 pytest at %s (uncommitted source files: 0)\n" % sha
+    ok = tmp_path / "ok.log"
+    ok.write_text(head + "tests/test_a.py ....\n"
+                  "=================== 312 passed, 4 warnings in 201.37s (0:03:21) ===================\n")
+    r = pc.tests_summary(str(ok))
+    assert r["commit"] == sha and r["uncommitted_source_files"] == 0
+    assert r["counts"] == {"passed": 312, "warning": 4} and r["all_passed"]
+    bad = tmp_path / "bad.log"
+    bad.write_text(head.replace("files: 0", "files: 2") + "=== 1 failed, 311 passed, 1 error in 9.50s ===\n")
+    r = pc.tests_summary(str(bad))
+    assert r["counts"] == {"failed": 1, "passed": 311, "error": 1} and not r["all_passed"]
+    assert r["uncommitted_source_files"] == 2
+    assert pc.tests_summary(str(tmp_path / "missing.log")) == {"log": str(tmp_path / "missing.log"),
+                                                              "found": False, "all_passed": False}
+    no_head = tmp_path / "nohead.log"
+    no_head.write_text("=== 5 passed in 1.00s ===\n")
+    r = pc.tests_summary(str(no_head))
+    assert r["all_passed"] and r["commit"] is None          # promotion_check then refuses it as not this commit
+
+
 def test_tables_that_disagree_with_verify_shipped_are_refused(tmp_path, truth):
     _backtest(tmp_path / "prod", 1.0, truth, 1)
     _backtest(tmp_path / "cand", 0.8, truth, 2)

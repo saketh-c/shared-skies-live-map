@@ -21,7 +21,8 @@ The criteria (prompt, Phase 8), each answered in the JSON per candidate:
      backtest under both protocols (P1, P2; test period 2025-01 to 2026-03)
   2  no worse at 25 and 50 km
   3  fits Render memory (512 MB)
-  4  all tests pass (run separately; the log is named in the JSON)
+  4  all tests pass: pytest is run separately into --tests-log, whose first
+     line names the commit (tests_summary); it counts only on this commit
   5  training and live inputs come from the same sources
 "Ties" means neither paired 95% interval of the MAE difference (resampling
 whole monitors, resampling whole days) lies wholly above zero. "No worse" means
@@ -32,6 +33,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -246,6 +248,29 @@ def memory(bundles, n_rows):
     return out
 
 
+# ── 4: tests ─────────────────────────────────────────────────────────────────
+def tests_summary(log):
+    """Criterion 4, read from the pytest log: the commit and the count of
+    uncommitted source files its first line records, written as
+        === <when> pytest at <40-character commit> (uncommitted source files: <n>)
+    and the counts on pytest's last summary line."""
+    p = _abs(log)
+    if not os.path.exists(p):
+        return {"log": log, "found": False, "all_passed": False}
+    with open(p) as f:
+        text = f.read()
+    head = re.search(r"^=== .*? at ([0-9a-f]{40}) \(uncommitted source files: (\d+)\)", text, re.M)
+    finals = [ln for ln in text.splitlines() if re.search(r"\b\d+ (passed|failed|errors?)\b.* in [\d.]+s", ln)]
+    counts = {}
+    for n, k in re.findall(r"(\d+) (passed|failed|errors?|skipped|xfailed|xpassed|deselected|warnings?)",
+                           finals[-1] if finals else ""):
+        counts[{"errors": "error", "warnings": "warning"}.get(k, k)] = int(n)
+    return {"log": log, "found": True, "commit": head.group(1) if head else None,
+            "uncommitted_source_files": int(head.group(2)) if head else None,
+            "summary_line": finals[-1].strip("= ") if finals else None, "counts": counts,
+            "all_passed": bool(counts.get("passed")) and not counts.get("failed") and not counts.get("error")}
+
+
 # ── 5: sources ───────────────────────────────────────────────────────────────
 def live_inputs(snapshot_dir):
     """What the live server fed the model, counted over the prediction log's
@@ -312,7 +337,14 @@ def main(argv=None):
                                       "(resampling monitors, resampling days) lies wholly above zero",
                      "no_worse": "the upper end of the paired 95% interval of the candidate-minus-deployed "
                                  "R2 is at or above zero"},
-           "tests_log": a.tests_log, "candidates": {}}
+           "tests": tests_summary(a.tests_log), "candidates": {}}
+    t = res["tests"]
+    # the tests count only if they ran on this very code, with nothing uncommitted
+    t["ran_on_this_commit"] = bool(t.get("commit") == res["git_commit_at_run"]
+                                   and t.get("uncommitted_source_files") == 0
+                                   and res["uncommitted_source_files_at_run"] == 0)
+    print("tests: %s (%s)" % (t.get("summary_line"), "this commit" if t["ran_on_this_commit"] else "NOT this commit"),
+          flush=True)
     bt_prod = _abs(CURRENT["backtest"])
     res["calibration_retune_deployed"] = retuned(bt_prod)
     bundles = {"deployed": (_abs(CURRENT["bundle"]), bt_prod)}
@@ -356,6 +388,8 @@ def main(argv=None):
             "2_no_worse_25km": dist.get("block_b25", {}).get("no_worse"),
             "2_no_worse_50km": dist.get("block_b50", {}).get("no_worse"),
             "3_memory_no_larger_than_deployed": bool(mem["peak_mb"] <= dep),
+            "3_memory_under_the_render_limit_here": bool(mem["peak_mb"] <= RENDER_MB),
+            "4_all_tests_pass_on_this_commit": bool(t["all_passed"] and t["ran_on_this_commit"]),
             "5_one_weather_source_in_training": set(res["sources"]["training_weather_sources_repaired_table"])
                                                 == {"open_meteo"},
             "5_live_server_applied_that_source_in_every_logged_snapshot": (
