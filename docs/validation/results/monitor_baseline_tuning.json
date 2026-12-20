@@ -1,0 +1,255 @@
+{
+  "written_by": "python -m pipeline.validation.monitor_baseline_tuning",
+  "git_commit_at_run": "7aa577ae30c44c987ec2ab6ed949443ce77d1fa6",
+  "uncommitted_source_files_at_run": 9,
+  "harness_source_sha256": "a883470aa8c998c4",
+  "tuning_period": "through 2024-12-31",
+  "test_period": "from 2025-01-01",
+  "rule": "lowest P1 + P2 MAE on the tuning period, Texas monitors, scored folds",
+  "grids": {
+    "published": {
+      "length_km": [
+        25.0,
+        50.0,
+        100.0,
+        200.0,
+        300.0,
+        400.0
+      ],
+      "k": [
+        0.1,
+        0.5,
+        1.0,
+        2.0
+      ]
+    },
+    "fine": {
+      "length_km": [
+        25.0,
+        50.0,
+        75.0,
+        100.0,
+        125.0,
+        150.0,
+        175.0,
+        200.0,
+        250.0,
+        300.0,
+        400.0
+      ],
+      "k": [
+        0.01,
+        0.02,
+        0.05,
+        0.1,
+        0.25,
+        0.5,
+        1.0,
+        2.0
+      ]
+    }
+  },
+  "by_length_km": {
+    "25": {
+      "k_chosen_on_tuning_period": 0.01,
+      "train_mae": {
+        "P1": 2.3788551265871054,
+        "P2": 2.9644780233885974
+      },
+      "test_mae": {
+        "P1": 2.3308593702121665,
+        "P2": 2.939794179785722
+      }
+    },
+    "50": {
+      "k_chosen_on_tuning_period": 0.01,
+      "train_mae": {
+        "P1": 2.349572847181854,
+        "P2": 2.650225131702284
+      },
+      "test_mae": {
+        "P1": 2.30954164620789,
+        "P2": 2.65684036934733
+      }
+    },
+    "75": {
+      "k_chosen_on_tuning_period": 0.01,
+      "train_mae": {
+        "P1": 2.21173302006415,
+        "P2": 2.4614928778240763
+      },
+      "test_mae": {
+        "P1": 2.2076057645734304,
+        "P2": 2.532359200489814
+      }
+    },
+    "100": {
+      "k_chosen_on_tuning_period": 0.01,
+      "train_mae": {
+        "P1": 2.1461795333673175,
+        "P2": 2.3917633637937192
+      },
+      "test_mae": {
+        "P1": 2.1549493629646355,
+        "P2": 2.494527712160546
+      }
+    },
+    "125": {
+      "k_chosen_on_tuning_period": 0.01,
+      "train_mae": {
+        "P1": 2.1228262047177706,
+        "P2": 2.3435944870479344
+      },
+      "test_mae": {
+        "P1": 2.1365791949307136,
+        "P2": 2.4659286567710783
+      }
+    },
+    "150": {
+      "k_chosen_on_tuning_period": 0.02,
+      "train_mae": {
+        "P1": 2.112207775787174,
+        "P2": 2.311234692552148
+      },
+      "test_mae": {
+        "P1": 2.1339545048716597,
+        "P2": 2.4419500972557207
+      }
+    },
+    "175": {
+      "k_chosen_on_tuning_period": 0.05,
+      "train_mae": {
+        "P1": 2.1180865473255595,
+        "P2": 2.3172349299769577
+      },
+      "test_mae": {
+        "P1": 2.149181722460163,
+        "P2": 2.4584894377582107
+      }
+    },
+    "200": {
+      "k_chosen_on_tuning_period": 0.1,
+      "train_mae": {
+        "P1": 2.1420512940036884,
+        "P2": 2.3498646566893715
+      },
+      "test_mae": {
+        "P1": 2.180583090246771,
+        "P2": 2.495798250268747
+      }
+    },
+    "250": {
+      "k_chosen_on_tuning_period": 0.1,
+      "train_mae": {
+        "P1": 2.2266574432680772,
+        "P2": 2.4533211577369936
+      },
+      "test_mae": {
+        "P1": 2.2689935439315794,
+        "P2": 2.5858165580035273
+      }
+    },
+    "300": {
+      "k_chosen_on_tuning_period": 0.02,
+      "train_mae": {
+        "P1": 2.3283025942117272,
+        "P2": 2.5600926100637147
+      },
+      "test_mae": {
+        "P1": 2.3688541950189315,
+        "P2": 2.6720967942860927
+      }
+    },
+    "400": {
+      "k_chosen_on_tuning_period": 0.01,
+      "train_mae": {
+        "P1": 2.506968580159617,
+        "P2": 2.7090711375802963
+      },
+      "test_mae": {
+        "P1": 2.5416280315455664,
+        "P2": 2.792819148342942
+      }
+    }
+  },
+  "choices": {
+    "published_grid": {
+      "chosen": "MO_L200_k0.1",
+      "protocols": {
+        "P1": {
+          "monitor_days": 22860,
+          "monitors": 58,
+          "shipped_mae": 2.07696570217644,
+          "monitors_only_mae": 2.180583090246771,
+          "shipped_minus_monitors_only": -0.10361738807033083,
+          "ci95_resampling_days": [
+            -0.11748905648906184,
+            -0.09031620634942518
+          ],
+          "ci95_resampling_monitors": [
+            -0.1899716072813959,
+            -0.02583696499170311
+          ],
+          "distinguishable_resampling_monitors": true,
+          "monitors_where_shipped_is_better": 41
+        },
+        "P2": {
+          "monitor_days": 22860,
+          "monitors": 58,
+          "shipped_mae": 2.3628297285035367,
+          "monitors_only_mae": 2.495798250268747,
+          "shipped_minus_monitors_only": -0.13296852176521012,
+          "ci95_resampling_days": [
+            -0.15733890068645906,
+            -0.10978974358067953
+          ],
+          "ci95_resampling_monitors": [
+            -0.22758577621733153,
+            -0.04320685660380951
+          ],
+          "distinguishable_resampling_monitors": true,
+          "monitors_where_shipped_is_better": 40
+        }
+      }
+    },
+    "fine_grid": {
+      "chosen": "MO_L150_k0.02",
+      "protocols": {
+        "P1": {
+          "monitor_days": 22860,
+          "monitors": 58,
+          "shipped_mae": 2.07696570217644,
+          "monitors_only_mae": 2.1339545048716597,
+          "shipped_minus_monitors_only": -0.056988802695219665,
+          "ci95_resampling_days": [
+            -0.07144598582558598,
+            -0.043628981389116334
+          ],
+          "ci95_resampling_monitors": [
+            -0.14826300938251605,
+            0.032033356965821935
+          ],
+          "distinguishable_resampling_monitors": false,
+          "monitors_where_shipped_is_better": 33
+        },
+        "P2": {
+          "monitor_days": 22860,
+          "monitors": 58,
+          "shipped_mae": 2.3628297285035367,
+          "monitors_only_mae": 2.4419500972557207,
+          "shipped_minus_monitors_only": -0.07912036875218398,
+          "ci95_resampling_days": [
+            -0.10294511719382449,
+            -0.056624940088981314
+          ],
+          "ci95_resampling_monitors": [
+            -0.17057591919678866,
+            0.017454567603677765
+          ],
+          "distinguishable_resampling_monitors": false,
+          "monitors_where_shipped_is_better": 39
+        }
+      }
+    }
+  }
+}
