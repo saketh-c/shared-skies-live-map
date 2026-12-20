@@ -1,0 +1,72 @@
+[features] AOD+met data found — 30 features (full v4).
+[run] out_dir=/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/models_candidate/rf80_v4  models=['rf']  loss=huber  version=candidate_rf_huber_rf80
+======================================================================
+LOADING AND ENGINEERING FEATURES
+======================================================================
+
+Loading training_table_v4.parquet...
+  Raw rows: 395885, columns: 32
+Using v2 wind_speed (m/s) + precipitation already in dataset; skipping historical_weather.csv merge.
+  Wind speed: mean=5.50 m/s, non-zero=395885/395885
+  Precipitation: mean=2.87
+Engineering temporal features...
+Engineering feature interactions...
+Engineering spatial context features...
+  dist_to_nearest_sensor: median=3.7 km, max=164.3 km
+  dist_to_coast:          median=405.9 km
+  dist_to_urban:          median=45.6 km
+Sensor QC...
+  dropped 92 sensors / 17,787 rows (487 → 395 sensors, 395,885 → 378,098 rows)
+Engineering same-day MULTI-RADIUS neighbor PM features (this takes a minute)...
+  25km neighbor coverage: 80.8%   corr with pm25 = 0.751
+  50km neighbor coverage: 90.6%   corr with pm25 = 0.771
+  100km neighbor coverage: 96.0%   corr with pm25 = 0.782
+  shortwave merged: 96.5% coverage
+  et0 merged: 96.5% coverage
+  cloud_cover merged: 96.5% coverage
+
+  Final rows: 378098
+  Features: 30
+  PM2.5 range: 0.00 – 183.20 µg/m³
+  Sensors: 395
+  TX membership from the table itself: 273 in-Texas sensors (training targets), 122 kept as neighbors only
+
+[cap] dropped 304 rows with pm25 > 75.0 (0.08% of data)
+[cap] training rows: 377,794, pm25 range: 0–75.00, std: 7.92
+
+Exporting sensor climatological-PM JSON for backend fallback...
+  saved 395 sensors (climatological means) → /Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/models_candidate/rf80_v4/sensor_recent_pm.json
+
+[targets] Training on 273 in-Texas sensors (256,881 rows); excluded 122 out-of-TX sensors as targets (kept as neighbors).
+
+[target] LOG_TRANSFORM_TARGET = False
+
+======================================================================
+RANDOM SPLIT EVALUATION (80/20) — leaky diagnostic, not an accuracy claim
+======================================================================
+  Train: 205504,  Test: 51377
+
+Training Random Forest (80 trees, depth=12, leaf=12 for memory)...
+
+── Test-set performance (individual models, µg/m³) ──
+  RF      RMSE=3.9469  R²=0.7582  MAE=2.4701
+  ENSEMBLE  RMSE=3.9469  R²=0.7582  MAE=2.4701
+  Weights → RF:1.000
+
+======================================================================
+RETRAINING ON FULL DATASET (saved BEFORE LOSO so it survives crashes)
+======================================================================
+
+Training Random Forest (80 trees, depth=12, leaf=12 for memory)...
+
+Saved enhanced model → /Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/models_candidate/rf80_v4/ensemble.joblib (5.8 MB, lzma-3)
+Saved metrics → /Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/models_candidate/rf80_v4/metrics.json
+
+======================================================================
+TRAINING COMPLETE
+======================================================================
+  Output directory: /Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/models_candidate/rf80_v4
+  Features: 30   models: ['rf']   trees: {'rf': {'trees': 80}}
+  Random split R² (leaky diagnostic): 0.7582
+  Accuracy at places without a sensor: python -m pipeline.validation.cli run ...
+.venv/bin/python pipeline/03_train_enhanced.py --out-dir  --table  --models r  72.92s user 1.74s system 219% cpu 34.035 total
