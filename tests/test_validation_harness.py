@@ -17,6 +17,19 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SMALL = ["temperature", "latitude", "longitude", "dist_to_nearest_sensor", *C.NEIGHBOR_FEATURES, "aod"]
 
 
+def test_every_block_layout_is_a_different_partition():
+    ds = dataset()
+    def part(seed):
+        return sorted(tuple(np.where(f.test_sensors)[0]) for f in protocols.build(ds, "block_b25", seed=seed))
+    layouts = [part(s) for s in range(5)]
+    assert all(layouts[i] != layouts[j] for i in range(5) for j in range(i))
+    from sklearn.cluster import KMeans                                  # layout 0 is unchanged
+    tx = np.where(ds.target_ok)[0]
+    km = KMeans(C.N_BLOCKS, n_init=10, random_state=0).fit_predict(ds.xy[tx])
+    assert protocols.block_layout_state(ds, seed=0)[0] == 0
+    assert protocols._partition_key(protocols.block_groups(ds, seed=0)[tx]) == protocols._partition_key(km)
+
+
 def synthetic(n_sensors=40, n_days=150, seed=0):
     """SYNTHETIC sensors over east Texas: a shared daily level, a north-south
     gradient and independent noise, with about 15% of days missing."""

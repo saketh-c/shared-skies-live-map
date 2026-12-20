@@ -289,7 +289,8 @@ def run_layouts(model, names, seeds=(1, 2, 3, 4), n_boot=C.N_BOOT, out="phase4_c
         res = {}
         for s in seeds:
             c = compare_on_sensors(ds_ref, model + ref_suffix, ds, model + suffix, DECISION_PROTOCOL, s, n_boot, verbose)
-            res[str(s)] = {"r2": c["scores"]["r2"], "reference_r2": c["reference_scores"]["r2"],
+            res[str(s)] = {"block_layout_random_state": protocols.block_layout_state(ds, seed=s)[0],
+                           "r2": c["scores"]["r2"], "reference_r2": c["reference_scores"]["r2"],
                            "minus_reference_r2": c["minus_reference"]["r2"],
                            "folds_with_lower_rmse_than_reference": c["folds_with_lower_rmse_than_reference"],
                            "folds_compared": c["folds_compared"]}
@@ -297,10 +298,18 @@ def run_layouts(model, names, seeds=(1, 2, 3, 4), n_boot=C.N_BOOT, out="phase4_c
                 g = c["minus_reference"]["r2"]
                 print("  %-22s block layout %d: dR2 %+.4f [%+.4f, %+.4f]" % (name, s, g["diff"], *g["ci95"]), flush=True)
         blk = doc["configurations"][name]
+        old = blk.get("other_block_layouts")
+        if old and any("block_layout_random_state" not in v for v in old.values()):
+            blk["other_block_layouts_superseded"] = {
+                "why": "seeds 2, 3 and 4 gave the same k-means partition as seed 0, so only seed 1 "
+                       "was another layout; replaced by distinct layouts (protocols.block_layout_state)",
+                "results": old}
         blk["other_block_layouts"] = res
         gains = [v["minus_reference_r2"]["diff"] for v in res.values()]
         blk["decision"]["gain_positive_on_every_other_layout"] = bool(all(g > 0 for g in gains))
-        blk["decision"]["kept"] = bool(blk["decision"]["kept"] and all(g > 0 for g in gains))
+        dec = blk["decision"]           # recomputed from its parts, so a re-run gives the same answer
+        dec["kept"] = bool(dec["primary_gain_interval_above_zero"] and dec["not_worse_at_monitors"]
+                           and dec["gain_positive_on_every_other_layout"])
         with open(path, "w") as f:
             json.dump(doc, f, indent=1)
     return doc, path

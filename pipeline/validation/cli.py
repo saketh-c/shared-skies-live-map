@@ -64,6 +64,7 @@ def cmd_run(a):
     doc["features"] = ds.features
     mon = None if a.no_monitors else _load_monitors(ds, a.monitors)
     doc["meta"]["epa_monitor_baseline"] = mon is not None
+    doc["meta"]["block_layout_random_state"] = protocols.block_layout_state(ds, seed=a.seed)[0]
     for proto in _expand(a.protocols):
         res = run.run_protocol(ds, proto, a.models, monitors=mon, with_kriging=not a.no_kriging,
                                n_boot=a.n_boot, seed=a.seed, use_cache=not a.no_cache,
@@ -98,10 +99,18 @@ def cmd_seeds(a):
             raise SystemExit("%s mixes seeds %s" % (name, sorted(seeds)))
         docs[seeds.pop()] = d
     names = protocols.curve_names() + protocols.curve_names(year=True)
+    # Two runs on one partition have the same held-out rows in every block.
+    layout = {s: tuple(sorted(f["test_rows"] for f in d["protocols"]["block_b50"]["folds"]))
+              for s, d in docs.items()}
+    if len(set(layout.values())) != len(layout):
+        raise SystemExit("some of these results share a block layout (seeds %s); re-run them with the "
+                         "current protocols.block_layout_state" % sorted(layout))
+    states = {s: d["meta"].get("block_layout_random_state") for s, d in docs.items()}
     out = analysis.seed_robustness(docs, a.methods, names)
     out["results_files"] = a.results
-    out["note"] = ("the seed sets the k-means block boundaries (and the bootstrap draws); "
-                   "models and reference methods are otherwise identical")
+    out["layout_random_state"] = {str(s): r for s, r in sorted(states.items())}
+    out["note"] = ("each seed is a different k-means block partition (protocols.block_layout_state) "
+                   "and its own bootstrap draws; models and reference methods are otherwise identical")
     p = analysis.write_json(out, "block_seed_robustness_%s.json" % a.results[0])
     for n, ms in out["protocols"].items():
         print("  %-18s %s" % (n, "  ".join("%s %.3f [%.3f, %.3f]" % (m, v["mean"], v["min"], v["max"])

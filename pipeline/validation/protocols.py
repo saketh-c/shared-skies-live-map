@@ -51,10 +51,36 @@ def site_groups(ds, k=C.N_SITE_FOLDS, seed=0):
     return grp
 
 
+def _partition_key(labels):
+    """A partition as a tuple that ignores how k-means numbered the blocks."""
+    first = {}
+    return tuple(first.setdefault(v, len(first)) for v in labels)
+
+
+def block_layout_state(ds, k=C.N_BLOCKS, seed=0, max_states=1000):
+    """(random_state, labels) of block layout number `seed`: the seed-th
+    DISTINCT partition k-means (10 restarts) returns over random_state 0, 1,
+    2, ... K-means lands on the same partition from most random states (on the
+    repaired table random_state 0, 2, 3 and 4 all give one partition), so a
+    new seed alone is not a new layout and a re-check on it checks nothing.
+    Layout 0 is random_state 0, as it always was."""
+    tx = np.where(ds.target_ok)[0]
+    seen = set()
+    for r in range(max_states):
+        labels = KMeans(k, n_init=10, random_state=r).fit_predict(ds.xy[tx])
+        key = _partition_key(labels)
+        if key in seen:
+            continue
+        seen.add(key)
+        if len(seen) == seed + 1:
+            return r, labels
+    raise RuntimeError("fewer than %d distinct block layouts in %d k-means runs" % (seed + 1, max_states))
+
+
 def block_groups(ds, k=C.N_BLOCKS, seed=0):
     tx = np.where(ds.target_ok)[0]
     grp = np.full(ds.S, -1)
-    grp[tx] = KMeans(k, n_init=10, random_state=seed).fit_predict(ds.xy[tx])
+    grp[tx] = block_layout_state(ds, k, seed)[1]
     return grp
 
 
