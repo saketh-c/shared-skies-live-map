@@ -258,7 +258,33 @@ def compute_neighbor_features(tract_lats, tract_lons, sensors):
         "nbr_pm25_25km": m25, "nbr_count_25km": cnt[25.0],
         "nbr_pm25_50km": m50, "nbr_count_50km": cnt[50.0], "nbr_std_50km": std50,
         "nbr_pm25_100km": m100, "nbr_count_100km": cnt[100.0],
+        "idw_pm25": idw_pm25(np.asarray(tract_lats, dtype=np.float64), np.asarray(tract_lons, dtype=np.float64),
+                             s_lat, s_lon, s_pm, statewide_mean),
     }
+
+
+IDW_MAX_KM = 250.0   # = pipeline/neighbor_features.IDW_MAX_KM (training) = the harness's
+IDW_MIN_KM = 0.1
+
+
+def idw_pm25(q_lat, q_lon, s_lat, s_lon, s_pm, fallback, chunk=512):
+    """Inverse-distance-squared mean of the sensors within IDW_MAX_KM of each
+    point (distances floored at IDW_MIN_KM); `fallback` (the statewide same-day
+    mean) where none is in range. The formula training uses
+    (pipeline/neighbor_features.compute_idw_df). A model input only for bundles
+    that list it; computed in chunks so a 7,000-point grid needs a few MB."""
+    out = np.empty(len(q_lat), dtype=np.float64)
+    slat, slon = np.radians(s_lat)[None, :], np.radians(s_lon)[None, :]
+    for a in range(0, len(q_lat), chunk):
+        qlat = np.radians(q_lat[a:a + chunk])[:, None]
+        qlon = np.radians(q_lon[a:a + chunk])[:, None]
+        h = np.sin((slat - qlat) / 2.0) ** 2 + np.cos(qlat) * np.cos(slat) * np.sin((slon - qlon) / 2.0) ** 2
+        d = 2.0 * EARTH_R_KM * np.arcsin(np.sqrt(np.clip(h, 0.0, 1.0)))
+        w = np.where(d <= IDW_MAX_KM, np.maximum(d, IDW_MIN_KM) ** -2.0, 0.0)
+        den = w.sum(1)
+        with np.errstate(all="ignore"):
+            out[a:a + chunk] = np.where(den > 0, (w @ s_pm) / den, fallback)
+    return out
 
 
 async def fetch_live_snapshot() -> dict:

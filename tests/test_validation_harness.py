@@ -11,7 +11,7 @@ import pytest
 from sklearn.metrics import mean_absolute_error, r2_score
 
 from pipeline.validation import analysis, audit, baselines, config as C, features, metrics, protocols, run
-from pipeline.validation.data import Dataset
+from pipeline.validation.data import Dataset, haversine_km as data_haversine
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SMALL = ["temperature", "latitude", "longitude", "dist_to_nearest_sensor", *C.NEIGHBOR_FEATURES, "aod"]
@@ -88,6 +88,41 @@ def test_neighbour_features_equal_the_production_function():
     X, _ = features.assemble(ds, np.arange(ds.n), ds.pool_ok, 0.0)
     for c in C.NEIGHBOR_FEATURES:
         np.testing.assert_allclose(X[:, ds.features.index(c)], want[c], rtol=1e-4, atol=1e-4, err_msg=c)
+
+
+def test_idw_input_is_the_same_in_the_harness_training_and_serving():
+    """idw_pm25 (kept by Phase 4) has one formula in three places: the harness
+    (features.block_at), training (pipeline/neighbor_features.compute_idw_df)
+    and the live server (backend/purpleair.compute_neighbor_features)."""
+    spec = importlib.util.spec_from_file_location("nf", os.path.join(ROOT, "pipeline", "neighbor_features.py"))
+    nf = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(nf)
+    df = synthetic(seed=4)
+    ds = dataset(df, feats=SMALL + ["idw_pm25"], cap=None)
+    X, _ = features.assemble(ds, np.arange(ds.n), ds.pool_ok, 0.0)
+    harness = X[:, ds.features.index("idw_pm25")]
+    train = nf.compute_idw_df(df, df, target_col="pm25")
+    key = pd.MultiIndex.from_arrays([df["sensor_id"].to_numpy(), pd.to_datetime(df["date"]).to_numpy()])
+    order = key.get_indexer(pd.MultiIndex.from_arrays([np.asarray(ds.sensors["sensor_id"])[ds.si],
+                                                       pd.to_datetime(ds.date).to_numpy()]))
+    assert X.dtype == np.float32                       # the harness stores inputs as float32,
+    np.testing.assert_allclose(train[order], harness, rtol=1e-6)   # so equal to float32 precision
+
+    from backend import purpleair as pa
+    rng = np.random.default_rng(1)
+    qlat, qlon = rng.uniform(29.0, 33.5, 25), rng.uniform(-99.5, -94.5, 25)
+    day = df["date"].min()
+    pool = df[df["date"] == day]
+    assert len(pool) >= pa.MIN_LIVE_SENSORS
+    got = pa.compute_neighbor_features(qlat, qlon, [{"lat": a, "lon": b, "pm25": c} for a, b, c in
+                                                     zip(pool["latitude"], pool["longitude"], pool["pm25"])])
+    d = data_haversine(qlat[:, None], qlon[:, None], pool["latitude"].to_numpy()[None, :],
+                       pool["longitude"].to_numpy()[None, :])
+    w = np.where(d <= 250.0, np.maximum(d, 0.1) ** -2.0, 0.0)
+    want = np.where(w.sum(1) > 0, (w @ pool["pm25"].to_numpy()) / np.where(w.sum(1) > 0, w.sum(1), 1),
+                    pool["pm25"].mean())
+    np.testing.assert_allclose(got["idw_pm25"], want, rtol=1e-12)
+    assert pa.IDW_MAX_KM == nf.IDW_MAX_KM == 250.0 and pa.IDW_MIN_KM == nf.IDW_MIN_KM == 0.1
 
 
 def test_a_buffer_is_the_same_as_deleting_the_near_sensors():

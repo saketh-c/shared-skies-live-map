@@ -150,3 +150,17 @@ def test_the_forest_size_can_be_chosen_and_is_named_in_the_version(t3, tmp_path)
     assert len(b["models"]["rf"].estimators_) == 80 and b["fit_info"]["rf"]["trees"] == 80
     assert b["version"] == "candidate_rf_huber_rf80"
     assert t3.parse_args(["--out-dir", "x"]).rf_trees == 300          # production default unchanged
+
+
+def test_with_idw_adds_the_input_and_needs_skip_loso(t3, tmp_path):
+    table = tmp_path / "table.parquet"
+    synthetic_table().to_parquet(table, index=False)
+    with pytest.raises(SystemExit, match="skip-loso"):
+        t3.main(["--out-dir", str(tmp_path / "x"), "--table", str(table), "--models", "rf", "--with-idw"])
+    out = tmp_path / "idw"
+    t3.main(["--out-dir", str(out), "--table", str(table), "--models", "rf", "--rf-trees", "20",
+             "--with-idw", "--skip-loso"])
+    b = joblib.load(out / "ensemble.joblib")
+    assert b["feature_names"] == t3.FEATURES + ["idw_pm25"] and "idw_pm25" not in t3.FEATURES
+    assert b["models"]["rf"].n_features_in_ == len(t3.FEATURES) + 1
+    assert b["version"] == "candidate_rf_huber_rf20_idw" and "idw_pm25" in b["feature_fill"]

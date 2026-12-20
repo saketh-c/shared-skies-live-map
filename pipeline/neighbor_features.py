@@ -131,3 +131,53 @@ def compute_neighbor_features_df(query_df, pool_df, target_col="pm25",
         "nbr_pm25_100km": m100,
         "nbr_count_100km": nbr_cnt[100.0],
     }
+
+
+# ── Inverse-distance input (Phase 4 kept it: docs/validation/results/phase4_configurations.json) ──
+IDW_MAX_KM = 250.0     # = pipeline/validation/baselines.IDW_MAX_KM = backend/purpleair.IDW_MAX_KM
+IDW_MIN_KM = 0.1       # distances below this count as this (a co-located sensor)
+
+
+def haversine_km(lat1, lon1, lat2, lon2):
+    """Great-circle km, the same formula as pipeline/validation/data.haversine_km."""
+    lat1, lon1, lat2, lon2 = map(np.radians, (lat1, lon1, lat2, lon2))
+    a = np.sin((lat2 - lat1) / 2.0) ** 2 + np.cos(lat1) * np.cos(lat2) * np.sin((lon2 - lon1) / 2.0) ** 2
+    return 2.0 * EARTH_R_KM * np.arcsin(np.sqrt(np.clip(a, 0.0, 1.0)))
+
+
+def compute_idw_df(query_df, pool_df, target_col="pm25"):
+    """idw_pm25 for every query row: the inverse-distance-squared mean of the
+    same day's readings of OTHER sensors (different sensor_id) within
+    IDW_MAX_KM, distances floored at IDW_MIN_KM. A row with no such sensor gets
+    the same-day leave-one-out mean over the pool, then the pool grand mean (the
+    fallback chain of the 50 km mean above). This is the harness's idw_pm25 at
+    buffer 0 (pipeline/validation/features.block_at) and the backend's
+    (backend/purpleair.compute_neighbor_features) for points that are not
+    sensors."""
+    q = query_df.reset_index(drop=True)
+    p = pool_df.reset_index(drop=True)
+    out = np.full(len(q), np.nan)
+    q_lat, q_lon = q["latitude"].to_numpy(float), q["longitude"].to_numpy(float)
+    p_lat, p_lon = p["latitude"].to_numpy(float), p["longitude"].to_numpy(float)
+    q_sid = q["sensor_id"].astype(str).to_numpy()
+    p_sid = p["sensor_id"].astype(str).to_numpy()
+    p_pm = p[target_col].to_numpy(float)
+    pool_idx_by_date = p.groupby("date").indices
+    for date_val, q_pos in q.groupby("date").indices.items():
+        p_pos = pool_idx_by_date.get(date_val)
+        if p_pos is None or len(p_pos) == 0:
+            continue
+        D = haversine_km(q_lat[q_pos][:, None], q_lon[q_pos][:, None], p_lat[p_pos][None, :], p_lon[p_pos][None, :])
+        other = q_sid[q_pos][:, None] != p_sid[p_pos][None, :]
+        W = np.where(other & (D <= IDW_MAX_KM), np.maximum(D, IDW_MIN_KM) ** -2.0, 0.0)
+        den = W.sum(1)
+        with np.errstate(all="ignore"):
+            out[q_pos] = np.where(den > 0, (W @ p_pm[p_pos]) / den, np.nan)
+    q_pm = q[target_col].to_numpy(float)
+    pool_day = pd.DataFrame({"date": p["date"].values, "_pm": p_pm})
+    qd = pd.Series(q["date"].values)
+    day_sum = qd.map(pool_day.groupby("date")["_pm"].sum()).to_numpy(float)
+    day_cnt = qd.map(pool_day.groupby("date")["_pm"].count()).to_numpy(float)
+    loo_day_mean = (day_sum - q_pm) / np.clip(day_cnt - 1.0, 1.0, None)
+    grand = float(np.nanmean(p_pm)) if len(p_pm) else 0.0
+    return pd.Series(out).fillna(pd.Series(loo_day_mean)).fillna(grand).to_numpy()

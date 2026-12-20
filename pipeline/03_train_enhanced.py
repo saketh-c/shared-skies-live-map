@@ -64,7 +64,7 @@ EARLY_STOP_SENSOR_FRAC = 0.1  # share of the training sensors held out to decide
 # -out recompute (pool = all sensors except the held-out one). pipeline/ is on
 # sys.path when run as a script; add it explicitly so other-cwd / import runs work.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from neighbor_features import compute_neighbor_features_df
+from neighbor_features import compute_idw_df, compute_neighbor_features_df
 
 TARGET = "pm25"
 
@@ -220,7 +220,7 @@ def load_file(path):
             return pd.read_excel(path, engine="openpyxl")
 
 
-def load_data(src_path=None):
+def load_data(src_path=None, with_idw=False):
     """src_path: a training table to use instead of the production one (for
     example pipeline/training_table_v4.parquet). A table that carries its own
     in_tx column keeps it; otherwise membership comes from
@@ -427,6 +427,10 @@ def load_data(src_path=None):
         _nbr = compute_neighbor_features_df(df, df, target_col=TARGET)
         for _col, _arr in _nbr.items():
             df[_col] = _arr
+        if with_idw:
+            # Phase 4 kept it (docs/validation/results/phase4_configurations.json).
+            # Mirrored in backend/purpleair.idw_pm25 for serving.
+            df["idw_pm25"] = compute_idw_df(df, df, target_col=TARGET)
 
         for r_km in (25, 50, 100):
             cov = (df[f"nbr_count_{r_km}km"] > 0).sum() / len(df) * 100.0
@@ -486,15 +490,16 @@ def load_data(src_path=None):
         df = df.drop(columns=["cell_lat", "cell_lon"], errors="ignore")
 
     # ── Fill missing features ──
-    available = [f for f in FEATURES if f in df.columns]
-    missing = [f for f in FEATURES if f not in df.columns]
+    feats = FEATURES + (["idw_pm25"] if with_idw else [])
+    available = [f for f in feats if f in df.columns]
+    missing = [f for f in feats if f not in df.columns]
     if missing:
         print(f"  WARNING: Missing features (filling 0): {missing}")
         for f in missing:
             df[f] = 0.0
 
     # hms_smoke fills with 0 (no smoke); everything else with its median.
-    non_hms = [f for f in FEATURES if f != "hms_smoke"]
+    non_hms = [f for f in feats if f != "hms_smoke"]
     df[non_hms] = df[non_hms].fillna(df[non_hms].median())
     if "hms_smoke" in df.columns:
         df["hms_smoke"] = df["hms_smoke"].fillna(0)
@@ -508,7 +513,7 @@ def load_data(src_path=None):
             FEATURE_FILL[f] = 0.0
 
     print(f"\n  Final rows: {len(df)}")
-    print(f"  Features: {len(FEATURES)}")
+    print(f"  Features: {len(feats)}")
     print(f"  PM2.5 range: {df[TARGET].min():.2f} – {df[TARGET].max():.2f} µg/m³")
     print(f"  Sensors: {df['sensor_id'].nunique()}")
 
@@ -1178,6 +1183,9 @@ def parse_args(argv=None):
                     help="booster loss (default huber, the production setting)")
     ap.add_argument("--skip-loso", action="store_true",
                     help="train and save the bundle only; skip the hours-long leave-one-site-out loop")
+    ap.add_argument("--with-idw", action="store_true",
+                    help="add idw_pm25 (inverse-distance mean of the other sensors that day), the input "
+                         "Phase 4 kept; needs --skip-loso (accuracy comes from docs/validation)")
     ap.add_argument("--rf-trees", type=int, default=300,
                     help="trees in the random forest (default 300, the production setting)")
     ap.add_argument("--version", default=None, help="bundle version string")
@@ -1199,15 +1207,20 @@ def main(argv=None):
     args = parse_args(argv)
     out_dir = resolve_out_dir(args.out_dir, args.replace_production)
     which = [n for n in (args.models or MODEL_NAMES) if n != "cat" or HAS_CATBOOST]
+    if args.with_idw and not args.skip_loso:
+        raise SystemExit("--with-idw needs --skip-loso: the in-trainer LOSO does not rebuild idw_pm25 "
+                         "without the held-out sensor; the harness (docs/validation) scores it")
+    feats = FEATURES + (["idw_pm25"] if args.with_idw else [])
     default_recipe = (args.table is None and args.models is None and args.loss == "huber"
-                      and args.rf_trees == 300)
+                      and args.rf_trees == 300 and not args.with_idw)
     version = args.version or ("v6_multiradius" if default_recipe else
                                "candidate_%s_%s%s" % ("-".join(which), args.loss,
-                                                       "" if args.rf_trees == 300 else "_rf%d" % args.rf_trees))
+                                                       ("" if args.rf_trees == 300 else "_rf%d" % args.rf_trees)
+                                                       + ("_idw" if args.with_idw else "")))
     table_path = os.path.abspath(args.table) if args.table else None
     print(f"[run] out_dir={out_dir}  models={which}  loss={args.loss}  version={version}")
 
-    df = load_data(table_path)
+    df = load_data(table_path, with_idw=args.with_idw)
 
     # ── Outlier cap (see PM25_TRAIN_CAP at top of file) ──
     if PM25_TRAIN_CAP is not None and df[TARGET].max() > PM25_TRAIN_CAP:
@@ -1253,7 +1266,7 @@ def main(argv=None):
     print(f"\n[targets] Training on {df_tx['sensor_id'].nunique()} in-Texas sensors "
           f"({len(df_tx):,} rows); excluded {_n_excl} out-of-TX sensors as targets "
           f"(kept as neighbors).")
-    X = df_tx[FEATURES].values
+    X = df_tx[feats].values
     y_orig = df_tx[TARGET].values  # always in µg/m³
     y_fit = _fit_target(y_orig)  # what the trees actually fit on
     sensors = df_tx["sensor_id"].values  # the group of every row, for early stopping
@@ -1295,7 +1308,7 @@ def main(argv=None):
         # that the LOSO-optimized simplex weights overwrite below.
         "weights": ({next(iter(full_models)): 1.0} if single else weights),
         "weights_source": "single_model" if single else "random_split_inverse_mse",
-        "feature_names": FEATURES,
+        "feature_names": feats,
         "version": version,
         "target_transform": "log1p" if LOG_TRANSFORM_TARGET else None,
         "pm25_train_cap": PM25_TRAIN_CAP,
@@ -1319,7 +1332,7 @@ def main(argv=None):
     # Save feature names early too
     feat_path = os.path.join(out_dir, "feature_names.json")
     with open(feat_path, "w") as f:
-        json.dump(FEATURES, f, indent=2)
+        json.dump(feats, f, indent=2)
 
     metrics = {
         "random_split": {
@@ -1328,8 +1341,8 @@ def main(argv=None):
             "note": "leaky diagnostic (training rows' neighbour means contain held-out readings); "
                     "not an accuracy claim",
         },
-        "features": FEATURES,
-        "n_features": len(FEATURES),
+        "features": feats,
+        "n_features": len(feats),
         "models": list(full_models),
         "loss": args.loss,
         "fit_info": fit_info,
@@ -1415,7 +1428,7 @@ def main(argv=None):
     print("TRAINING COMPLETE")
     print("=" * 70)
     print(f"  Output directory: {out_dir}")
-    print(f"  Features: {len(FEATURES)}   models: {list(full_models)}   trees: {fit_info}")
+    print(f"  Features: {len(feats)}   models: {list(full_models)}   trees: {fit_info}")
     print(f"  Random split R² (leaky diagnostic): {metrics['random_split']['ensemble']['r2']}")
     if "loso_cv" in metrics:
         print(f"  LOSO-CV R² (diagnostic):  {metrics['loso_cv']['r2']}   RMSE {metrics['loso_cv']['rmse']} µg/m³")
