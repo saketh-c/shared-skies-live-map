@@ -1,0 +1,404 @@
+{
+  "written_by": "python -m pipeline.validation.data_checks",
+  "git_commit_at_run": "4e8c54a28ad300b15b7eeb5f348810b6652ed307",
+  "uncommitted_source_files_at_run": 39,
+  "harness_source_sha256": "88f15f2b1c592541",
+  "weather_source": {
+    "dfw_centre_lat_lon": [
+      32.8,
+      -97.0
+    ],
+    "production_table": {
+      "all_sensors": {
+        "sensors": 467,
+        "nasa_power_only": 238,
+        "open_meteo_only": 229,
+        "both_sources": 0,
+        "no_source_recorded_only": 0
+      },
+      "rows_by_source": {
+        "nasa_power": 212453,
+        "open_meteo": 200054
+      },
+      "texas_training_sensors": {
+        "sensors": 310,
+        "nasa_power_only": 221,
+        "open_meteo_only": 89,
+        "both_sources": 0,
+        "no_source_recorded_only": 0
+      },
+      "dfw_by_radius_km": {
+        "45": {
+          "all_sensors": {
+            "sensors": 57,
+            "nasa_power_only": 54,
+            "open_meteo_only": 3,
+            "both_sources": 0,
+            "no_source_recorded_only": 0
+          },
+          "humidity_gap_all_sensors": {
+            "days_with_both_sources": 1378,
+            "nasa_power_minus_open_meteo": 2.1796112731954134,
+            "median_difference": 1.6031666666666737,
+            "sd_of_daily_difference": 7.980451307990832
+          },
+          "texas_training_sensors": {
+            "sensors": 52,
+            "nasa_power_only": 50,
+            "open_meteo_only": 2,
+            "both_sources": 0,
+            "no_source_recorded_only": 0
+          },
+          "humidity_gap_texas_training_sensors": {
+            "days_with_both_sources": 1323,
+            "nasa_power_minus_open_meteo": 2.2329623221916766,
+            "median_difference": 1.6316666666666606,
+            "sd_of_daily_difference": 8.034613887910412
+          }
+        },
+        "50": {
+          "all_sensors": {
+            "sensors": 65,
+            "nasa_power_only": 61,
+            "open_meteo_only": 4,
+            "both_sources": 0,
+            "no_source_recorded_only": 0
+          },
+          "humidity_gap_all_sensors": {
+            "days_with_both_sources": 1378,
+            "nasa_power_minus_open_meteo": 2.2810233060012024,
+            "median_difference": 1.7194642857142846,
+            "sd_of_daily_difference": 8.020920738894008
+          },
+          "texas_training_sensors": {
+            "sensors": 59,
+            "nasa_power_only": 56,
+            "open_meteo_only": 3,
+            "both_sources": 0,
+            "no_source_recorded_only": 0
+          },
+          "humidity_gap_texas_training_sensors": {
+            "days_with_both_sources": 1360,
+            "nasa_power_minus_open_meteo": 2.2946480605474435,
+            "median_difference": 1.7291379310344865,
+            "sd_of_daily_difference": 8.036653238969443
+          }
+        },
+        "60": {
+          "all_sensors": {
+            "sensors": 67,
+            "nasa_power_only": 62,
+            "open_meteo_only": 5,
+            "both_sources": 0,
+            "no_source_recorded_only": 0
+          },
+          "humidity_gap_all_sensors": {
+            "days_with_both_sources": 1754,
+            "nasa_power_minus_open_meteo": 2.620606155326148,
+            "median_difference": 1.9952915360501535,
+            "sd_of_daily_difference": 8.421968145246435
+          },
+          "texas_training_sensors": {
+            "sensors": 61,
+            "nasa_power_only": 57,
+            "open_meteo_only": 4,
+            "both_sources": 0,
+            "no_source_recorded_only": 0
+          },
+          "humidity_gap_texas_training_sensors": {
+            "days_with_both_sources": 1739,
+            "nasa_power_minus_open_meteo": 2.6215568272544876,
+            "median_difference": 2.0103921568627356,
+            "sd_of_daily_difference": 8.43775980032278
+          }
+        },
+        "90": {
+          "all_sensors": {
+            "sensors": 77,
+            "nasa_power_only": 66,
+            "open_meteo_only": 11,
+            "both_sources": 0,
+            "no_source_recorded_only": 0
+          },
+          "humidity_gap_all_sensors": {
+            "days_with_both_sources": 1947,
+            "nasa_power_minus_open_meteo": 0.5653597559748818,
+            "median_difference": 0.11714285714285211,
+            "sd_of_daily_difference": 7.812887410258499
+          },
+          "texas_training_sensors": {
+            "sensors": 71,
+            "nasa_power_only": 61,
+            "open_meteo_only": 10,
+            "both_sources": 0,
+            "no_source_recorded_only": 0
+          },
+          "humidity_gap_texas_training_sensors": {
+            "days_with_both_sources": 1947,
+            "nasa_power_minus_open_meteo": 0.567702344489735,
+            "median_difference": 0.11185185185185276,
+            "sd_of_daily_difference": 7.816293534376178
+          }
+        }
+      }
+    },
+    "august_table_v3": {
+      "all_sensors": {
+        "sensors": 499,
+        "nasa_power_only": 150,
+        "open_meteo_only": 336,
+        "both_sources": 13,
+        "no_source_recorded_only": 0
+      },
+      "rows_by_source": {
+        "open_meteo": 313657,
+        "nasa_power": 121313,
+        "none": 16
+      },
+      "dfw_by_radius_km": {
+        "45": {
+          "all_sensors": {
+            "sensors": 59,
+            "nasa_power_only": 31,
+            "open_meteo_only": 23,
+            "both_sources": 5,
+            "no_source_recorded_only": 0
+          },
+          "humidity_gap_all_sensors": {
+            "days_with_both_sources": 1947,
+            "nasa_power_minus_open_meteo": 1.4574473546243172,
+            "median_difference": 0.8898084291187729,
+            "sd_of_daily_difference": 7.884319089957795
+          }
+        },
+        "50": {
+          "all_sensors": {
+            "sensors": 68,
+            "nasa_power_only": 36,
+            "open_meteo_only": 27,
+            "both_sources": 5,
+            "no_source_recorded_only": 0
+          },
+          "humidity_gap_all_sensors": {
+            "days_with_both_sources": 1947,
+            "nasa_power_minus_open_meteo": 1.5577331500715832,
+            "median_difference": 1.1101282051282055,
+            "sd_of_daily_difference": 7.837653148836818
+          }
+        },
+        "60": {
+          "all_sensors": {
+            "sensors": 70,
+            "nasa_power_only": 37,
+            "open_meteo_only": 28,
+            "both_sources": 5,
+            "no_source_recorded_only": 0
+          },
+          "humidity_gap_all_sensors": {
+            "days_with_both_sources": 1947,
+            "nasa_power_minus_open_meteo": 1.6028142899469466,
+            "median_difference": 1.1039285714285754,
+            "sd_of_daily_difference": 7.854204731620973
+          }
+        },
+        "90": {
+          "all_sensors": {
+            "sensors": 81,
+            "nasa_power_only": 40,
+            "open_meteo_only": 36,
+            "both_sources": 5,
+            "no_source_recorded_only": 0
+          },
+          "humidity_gap_all_sensors": {
+            "days_with_both_sources": 1947,
+            "nasa_power_minus_open_meteo": 1.1085317682002576,
+            "median_difference": 0.6053333333333342,
+            "sd_of_daily_difference": 7.6651630460493765
+          }
+        }
+      }
+    },
+    "repaired_table_v4": {
+      "all_sensors": {
+        "sensors": 487,
+        "nasa_power_only": 0,
+        "open_meteo_only": 487,
+        "both_sources": 0,
+        "no_source_recorded_only": 0
+      },
+      "rows_by_source": {
+        "open_meteo": 395885
+      },
+      "dfw_by_radius_km": {
+        "45": {
+          "all_sensors": {
+            "sensors": 56,
+            "nasa_power_only": 0,
+            "open_meteo_only": 56,
+            "both_sources": 0,
+            "no_source_recorded_only": 0
+          },
+          "humidity_gap_all_sensors": {
+            "days_with_both_sources": 0
+          }
+        },
+        "50": {
+          "all_sensors": {
+            "sensors": 64,
+            "nasa_power_only": 0,
+            "open_meteo_only": 64,
+            "both_sources": 0,
+            "no_source_recorded_only": 0
+          },
+          "humidity_gap_all_sensors": {
+            "days_with_both_sources": 0
+          }
+        },
+        "60": {
+          "all_sensors": {
+            "sensors": 66,
+            "nasa_power_only": 0,
+            "open_meteo_only": 66,
+            "both_sources": 0,
+            "no_source_recorded_only": 0
+          },
+          "humidity_gap_all_sensors": {
+            "days_with_both_sources": 0
+          }
+        },
+        "90": {
+          "all_sensors": {
+            "sensors": 77,
+            "nasa_power_only": 0,
+            "open_meteo_only": 77,
+            "both_sources": 0,
+            "no_source_recorded_only": 0
+          },
+          "humidity_gap_all_sensors": {
+            "days_with_both_sources": 0
+          }
+        }
+      }
+    },
+    "same_sensor_day_nasa_power_vs_open_meteo_humidity": {
+      "all": {
+        "sensor_days": 82195,
+        "sensors": 139,
+        "nasa_power_mean": 67.01011034734474,
+        "open_meteo_mean": 67.38302816473022,
+        "nasa_power_minus_open_meteo": -0.37291781738548574,
+        "mean_absolute_difference": 6.11894129813249,
+        "per_sensor_mean_difference_p10_p50_p90": [
+          -2.7355800415800413,
+          -0.5765750371471026,
+          2.166226182039081
+        ]
+      },
+      "dfw_45_km": {
+        "sensor_days": 24938,
+        "sensors": 28,
+        "nasa_power_mean": 64.83942617691875,
+        "open_meteo_mean": 64.13048359932633,
+        "nasa_power_minus_open_meteo": 0.7089425775924291,
+        "mean_absolute_difference": 6.583512310530115,
+        "per_sensor_mean_difference_p10_p50_p90": [
+          -0.5325713108026047,
+          1.4522787333877971,
+          3.320288493859082
+        ]
+      },
+      "dfw_50_km": {
+        "sensor_days": 27069,
+        "sensors": 32,
+        "nasa_power_mean": 65.02570911374634,
+        "open_meteo_mean": 64.30012191067273,
+        "nasa_power_minus_open_meteo": 0.7255872030736266,
+        "mean_absolute_difference": 6.543457829990025,
+        "per_sensor_mean_difference_p10_p50_p90": [
+          -0.37760256250525787,
+          1.4522787333877971,
+          3.582924369747899
+        ]
+      },
+      "dfw_60_km": {
+        "sensor_days": 27345,
+        "sensors": 33,
+        "nasa_power_mean": 65.04144743097459,
+        "open_meteo_mean": 64.32239897604681,
+        "nasa_power_minus_open_meteo": 0.7190484549277746,
+        "mean_absolute_difference": 6.535924666300969,
+        "per_sensor_mean_difference_p10_p50_p90": [
+          -0.3732979412851501,
+          1.402721139430285,
+          3.5825154061624653
+        ]
+      },
+      "dfw_90_km": {
+        "sensor_days": 29206,
+        "sensors": 36,
+        "nasa_power_mean": 65.05079812367322,
+        "open_meteo_mean": 64.27155379031706,
+        "nasa_power_minus_open_meteo": 0.7792443333561596,
+        "mean_absolute_difference": 6.551567143737588,
+        "per_sensor_mean_difference_p10_p50_p90": [
+          -0.3603840776248268,
+          1.4522787333877971,
+          3.637897435897436
+        ]
+      }
+    }
+  },
+  "legacy_rows": {
+    "legacy_file_rows": 61224,
+    "legacy_file_sensors": 240,
+    "legacy_file_years": [
+      2025
+    ],
+    "production_table_rows_on_a_legacy_sensor_day": 61224,
+    "production_texas_training_target_rows": 285798,
+    "of_those_on_a_legacy_sensor_day": 59640,
+    "share_of_production_texas_training_targets": 0.2086788570948712,
+    "repaired_table_rows_on_a_legacy_sensor_day_from_the_old_pull": 0
+  },
+  "nearest_sensor_km_median": {
+    "production_table": {
+      "texas_target_to_any_screened_sensor": 3.43990147306854,
+      "texas_target_to_texas_target": 3.43990147306854,
+      "any_screened_to_any_screened": 4.248579033953353,
+      "texas_sensor_to_any_sensor_in_the_table": 3.43990147306854,
+      "any_sensor_to_any_sensor_in_the_table": 4.248579033953353,
+      "sensors_in_the_table": 427,
+      "screened": 427,
+      "texas_targets": 310
+    },
+    "repaired_table_v4": {
+      "texas_target_to_any_screened_sensor": 4.426435364325799,
+      "texas_target_to_texas_target": 4.426435364325799,
+      "any_screened_to_any_screened": 4.933906162658858,
+      "texas_sensor_to_any_sensor_in_the_table": 3.276869983509736,
+      "any_sensor_to_any_sensor_in_the_table": 3.666341341564957,
+      "sensors_in_the_table": 487,
+      "screened": 395,
+      "texas_targets": 273
+    }
+  },
+  "v4_oddities": {
+    "rows": 395885,
+    "exact_zero_rows": 5288,
+    "exact_zero_share": 0.013357414400646653,
+    "sensors_with_an_exact_zero": 150,
+    "share_of_zero_rows_on_the_ten_sensors_with_most": 0.5499243570347958,
+    "rows_above_the_training_cap": 334,
+    "rows_above_the_training_cap_in_texas": 282,
+    "training_cap": 75.0,
+    "exact_zero_rows_by_pm_channel": {
+      "pm2.5_atm": 3404,
+      "pm2.5_atm_a_b_mean": 1884
+    },
+    "exact_zero_rows_in_texas": 1912,
+    "zero_rows_at_screened_texas_targets": 1884,
+    "of_those_with_three_or_more_neighbours_within_50_km": 1244,
+    "share_of_those_where_neighbours_average_above_5": 0.3022508038585209,
+    "median_neighbour_average_on_those_days": 2.506763632872504
+  }
+}

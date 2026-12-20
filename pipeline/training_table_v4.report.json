@@ -1,0 +1,282 @@
+{
+  "written_by": "pipeline/build_training_table.py",
+  "day_convention": "UTC",
+  "repairs": {
+    "drop_legacy_rows": true,
+    "one_weather_source": true
+  },
+  "inputs": {
+    "8-8-26 huge retrain/dataset/p2_processed_v3.parquet": "009e726be50260b5e74429f59e856749d827481adc062ca891cf09dbbace296a",
+    "p2_processed.xls": "a2db951801bff3c70b4000dcf4296924d86a3e6bf6ecc1cd47976bf5b9a6c11b",
+    "8-8-26 huge retrain/dataset/sensor_tx_membership.csv": "45af810b3b141762b2da856ca31638fb9292ed570a61f504f079c91bccd94385",
+    "pipeline/hms_smoke_by_sensor_v4.parquet": "58d9fe23f6f631e60fa386fc4b38dd78213782afc0ab352e42480e2bd48c6ee6",
+    "pipeline/airquality_by_cell_v4.parquet": "05af97ac6a83af358ea0b8ed4ae013f5935303754ff5bab0bdb8492a8a3e2952"
+  },
+  "v3": {
+    "rows": 434986,
+    "sensors": 499,
+    "first_day": "2021-01-01",
+    "last_day": "2026-08-07",
+    "weather_source_rows": {
+      "open_meteo": 313657,
+      "nasa_power": 121313,
+      "none": 16
+    },
+    "columns_not_carried": [
+      "lat",
+      "lon",
+      "POPULATION",
+      "STATE_NAME",
+      "CNTY_NAME",
+      "ejf_score",
+      "pct_people_of_color",
+      "pct_low_income",
+      "traffic_proximity",
+      "superfund_proximity",
+      "rmp_proximity",
+      "diesel_pm_proximity",
+      "pct_ling_isolated",
+      "population",
+      "hour",
+      "city"
+    ]
+  },
+  "legacy": {
+    "legacy_file_rows": 61224,
+    "legacy_file_sensors": 240,
+    "v3_rows_with_a_legacy_sensor_day": 61224,
+    "of_those_in_old_part": 39101,
+    "of_those_refetched": 22123,
+    "old_part_rows_equal_to_legacy_value": 39101,
+    "refetched_rows_equal_to_legacy_value": 4,
+    "refetched_rows_equal_to_legacy_value_detail": [
+      {
+        "sensor_id": 113732,
+        "date": "2025-10-29",
+        "pm25": 0.0
+      },
+      {
+        "sensor_id": 135100,
+        "date": "2025-10-29",
+        "pm25": 0.0
+      },
+      {
+        "sensor_id": 137762,
+        "date": "2025-01-06",
+        "pm25": 0.0
+      },
+      {
+        "sensor_id": 137762,
+        "date": "2025-10-29",
+        "pm25": 0.0
+      }
+    ],
+    "match_by_value_alone_would_drop": 39105,
+    "legacy_rows_dropped": 39101,
+    "legacy_sensors_dropped_from": 162,
+    "same_sensor_day_legacy_vs_raw": {
+      "sensor_days": 22123,
+      "sensors": 87,
+      "legacy_mean": 7.135695654296433,
+      "raw_atm_mean": 9.911124169416444,
+      "ratio_of_means": 0.7199683438853107,
+      "both_at_or_below_75": {
+        "sensor_days": 22116,
+        "legacy_mean": 7.130790536037258,
+        "raw_atm_mean": 9.885577749140893
+      }
+    }
+  },
+  "weather": {
+    "sensors_needing_open_meteo": 155,
+    "sensors_with_a_new_pull": 164,
+    "sensors_still_missing_a_pull": 0,
+    "rows_by_pull": {
+      "2026-05": 151338,
+      "2026-08": 133848,
+      "2026-12": 110699
+    },
+    "sensors_by_pull": {
+      "2026-05": 178,
+      "2026-08": 148,
+      "2026-12": 164
+    },
+    "rows_by_source_after": {
+      "open_meteo": 395885
+    },
+    "missing_values_after": {
+      "temperature": 0,
+      "humidity": 0,
+      "pressure": 0,
+      "wind_speed": 0,
+      "wind_gusts": 0,
+      "precipitation": 0
+    },
+    "new_pull_vs_previous_value": {
+      "rows_that_were_nasa_power": {
+        "rows": 82212,
+        "temperature": {
+          "n": 82089,
+          "old_mean": 20.36600640767947,
+          "new_mean": 20.138818842963126,
+          "mean_new_minus_old": -0.22718756471634444,
+          "mean_abs_diff": 1.1301009879521007
+        },
+        "humidity": {
+          "n": 82195,
+          "old_mean": 67.01011034734474,
+          "new_mean": 67.38302816473022,
+          "mean_new_minus_old": 0.37291781738548574,
+          "mean_abs_diff": 6.11894129813249
+        },
+        "pressure": {
+          "n": 82089,
+          "old_mean": 996.3846349693625,
+          "new_mean": 997.3729305997149,
+          "mean_new_minus_old": 0.9882956303524222,
+          "mean_abs_diff": 4.097854767386617
+        },
+        "wind_speed": {
+          "n": 82089,
+          "old_mean": 6.025913216143455,
+          "new_mean": 5.565555555555555,
+          "mean_new_minus_old": -0.46035766058789845,
+          "mean_abs_diff": 1.0875710509325245
+        },
+        "precipitation": {
+          "n": 82089,
+          "old_mean": 2.266656799327559,
+          "new_mean": 3.496589067962821,
+          "mean_new_minus_old": 1.2299322686352618,
+          "mean_abs_diff": 2.5658160045803946
+        }
+      },
+      "rows_that_were_open_meteo_already": {
+        "rows": 28471,
+        "temperature": {
+          "n": 28471,
+          "old_mean": 20.94052193460012,
+          "new_mean": 20.912707667451087,
+          "mean_new_minus_old": -0.027814267149028824,
+          "mean_abs_diff": 0.08612623371149589
+        },
+        "humidity": {
+          "n": 28471,
+          "old_mean": 68.23487057005374,
+          "new_mean": 68.2308664957325,
+          "mean_new_minus_old": -0.004004074321239156,
+          "mean_abs_diff": 0.014822099680376524
+        },
+        "pressure": {
+          "n": 28471,
+          "old_mean": 997.4759334059219,
+          "new_mean": 997.4741947947034,
+          "mean_new_minus_old": -0.0017386112184327753,
+          "mean_abs_diff": 0.007892241227916175
+        },
+        "wind_speed": {
+          "n": 28471,
+          "old_mean": 5.331180148220998,
+          "new_mean": 5.331180148220998,
+          "mean_new_minus_old": 0.0,
+          "mean_abs_diff": 0.0
+        },
+        "wind_gusts": {
+          "n": 28471,
+          "old_mean": 10.688602437568052,
+          "new_mean": 10.688602437568052,
+          "mean_new_minus_old": 0.0,
+          "mean_abs_diff": 0.0
+        },
+        "precipitation": {
+          "n": 28471,
+          "old_mean": 3.709262056127287,
+          "new_mean": 3.709262056127287,
+          "mean_new_minus_old": 0.0,
+          "mean_abs_diff": 0.0
+        }
+      }
+    }
+  },
+  "covariates": {
+    "hms_smoke_rows_by_tier": {
+      "0": 255830,
+      "1": 125518,
+      "2": 13709,
+      "3": 828
+    },
+    "aod_missing_rows": 59565,
+    "aod_missing_rows_on_or_after_2022_08_03": 147,
+    "cams_pm25_missing_rows_on_or_after_2022_08_03": 147
+  },
+  "texas": {
+    "sensors_in_membership_file": 487,
+    "sensors_tested_here": {},
+    "in_tx_sensors": 349,
+    "out_of_tx_sensors": 138,
+    "in_tx_rows": 270294
+  },
+  "v4": {
+    "rows": 395885,
+    "sensors": 487,
+    "first_day": "2021-01-01",
+    "last_day": "2026-08-07",
+    "rows_by_year": {
+      "2021": 31064,
+      "2022": 51938,
+      "2023": 66670,
+      "2024": 88892,
+      "2025": 92602,
+      "2026": 64719
+    },
+    "rows_by_pm_source": {
+      "purpleair_history_2026_05": 233550,
+      "purpleair_history_2026_08": 162335
+    },
+    "rows_by_pm_channel": {
+      "pm2.5_atm": 233550,
+      "pm2.5_atm_a_b_mean": 162335
+    },
+    "sensors_by_pm_source": {
+      "purpleair_history_2026_05": 317,
+      "purpleair_history_2026_08": 174
+    },
+    "sensors_lost_entirely": 12,
+    "columns": [
+      "sensor_id",
+      "date",
+      "pm25",
+      "pm_channel",
+      "pm_source",
+      "latitude",
+      "longitude",
+      "in_tx",
+      "GEOID",
+      "temperature",
+      "humidity",
+      "pressure",
+      "wind_speed",
+      "wind_gusts",
+      "precipitation",
+      "weather_source",
+      "weather_pull",
+      "hms_smoke",
+      "aod",
+      "cams_pm25",
+      "month",
+      "dow",
+      "day_of_year",
+      "month_sin",
+      "month_cos",
+      "dow_sin",
+      "dow_cos",
+      "doy_sin",
+      "doy_cos",
+      "temp_x_humidity",
+      "wind_x_temp",
+      "season"
+    ],
+    "complete": true,
+    "sha256": "41baf8b1738767d981161ea6ad9a861e8810dc6e97b681fb87aaddd50ed905f7"
+  }
+}
