@@ -1,0 +1,9 @@
+coverage within 10 mi: legacy list 55.2%, current list 70.1%
+ legacy_solver   flat                         vars 194, 55.2% -> 62.5%, mean EJ 82.6, Q4/Q1 5.530612244897959
+ legacy_solver   idw_of_recent_sensor_means   vars 194, 55.2% -> 63.7%, mean EJ 81.8, Q4/Q1 5.083333333333333
+ current_solver  flat                         vars 192, 70.1% -> 73.4%, mean EJ 89.2, Q4/Q1 5.578947368421052, delivered/optimum 1.000, raw anneal/optimum 0.912
+ current_solver  idw_of_recent_sensor_means   vars 192, 70.1% -> 73.7%, mean EJ 90.6, Q4/Q1 5.75, delivered/optimum 1.000, raw anneal/optimum 0.915
+ history qubit                commits 0, code files now 0
+ history approximation_ratio  commits 0, code files now 0
+ history control_the_annealer_class commits 4, code files now 1
+wrote docs/validation/results/placement_claims.json

@@ -1,0 +1,127 @@
+{
+  "written_by": "python -m pipeline.validation.placement_claims",
+  "git_commit_at_run": "d2279eba77195aec118d979732eabb1cd126f067",
+  "uncommitted_source_files_at_run": 0,
+  "harness_source_sha256": "253b95fd5d621b23",
+  "radius_miles": 10.0,
+  "sites": 25,
+  "spacing_miles": 8.0,
+  "legacy_solver_at": "5c80d12^",
+  "legacy_residuals_at": "3d2139d",
+  "existing_coverage": {
+    "legacy_240_list": {
+      "sensors": 240,
+      "tracts": 6896,
+      "covered": 3804,
+      "share_covered": 0.5516241299303944,
+      "cities": {
+        "Houston": 73,
+        "Dallas-Fort Worth": 66,
+        "Austin": 55,
+        "San Antonio": 46
+      }
+    },
+    "current_list": {
+      "sensors": 467,
+      "tracts": 6896,
+      "covered": 4837,
+      "share_covered": 0.7014211136890951
+    }
+  },
+  "legacy_solver": {
+    "flat": {
+      "binary_variables": 194,
+      "sites": 25,
+      "seconds": 7.13,
+      "share_covered_before": 0.5516241299303944,
+      "share_covered_after": 0.625,
+      "new_tracts_covered": 508,
+      "mean_demographic_index_percentile_of_sites": 82.6,
+      "new_tracts_covered_highest_quartile": 271,
+      "new_tracts_covered_lowest_quartile": 49,
+      "ratio_highest_to_lowest_quartile": 5.530612244897959
+    },
+    "idw_of_recent_sensor_means": {
+      "binary_variables": 194,
+      "sites": 25,
+      "seconds": 6.79,
+      "share_covered_before": 0.5516241299303944,
+      "share_covered_after": 0.637,
+      "new_tracts_covered": 589,
+      "mean_demographic_index_percentile_of_sites": 81.76,
+      "new_tracts_covered_highest_quartile": 305,
+      "new_tracts_covered_lowest_quartile": 60,
+      "ratio_highest_to_lowest_quartile": 5.083333333333333
+    }
+  },
+  "current_solver": {
+    "flat": {
+      "binary_variables": 192,
+      "sites": 25,
+      "seconds": 0.54,
+      "share_covered_before": 0.7014211136890951,
+      "share_covered_after": 0.7340000000000001,
+      "new_tracts_covered": 226,
+      "mean_demographic_index_percentile_of_sites": 89.24,
+      "new_tracts_covered_highest_quartile": 106,
+      "new_tracts_covered_lowest_quartile": 19,
+      "ratio_highest_to_lowest_quartile": 5.578947368421052,
+      "pool_optimum": {
+        "candidates": 192,
+        "solver_status": 0,
+        "ratio_delivered_to_optimum": 1.0000000000000002,
+        "ratio_best_raw_annealing_sample_to_optimum": 0.9120363511052505,
+        "sites_shared_with_optimum": 25
+      }
+    },
+    "idw_of_recent_sensor_means": {
+      "binary_variables": 192,
+      "sites": 25,
+      "seconds": 1.04,
+      "share_covered_before": 0.7014211136890951,
+      "share_covered_after": 0.737,
+      "new_tracts_covered": 245,
+      "mean_demographic_index_percentile_of_sites": 90.56,
+      "new_tracts_covered_highest_quartile": 115,
+      "new_tracts_covered_lowest_quartile": 20,
+      "ratio_highest_to_lowest_quartile": 5.75,
+      "pool_optimum": {
+        "candidates": 192,
+        "solver_status": 0,
+        "ratio_delivered_to_optimum": 1.0,
+        "ratio_best_raw_annealing_sample_to_optimum": 0.9150803549606599,
+        "sites_shared_with_optimum": 25
+      }
+    }
+  },
+  "history": {
+    "qubit": {
+      "pattern": "[Qq]ubit",
+      "commits_whose_code_adds_or_removes_it": 0,
+      "commits": [],
+      "code_files_with_it_now": 0,
+      "files": []
+    },
+    "approximation_ratio": {
+      "pattern": "[Aa]pproximation.[Rr]atio",
+      "commits_whose_code_adds_or_removes_it": 0,
+      "commits": [],
+      "code_files_with_it_now": 0,
+      "files": []
+    },
+    "control_the_annealer_class": {
+      "pattern": "SimulatedAnnealingSampler",
+      "commits_whose_code_adds_or_removes_it": 4,
+      "commits": [
+        "5c80d12",
+        "c608c34",
+        "193ffbb",
+        "318be55"
+      ],
+      "code_files_with_it_now": 1,
+      "files": [
+        "HEAD:backend/quantum/qubo_solver.py"
+      ]
+    }
+  }
+}
