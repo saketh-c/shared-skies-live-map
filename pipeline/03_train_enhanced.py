@@ -8,10 +8,23 @@ Enhanced ML training pipeline with:
   - Leave-One-Site-Out CV for true spatial generalization metrics
   - Saves per-site LOSO residuals for quantum sensor placement
 
-Run from project root:
-    python pipeline/03_train_enhanced.py
+Run from project root. An output directory is REQUIRED so that a run can never
+overwrite the deployed files in models/ by accident:
+    python pipeline/03_train_enhanced.py --out-dir models_candidate
+    python pipeline/03_train_enhanced.py --out-dir models_candidate --models rf --skip-loso \
+        --table pipeline/training_table_v4.parquet
+Writing into models/ replaces what the live map serves and needs the explicit
+flag --replace-production (an owner decision, Gate B of docs/validation/REPORT.md).
+
+Early stopping (defect D6, fixed 2026-12): the boosters stop on a held-out GROUP
+OF SENSORS and are then refitted on every row with that many trees. They used
+to stop on the last 10% of ROWS, which is not "the most recent dates" unless
+the caller happened to sort by date; inside loso_cv() it was whatever sensors
+came last in the table. See train_ensemble().
 """
 
+import argparse
+import hashlib
 import os
 import sys
 import json
@@ -21,7 +34,7 @@ import numpy as np
 import pandas as pd
 import joblib
 from sklearn.ensemble import RandomForestRegressor
-from sklearn.model_selection import train_test_split, GroupKFold
+from sklearn.model_selection import train_test_split, GroupKFold, GroupShuffleSplit
 from sklearn.metrics import mean_squared_error, r2_score, mean_absolute_error
 from scipy.optimize import nnls, minimize
 import lightgbm as lgb
@@ -39,9 +52,12 @@ warnings.filterwarnings("ignore")
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = ROOT
-MODELS_DIR = os.path.join(ROOT, "models")
+MODELS_DIR = os.path.join(ROOT, "models")       # the DEPLOYED files; written only with --replace-production
 PIPELINE_DIR = os.path.join(ROOT, "pipeline")
-os.makedirs(MODELS_DIR, exist_ok=True)
+
+MODEL_NAMES = ("rf", "lgbm", "xgb", "cat")
+MAX_ROUNDS = 2000            # ceiling for every booster; early stopping picks the real count
+EARLY_STOP_SENSOR_FRAC = 0.1  # share of the training sensors held out to decide when to stop
 
 # Shared neighbor-feature computation — single source of truth used by both the
 # deployed-model feature build (pool = full dataset) and the LOSO leave-one-site
@@ -204,7 +220,11 @@ def load_file(path):
             return pd.read_excel(path, engine="openpyxl")
 
 
-def load_data():
+def load_data(src_path=None):
+    """src_path: a training table to use instead of the production one (for
+    example pipeline/training_table_v4.parquet). A table that carries its own
+    in_tx column keeps it; otherwise membership comes from
+    pipeline/sensor_tx_membership.csv as before."""
     print("=" * 70)
     print("LOADING AND ENGINEERING FEATURES")
     print("=" * 70)
@@ -226,7 +246,10 @@ def load_data():
     v2_path = os.path.join(DATA_DIR, "p2_processed_v2.xls")
     parquet_path = os.path.join(DATA_DIR, "pipeline", "purpleair_training_ready.parquet")
     legacy_path = os.path.join(DATA_DIR, "p2_processed.xls")
-    if os.path.exists(v2_path):
+    if src_path is not None:
+        if not os.path.exists(src_path):
+            raise SystemExit(f"training table not found: {src_path}")
+    elif os.path.exists(v2_path):
         src_path = v2_path
     elif os.path.exists(parquet_path):
         src_path = parquet_path
@@ -241,6 +264,10 @@ def load_data():
     print(f"\nLoading {os.path.basename(src_path)}...")
     df = load_file(src_path)
     print(f"  Raw rows: {len(df)}, columns: {len(df.columns)}")
+    table_in_tx = None
+    if "in_tx" in df.columns:
+        # the table states membership itself (the v4 table does): keep it
+        table_in_tx = dict(zip(df["sensor_id"].astype(str), df["in_tx"].astype(bool)))
 
     df["date"] = pd.to_datetime(df["date"], errors="coerce")
     df = df.dropna(subset=["date", TARGET])
@@ -494,7 +521,11 @@ def load_data():
     # in_tx sensors only, both keeping the full neighbor pool intact.
     df["in_tx"] = True  # default keep (conservative for sensors absent from the audit)
     membership_path = os.path.join(PIPELINE_DIR, "sensor_tx_membership.csv")
-    if os.path.exists(membership_path):
+    if table_in_tx is not None:
+        df["in_tx"] = df["sensor_id"].astype(str).map(table_in_tx).astype(bool)
+        print(f"  TX membership from the table itself: {df.loc[df['in_tx'], 'sensor_id'].nunique()} in-Texas "
+              f"sensors (training targets), {df.loc[~df['in_tx'], 'sensor_id'].nunique()} kept as neighbors only")
+    elif os.path.exists(membership_path):
         try:
             mem = pd.read_csv(membership_path)
 
@@ -516,25 +547,68 @@ def load_data():
     return df
 
 
-def train_ensemble(X_train, y_train, verbose=True):
+def holdout_sensors(groups, frac=EARLY_STOP_SENSOR_FRAC, seed=42):
+    """Split rows by SENSOR. Returns (fit rows, stopping rows): about `frac` of
+    the sensors, with every one of their rows, form the early-stopping set."""
+    groups = np.asarray(groups)
+    gss = GroupShuffleSplit(n_splits=1, test_size=frac, random_state=seed)
+    fit_idx, stop_idx = next(gss.split(np.zeros(len(groups)), groups=groups))
+    return fit_idx, stop_idx
+
+
+def train_ensemble(X_train, y_train, groups=None, verbose=True, early_stop="sensors",
+                   which=None, loss="huber", info=None):
     """Train RF + LightGBM + XGBoost + CatBoost tuned to fit Render free tier.
 
-    Architecture upgrades from v2:
-      - LGBM/XGB use early stopping on a temporal holdout (last 10% of training)
-        with a 2000-round ceiling so they cap n_estimators automatically.
+    groups      the sensor of every training row. REQUIRED for the default
+                early_stop="sensors".
+    early_stop  "sensors" (default): each booster trains on about 90% of the
+                sensors and stops when its error on the held-out 10% of SENSORS
+                stops improving (ceiling MAX_ROUNDS); it is then refitted on
+                every row with that many trees. The stopping set is a set of
+                places the booster has not seen, which is the situation the
+                map is in, and it no longer depends on row order.
+                "last_rows": the old behaviour (stop on the last 10% of rows,
+                no refit), kept only so the published EJScreen ablation
+                (pipeline/13_ablation_ejscreen.py, which sorts by date first)
+                can be reproduced. Do not use it for anything new.
+    which       model names to train (default: all four; CatBoost if installed)
+    loss        "huber" (production: LightGBM Huber, XGBoost pseudo-Huber) or
+                "l2" (squared error for both)
+    info        optional dict, filled with the tree count chosen for each booster
+
+    Architecture notes from v2:
       - XGB uses tree_method='hist' for 3-5x faster training at this row count.
       - CatBoost (oblivious / symmetric trees + ordered boosting) added as a
-        4th base learner for genuine model diversity. Ordered boosting also
-        reduces sensor-identity leakage which is what hurts LOSO the most.
+        4th base learner for genuine model diversity.
     """
+    which = [n for n in (which or MODEL_NAMES) if n != "cat" or HAS_CATBOOST]
+    unknown = [n for n in which if n not in MODEL_NAMES]
+    if unknown:
+        raise ValueError(f"unknown model names {unknown}; choose from {MODEL_NAMES}")
+    if loss not in ("huber", "l2"):
+        raise ValueError("loss must be 'huber' or 'l2'")
     models = {}
-
-    # Carve off a temporal holdout for LGBM/XGB early stopping. Last 10% is
-    # used so the holdout has the most recent dates — closer to deployment.
     n = len(X_train)
-    es_split = max(int(n * 0.9), n - 50000)
-    X_tr, X_es = X_train[:es_split], X_train[es_split:]
-    y_tr, y_es = y_train[:es_split], y_train[es_split:]
+    refit = early_stop == "sensors"
+    if early_stop == "sensors":
+        if groups is None:
+            raise ValueError(
+                "train_ensemble needs `groups` (the sensor id of every training row): early stopping "
+                "is decided on a held-out group of sensors, not on row order")
+        if len(groups) != n:
+            raise ValueError("groups must have one entry per training row")
+        fit_idx, es_idx = holdout_sensors(groups)
+        X_tr, X_es = X_train[fit_idx], X_train[es_idx]
+        y_tr, y_es = y_train[fit_idx], y_train[es_idx]
+    elif early_stop == "last_rows":
+        es_split = max(int(n * 0.9), n - 50000)
+        X_tr, X_es = X_train[:es_split], X_train[es_split:]
+        y_tr, y_es = y_train[:es_split], y_train[es_split:]
+    else:
+        raise ValueError("early_stop must be 'sensors' or 'last_rows'")
+    if info is None:
+        info = {}
 
     # v5 REGULARIZATION: every booster tightened toward spatial generalization.
     # Tuned via 5-fold GroupKFold-by-sensor (the cheap LOSO surrogate): tighter
@@ -542,67 +616,45 @@ def train_ensemble(X_train, y_train, verbose=True):
     # cross-site fold variance. RF is held at depth=12 (NOT deeper) because it is
     # ~90% of the serialized bundle — deepening it breaks the Render 512MB / GitHub
     # 100MB limits; min_samples_leaf raised 5→12 de-noises it at ≈ current size.
-    if verbose:
-        print("\nTraining Random Forest (300 trees, depth=12, leaf=12 for memory)...")
-    models["rf"] = RandomForestRegressor(
-        n_estimators=300,
-        max_features="sqrt",
-        max_depth=12,
-        min_samples_leaf=12,
-        n_jobs=-1,
-        random_state=42,
-    )
-    models["rf"].fit(X_train, y_train)
+    def _lgbm(n_estimators):
+        return lgb.LGBMRegressor(
+            objective="huber" if loss == "huber" else "regression",
+            n_estimators=n_estimators,
+            learning_rate=0.02,
+            num_leaves=48,
+            max_depth=6,
+            min_child_samples=120,
+            subsample=0.7,
+            colsample_bytree=0.7,
+            reg_alpha=0.5,
+            reg_lambda=3.0,
+            n_jobs=-1,
+            random_state=42,
+            verbose=-1,
+        )
 
-    if verbose:
-        print("Training LightGBM (up to 2000 rounds, early stopping)...")
-    models["lgbm"] = lgb.LGBMRegressor(
-        objective="huber",
-        n_estimators=2000,
-        learning_rate=0.02,
-        num_leaves=48,
-        max_depth=6,
-        min_child_samples=120,
-        subsample=0.7,
-        colsample_bytree=0.7,
-        reg_alpha=0.5,
-        reg_lambda=3.0,
-        n_jobs=-1,
-        random_state=42,
-        verbose=-1,
-    )
-    models["lgbm"].fit(
-        X_tr, y_tr,
-        eval_set=[(X_es, y_es)],
-        callbacks=[lgb.early_stopping(stopping_rounds=50, verbose=False)],
-    )
+    def _xgb(n_estimators, early):
+        return xgb.XGBRegressor(
+            objective="reg:pseudohubererror" if loss == "huber" else "reg:squarederror",
+            n_estimators=n_estimators,
+            learning_rate=0.02,
+            max_depth=5,
+            min_child_weight=30,
+            gamma=0.1,
+            subsample=0.7,
+            colsample_bytree=0.7,
+            reg_alpha=0.5,
+            reg_lambda=3.0,
+            tree_method="hist",
+            n_jobs=-1,
+            random_state=42,
+            verbosity=0,
+            early_stopping_rounds=50 if early else None,
+        )
 
-    if verbose:
-        print("Training XGBoost (up to 2000 rounds, hist tree method, early stopping)...")
-    models["xgb"] = xgb.XGBRegressor(
-        objective="reg:pseudohubererror",
-        n_estimators=2000,
-        learning_rate=0.02,
-        max_depth=5,
-        min_child_weight=30,
-        gamma=0.1,
-        subsample=0.7,
-        colsample_bytree=0.7,
-        reg_alpha=0.5,
-        reg_lambda=3.0,
-        tree_method="hist",
-        n_jobs=-1,
-        random_state=42,
-        verbosity=0,
-        early_stopping_rounds=50,
-    )
-    models["xgb"].fit(X_tr, y_tr, eval_set=[(X_es, y_es)], verbose=False)
-
-    if HAS_CATBOOST:
-        if verbose:
-            print("Training CatBoost (oblivious trees + ordered boosting)...")
-        models["cat"] = CatBoostRegressor(
-            iterations=2000,
+    def _cat(n_estimators, early):
+        kw = dict(
+            iterations=n_estimators,
             depth=6,
             learning_rate=0.02,
             l2_leaf_reg=9.0,
@@ -611,9 +663,69 @@ def train_ensemble(X_train, y_train, verbose=True):
             random_seed=42,
             allow_writing_files=False,
             verbose=False,
-            early_stopping_rounds=50,
         )
-        models["cat"].fit(X_tr, y_tr, eval_set=(X_es, y_es), verbose=False)
+        if early:
+            kw["early_stopping_rounds"] = 50
+        return CatBoostRegressor(**kw)
+
+    def _note(name, best):
+        info[name] = {"trees": int(best), "early_stop": early_stop, "refit_on_all_rows": refit,
+                      "hit_cap": bool(best >= MAX_ROUNDS)}
+        if verbose:
+            print(f"    {name}: early stopping chose {int(best)} trees"
+                  + (" (the cap: not converged)" if best >= MAX_ROUNDS else ""))
+
+    if "rf" in which:
+        if verbose:
+            print("\nTraining Random Forest (300 trees, depth=12, leaf=12 for memory)...")
+        models["rf"] = RandomForestRegressor(
+            n_estimators=300,
+            max_features="sqrt",
+            max_depth=12,
+            min_samples_leaf=12,
+            n_jobs=-1,
+            random_state=42,
+        )
+        models["rf"].fit(X_train, y_train)
+        info["rf"] = {"trees": 300}
+
+    if "lgbm" in which:
+        if verbose:
+            print(f"Training LightGBM (up to {MAX_ROUNDS} rounds, early stopping on {early_stop})...")
+        m = _lgbm(MAX_ROUNDS)
+        m.fit(X_tr, y_tr, eval_set=[(X_es, y_es)],
+              callbacks=[lgb.early_stopping(stopping_rounds=50, verbose=False)])
+        best = int(m.best_iteration_ or MAX_ROUNDS)
+        _note("lgbm", best)
+        if refit:
+            m = _lgbm(best)
+            m.fit(X_train, y_train)
+        models["lgbm"] = m
+
+    if "xgb" in which:
+        if verbose:
+            print(f"Training XGBoost (up to {MAX_ROUNDS} rounds, hist tree method, early stopping on {early_stop})...")
+        m = _xgb(MAX_ROUNDS, True)
+        m.fit(X_tr, y_tr, eval_set=[(X_es, y_es)], verbose=False)
+        best = int(m.best_iteration) + 1
+        _note("xgb", best)
+        if refit:
+            m = _xgb(best, False)
+            m.fit(X_train, y_train, verbose=False)
+        models["xgb"] = m
+
+    if "cat" in which:
+        if verbose:
+            print("Training CatBoost (oblivious trees + ordered boosting)...")
+        m = _cat(MAX_ROUNDS, True)
+        m.fit(X_tr, y_tr, eval_set=(X_es, y_es), verbose=False)
+        best_it = m.get_best_iteration()
+        best = int(best_it if best_it is not None else MAX_ROUNDS - 1) + 1
+        _note("cat", best)
+        if refit:
+            m = _cat(best, False)
+            m.fit(X_train, y_train, verbose=False)
+        models["cat"] = m
 
     return models
 
@@ -650,15 +762,22 @@ def compute_weights(models, X_test, y_test_orig):
     return weights
 
 
-def loso_cv(df):
+def loso_cv(df, out_dir, which=None, loss="huber"):
     """
     Leave-One-Site-Out Cross-Validation.
     For each sensor, train on all other sensors and predict for the held-out sensor.
     Returns per-site metrics and per-row residuals.
 
-    Resumable: progress is checkpointed every 20 folds to models/loso_checkpoint.joblib.
-    If the script crashes (power outage, kernel kill, etc.), simply re-run and it
-    picks up from the last checkpoint instead of restarting from fold 0.
+    NOTE (2026-12): this is a DIAGNOSTIC, not an accuracy claim. A held-out
+    sensor keeps its same-day neighbours, and the median Texas sensor has
+    another one a few km away that reads almost the same. Accuracy at places
+    without a sensor is measured by pipeline/validation/ (distance buffers,
+    place and time held out together, EPA monitors).
+
+    Resumable: progress is checkpointed every 20 folds to
+    <out_dir>/loso_checkpoint_v3.joblib. If the script crashes (power outage,
+    kernel kill, etc.), simply re-run and it picks up from the last checkpoint
+    instead of restarting from fold 0.
     """
     print("\n" + "=" * 70)
     print("LEAVE-ONE-SITE-OUT CROSS-VALIDATION")
@@ -681,12 +800,13 @@ def loso_cv(df):
     # (not just the blended `all_preds`) lets us re-derive the ensemble weights
     # post-hoc via simplex/NNLS on the true LOSO error structure — without ever
     # re-running the 4.5h fold loop. This is the key v5 change.
-    model_names = ["rf", "lgbm", "xgb", "cat"] if HAS_CATBOOST else ["rf", "lgbm", "xgb"]
+    model_names = [n for n in (which or MODEL_NAMES) if n != "cat" or HAS_CATBOOST]
 
-    # v2 checkpoint key: the LOSO methodology changed (per-fold leave-one-site-out
-    # neighbor recompute + TX-only targets), so any pre-existing checkpoint from
-    # the old leaky run is intentionally NOT reused.
-    checkpoint_path = os.path.join(MODELS_DIR, "loso_checkpoint_v2.joblib")
+    # v3 checkpoint key: the methodology changed again (early stopping on held-out
+    # sensors, equal-weight in-fold blend), so a checkpoint from an older run is
+    # intentionally NOT reused. The model list is part of the name for the same reason.
+    os.makedirs(out_dir, exist_ok=True)
+    checkpoint_path = os.path.join(out_dir, "loso_checkpoint_v3_%s_%s.joblib" % ("-".join(model_names), loss))
 
     # ── Resume from checkpoint if it exists ────────────────────────────────
     if os.path.exists(checkpoint_path):
@@ -752,14 +872,15 @@ def loso_cv(df):
         # Train on the (possibly log-transformed) target, but report metrics
         # and store all_preds in original µg/m³ scale.
         y_train_fit = _fit_target(y_train_orig)
-        models = train_ensemble(X_train, y_train_fit, verbose=False)
-        # Inverse-MSE weights on a small validation split (fit space — stable).
-        val_split = min(int(len(X_train) * 0.1), 5000)
-        X_v, y_v_fit = X_train[-val_split:], y_train_fit[-val_split:]
-        mses = {n: mean_squared_error(y_v_fit, models[n].predict(X_v)) for n in models}
-        inv = {k: 1.0 / max(v, 1e-10) for k, v in mses.items()}
-        total = sum(inv.values())
-        weights = {k: v / total for k, v in inv.items()}
+        models = train_ensemble(X_train, y_train_fit, groups=train_df["sensor_id"].values,
+                                verbose=False, which=model_names, loss=loss)
+        # In-fold blend = the plain average of the fold's models. It has no
+        # fitted parameter, so nothing can leak through it. (It used to be
+        # inverse-MSE weights measured on the LAST rows of the training set:
+        # rows the models had been fitted on, picked by table order.) The
+        # blend that matters is fitted afterwards, across sensors, by
+        # optimize_ensemble_weights() on the per-model predictions kept below.
+        weights = {k: 1.0 / len(models) for k in models}
 
         # Each model's raw OOF prediction (original µg/m³ scale), stored per
         # model so weights can be re-optimized offline. Compute once, reuse.
@@ -832,14 +953,14 @@ def loso_cv(df):
     # sensor_id per row so the weight optimizer can do GroupKFold-over-sensors.
     try:
         np.savez_compressed(
-            os.path.join(MODELS_DIR, "loso_oof.npz"),
+            os.path.join(out_dir, "loso_oof.npz"),
             y=df[TARGET].values,
             valid=valid,
             sensor_id=df["sensor_id"].values,
             model_names=np.array(model_names),
             **{f"oof_{n}": oof[n] for n in model_names},
         )
-        print(f"  Saved per-model OOF matrix → models/loso_oof.npz")
+        print(f"  Saved per-model OOF matrix → {os.path.join(out_dir, 'loso_oof.npz')}")
     except Exception as e:
         print(f"  [warn] could not save loso_oof.npz: {e}")
 
@@ -1031,8 +1152,58 @@ def optimize_ensemble_weights(oof, model_names, valid, sensor_ids, y_true_all,
     return weights, report
 
 
-if __name__ == "__main__":
-    df = load_data()
+def _sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def parse_args(argv=None):
+    ap = argparse.ArgumentParser(
+        description="Train the PM2.5 model bundle. Writes only into --out-dir.",
+        epilog="Writing into models/ replaces what the live map serves: that needs --replace-production "
+               "and the owner's approval (Gate B, docs/validation/REPORT.md).")
+    ap.add_argument("--out-dir", required=True,
+                    help="directory for every output file (for example models_candidate)")
+    ap.add_argument("--replace-production", action="store_true",
+                    help="allow --out-dir to be models/, the directory the live map loads")
+    ap.add_argument("--table", default=None,
+                    help="training table (default: the production table). For the repaired table: "
+                         "pipeline/training_table_v4.parquet")
+    ap.add_argument("--models", nargs="+", choices=MODEL_NAMES, default=None,
+                    help="models to train (default: all four)")
+    ap.add_argument("--loss", choices=["huber", "l2"], default="huber",
+                    help="booster loss (default huber, the production setting)")
+    ap.add_argument("--skip-loso", action="store_true",
+                    help="train and save the bundle only; skip the hours-long leave-one-site-out loop")
+    ap.add_argument("--version", default=None, help="bundle version string")
+    return ap.parse_args(argv)
+
+
+def resolve_out_dir(out_dir, replace_production=False):
+    """Absolute output directory; refuses models/ without the explicit flag."""
+    out = os.path.abspath(out_dir if os.path.isabs(out_dir) else os.path.join(ROOT, out_dir))
+    if os.path.realpath(out) == os.path.realpath(MODELS_DIR) and not replace_production:
+        raise SystemExit(
+            "refusing to write into models/: that directory is what the live map serves. Use another "
+            "--out-dir, or pass --replace-production once the owner has approved the replacement.")
+    os.makedirs(out, exist_ok=True)
+    return out
+
+
+def main(argv=None):
+    args = parse_args(argv)
+    out_dir = resolve_out_dir(args.out_dir, args.replace_production)
+    which = [n for n in (args.models or MODEL_NAMES) if n != "cat" or HAS_CATBOOST]
+    default_recipe = args.table is None and args.models is None and args.loss == "huber"
+    version = args.version or ("v6_multiradius" if default_recipe else
+                               "candidate_%s_%s" % ("-".join(which), args.loss))
+    table_path = os.path.abspath(args.table) if args.table else None
+    print(f"[run] out_dir={out_dir}  models={which}  loss={args.loss}  version={version}")
+
+    df = load_data(table_path)
 
     # ── Outlier cap (see PM25_TRAIN_CAP at top of file) ──
     if PM25_TRAIN_CAP is not None and df[TARGET].max() > PM25_TRAIN_CAP:
@@ -1064,7 +1235,7 @@ if __name__ == "__main__":
         )
         .reset_index()
     )
-    export_path = os.path.join(MODELS_DIR, "sensor_recent_pm.json")
+    export_path = os.path.join(out_dir, "sensor_recent_pm.json")
     sensor_recent.to_json(export_path, orient="records", indent=2)
     print(f"  saved {len(sensor_recent)} sensors (climatological means) → {export_path}")
 
@@ -1081,47 +1252,57 @@ if __name__ == "__main__":
     X = df_tx[FEATURES].values
     y_orig = df_tx[TARGET].values  # always in µg/m³
     y_fit = _fit_target(y_orig)  # what the trees actually fit on
+    sensors = df_tx["sensor_id"].values  # the group of every row, for early stopping
 
     print(f"\n[target] LOG_TRANSFORM_TARGET = {LOG_TRANSFORM_TARGET}")
     if LOG_TRANSFORM_TARGET:
         print(f"[target] fit-space stats: mean={y_fit.mean():.3f}, "
               f"max={y_fit.max():.3f}, std={y_fit.std():.3f}")
 
-    # ── Random 80/20 split (used to compute ensemble weights) ──
+    # ── Random 80/20 split (a LEAKY diagnostic: a training row's neighbour mean
+    # contains held-out readings. Kept for continuity; never an accuracy claim.) ──
     print("\n" + "=" * 70)
-    print("RANDOM SPLIT EVALUATION (80/20)")
+    print("RANDOM SPLIT EVALUATION (80/20) — leaky diagnostic, not an accuracy claim")
     print("=" * 70)
 
-    X_train, X_test, y_train_orig, y_test_orig = train_test_split(
-        X, y_orig, test_size=0.2, random_state=42
+    X_train, X_test, y_train_orig, y_test_orig, g_train, _g_test = train_test_split(
+        X, y_orig, sensors, test_size=0.2, random_state=42
     )
     print(f"  Train: {len(X_train)},  Test: {len(X_test)}")
 
-    models = train_ensemble(X_train, _fit_target(y_train_orig))
+    models = train_ensemble(X_train, _fit_target(y_train_orig), groups=g_train, which=which, loss=args.loss)
     weights = compute_weights(models, X_test, y_test_orig)
 
     # ── Retrain on FULL dataset BEFORE LOSO ──
     # Why before LOSO: LOSO takes ~15-20 hours; if anything crashes during it,
-    # we still want a usable production model on disk. Saving here means even
-    # a total LOSO failure leaves you with a deployable ensemble.joblib.
+    # we still want a usable model on disk.
     print("\n" + "=" * 70)
     print("RETRAINING ON FULL DATASET (saved BEFORE LOSO so it survives crashes)")
     print("=" * 70)
-    full_models = train_ensemble(X, y_fit)
+    fit_info = {}
+    full_models = train_ensemble(X, y_fit, groups=sensors, which=which, loss=args.loss, info=fit_info)
 
+    single = len(full_models) == 1
     bundle = {
         "models": full_models,
-        "weights": weights,  # placeholder (random-split inverse-MSE); overwritten
-                             # below with the LOSO-optimized simplex weights.
-        "weights_source": "random_split_inverse_mse",
+        # one model: weight 1. Several: a placeholder (random-split inverse-MSE)
+        # that the LOSO-optimized simplex weights overwrite below.
+        "weights": ({next(iter(full_models)): 1.0} if single else weights),
+        "weights_source": "single_model" if single else "random_split_inverse_mse",
         "feature_names": FEATURES,
-        "version": "v6_multiradius",
+        "version": version,
         "target_transform": "log1p" if LOG_TRANSFORM_TARGET else None,
         "pm25_train_cap": PM25_TRAIN_CAP,
         "feature_fill": FEATURE_FILL,  # exact inference-time fallback values
+        "fit_info": fit_info,          # trees chosen by early stopping on held-out sensors
+        "loss": args.loss,
+        "training_table": (os.path.relpath(table_path, ROOT) if table_path else "production table (load_data default)"),
+        "training_table_sha256": (_sha256(table_path) if table_path else None),
+        "training_rows": int(len(df_tx)),
+        "training_sensors": int(df_tx["sensor_id"].nunique()),
     }
 
-    out_path = os.path.join(MODELS_DIR, "ensemble.joblib")
+    out_path = os.path.join(out_dir, "ensemble.joblib")
     # LZMA-3 compression: tree ensembles compress 3-5x. Keeps the bundle well
     # under GitHub's 100 MB blob limit as we add features (uncompressed would
     # exceed it). joblib.load with mmap_mode='r' falls back to normal load for
@@ -1130,60 +1311,74 @@ if __name__ == "__main__":
     print(f"\nSaved enhanced model → {out_path} ({os.path.getsize(out_path)/1e6:.1f} MB, lzma-3)")
 
     # Save feature names early too
-    feat_path = os.path.join(MODELS_DIR, "feature_names.json")
+    feat_path = os.path.join(out_dir, "feature_names.json")
     with open(feat_path, "w") as f:
         json.dump(FEATURES, f, indent=2)
 
-    # ── LOSO-CV (resumable: checkpoints every 20 folds) ──
-    loso = loso_cv(df)
-
-    # ── Optimize ensemble weights on the LOSO OOF preds (the v5 lever) ──
-    # The simplex-convex weights are derived from TRUE spatial-generalization
-    # error, so they are the correct PRODUCTION weights — we overwrite the
-    # random-split placeholder in the bundle and re-save.
-    opt_weights, weight_report = optimize_ensemble_weights(
-        loso["oof"], loso["model_names"], loso["valid"],
-        loso["sensor_ids"], loso["y_true_all"],
-        baseline_blend_preds=loso["all_preds"],
-    )
-    bundle["weights"] = opt_weights
-    bundle["weights_source"] = "loso_simplex_grouped_cv"
-    bundle["loso_optimized_weights"] = opt_weights
-    joblib.dump(bundle, out_path, compress=("lzma", 3))
-    print(f"\nRe-saved bundle with LOSO-optimized weights → {out_path} "
-          f"({os.path.getsize(out_path)/1e6:.1f} MB, lzma-3)")
-
-    # Save LOSO residuals for quantum solver
-    residual_path = os.path.join(MODELS_DIR, "loso_residuals.json")
-    residuals_dict = {str(k): round(float(v), 4) for k, v in loso["geoid_residuals"].items()}
-    with open(residual_path, "w") as f:
-        json.dump(residuals_dict, f)
-    print(f"Saved LOSO residuals → {residual_path} ({len(residuals_dict)} GEOIDs)")
-
-    # Save comprehensive metrics
     metrics = {
         "random_split": {
             "test_size": len(X_test),
             "train_size": len(X_train),
+            "note": "leaky diagnostic (training rows' neighbour means contain held-out readings); "
+                    "not an accuracy claim",
         },
-        "loso_cv": {
+        "features": FEATURES,
+        "n_features": len(FEATURES),
+        "models": list(full_models),
+        "loss": args.loss,
+        "fit_info": fit_info,
+        "early_stopping": "held-out sensors (%.0f%% of training sensors), then refit on all rows"
+                          % (100 * EARLY_STOP_SENSOR_FRAC),
+        "training_table": bundle["training_table"],
+        "training_table_sha256": bundle["training_table_sha256"],
+        "validation": "see docs/validation/ for accuracy at places without a sensor "
+                      "(distance buffers, place and time together, EPA monitors)",
+    }
+
+    if not args.skip_loso:
+        # ── LOSO-CV (resumable: checkpoints every 20 folds) ──
+        loso = loso_cv(df, out_dir, which=which, loss=args.loss)
+
+        if not single:
+            # ── Optimize ensemble weights on the LOSO OOF preds (the v5 lever) ──
+            # The simplex-convex weights are derived from spatial-holdout error and
+            # cross-fitted over sensors; they overwrite the random-split placeholder.
+            opt_weights, weight_report = optimize_ensemble_weights(
+                loso["oof"], loso["model_names"], loso["valid"],
+                loso["sensor_ids"], loso["y_true_all"],
+                baseline_blend_preds=loso["all_preds"],
+            )
+            bundle["weights"] = opt_weights
+            bundle["weights_source"] = "loso_simplex_grouped_cv"
+            bundle["loso_optimized_weights"] = opt_weights
+            joblib.dump(bundle, out_path, compress=("lzma", 3))
+            print(f"\nRe-saved bundle with LOSO-optimized weights → {out_path} "
+                  f"({os.path.getsize(out_path)/1e6:.1f} MB, lzma-3)")
+            metrics["loso_cv_optimized"] = {
+                "r2": weight_report["chosen_grouped_cv_r2"],
+                "config": weight_report["chosen_config"],
+                "weights": weight_report["chosen_weights"],
+                "method": "simplex-constrained convex combiner, GroupKFold-over-sensors cross-fit",
+            }
+            metrics["ensemble_weight_optimization"] = weight_report
+
+        # Save LOSO residuals for quantum solver
+        residual_path = os.path.join(out_dir, "loso_residuals.json")
+        residuals_dict = {str(k): round(float(v), 4) for k, v in loso["geoid_residuals"].items()}
+        with open(residual_path, "w") as f:
+            json.dump(residuals_dict, f)
+        print(f"Saved LOSO residuals → {residual_path} ({len(residuals_dict)} GEOIDs)")
+
+        metrics["loso_cv"] = {
             "rmse": round(loso["rmse"], 4),
             "mae": round(loso["mae"], 4),
             "r2": round(loso["r2"], 4),
             "n_sites": len(loso["site_metrics"]),
-            "note": "SUPERSEDED inverse-MSE baseline (NOT the deployed blend). The deployed model uses the simplex-convex weights in loso_cv_optimized; read loso_cv_optimized.r2 for the headline LOSO number.",
-        },
-        # HEADLINE optimized number: simplex-convex weights, grouped-CV honest.
-        "loso_cv_optimized": {
-            "r2": weight_report["chosen_grouped_cv_r2"],
-            "config": weight_report["chosen_config"],
-            "weights": weight_report["chosen_weights"],
-            "method": "simplex-constrained convex combiner, GroupKFold-over-sensors cross-fit",
-        },
-        "ensemble_weight_optimization": weight_report,
-        "features": FEATURES,
-        "n_features": len(FEATURES),
-    }
+            "note": ("DIAGNOSTIC ONLY: a held-out sensor keeps its same-day neighbours a few km "
+                     "away. " + ("Single model." if single else
+                                 "Equal-weight blend of the fold's models (the deployed blend is in "
+                                 "loso_cv_optimized).")),
+        }
 
     # Per-model and ensemble metrics from random split — all in µg/m³.
     for name, model in models.items():
@@ -1205,7 +1400,7 @@ if __name__ == "__main__":
     metrics["target_transform"] = "log1p" if LOG_TRANSFORM_TARGET else None
     metrics["pm25_train_cap"] = PM25_TRAIN_CAP
 
-    metrics_path = os.path.join(MODELS_DIR, "metrics.json")
+    metrics_path = os.path.join(out_dir, "metrics.json")
     with open(metrics_path, "w") as f:
         json.dump(metrics, f, indent=2)
     print(f"Saved metrics → {metrics_path}")
@@ -1213,9 +1408,16 @@ if __name__ == "__main__":
     print("\n" + "=" * 70)
     print("TRAINING COMPLETE")
     print("=" * 70)
-    print(f"  Features: {len(FEATURES)}")
-    print(f"  Random split R²:        {metrics['random_split']['ensemble']['r2']}")
-    print(f"  LOSO-CV R² (inv-MSE):   {metrics['loso_cv']['r2']}")
-    print(f"  LOSO-CV R² (OPTIMIZED): {metrics['loso_cv_optimized']['r2']}  ← headline")
-    print(f"  LOSO-CV RMSE:           {metrics['loso_cv']['rmse']} µg/m³")
-    print(f"  Optimized weights:      {metrics['loso_cv_optimized']['weights']}")
+    print(f"  Output directory: {out_dir}")
+    print(f"  Features: {len(FEATURES)}   models: {list(full_models)}   trees: {fit_info}")
+    print(f"  Random split R² (leaky diagnostic): {metrics['random_split']['ensemble']['r2']}")
+    if "loso_cv" in metrics:
+        print(f"  LOSO-CV R² (diagnostic):  {metrics['loso_cv']['r2']}   RMSE {metrics['loso_cv']['rmse']} µg/m³")
+    if "loso_cv_optimized" in metrics:
+        print(f"  LOSO-CV R² (optimized blend, diagnostic): {metrics['loso_cv_optimized']['r2']}")
+        print(f"  Optimized weights:      {metrics['loso_cv_optimized']['weights']}")
+    print("  Accuracy at places without a sensor: python -m pipeline.validation.cli run ...")
+
+
+if __name__ == "__main__":
+    main()

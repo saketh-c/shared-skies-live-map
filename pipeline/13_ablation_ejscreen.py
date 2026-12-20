@@ -85,11 +85,15 @@ def run_arm(df, feats, groups, y, n_folds, label, log):
     trainer = _load_trainer()
     t0 = time.time()
     for k, (tr, te) in enumerate(gkf.split(X, y, groups), 1):
-        # train_ensemble carves its early-stopping holdout off the TAIL of the
-        # array, so hand it date-sorted rows to keep that holdout temporal.
+        # This published ablation (models/ablation_ejscreen.json) was run with
+        # the trainer's OLD early stopping: the stopping set is the tail of the
+        # array, so the rows are date-sorted to make that tail the most recent
+        # period. early_stop="last_rows" keeps it reproducible as published.
+        # The trainer's default is now a held-out group of sensors; the
+        # ablation under a 50 km buffer is in pipeline/validation/ (Phase 3).
         order = np.argsort(df["date"].to_numpy()[tr], kind="stable")
         tr = tr[order]
-        models = trainer.train_ensemble(X[tr], y[tr], verbose=False)
+        models = trainer.train_ensemble(X[tr], y[tr], verbose=False, early_stop="last_rows")
         oof[te] = blend(models, X[te])
         msg = (f"  [{label}] fold {k}/{n_folds}  "
                f"R2={r2_score(y[te], oof[te]):.4f}  ({time.time()-t0:.0f}s)")

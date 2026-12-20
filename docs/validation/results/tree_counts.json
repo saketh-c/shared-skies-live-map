@@ -1,0 +1,142 @@
+{
+  "written_by": "python -m pipeline.validation.tree_counts",
+  "git_commit_at_run": "e267702c2a51f7f0245963e264bfbcd6d3ddb176",
+  "uncommitted_source_files_at_run": 17,
+  "harness_source_sha256": "db795c086cfbea80",
+  "files": {
+    "d6_early_stopping.json": {
+      "loso10": {
+        "lgbm_rowstop": {
+          "folds": 10,
+          "min": 1571,
+          "median": 1993.0,
+          "max": 2000,
+          "folds_at_the_cap": 3,
+          "stopped_on": [
+            "last rows"
+          ]
+        },
+        "lgbm": {
+          "folds": 10,
+          "min": 1417,
+          "median": 1822.5,
+          "max": 1999,
+          "folds_at_the_cap": 0,
+          "stopped_on": [
+            "held-out sensors"
+          ]
+        },
+        "lgbm_l2": {
+          "folds": 10,
+          "min": 142,
+          "median": 204.5,
+          "max": 456,
+          "folds_at_the_cap": 0,
+          "stopped_on": [
+            "held-out sensors"
+          ]
+        }
+      },
+      "block_b50": {
+        "lgbm_rowstop": {
+          "folds": 10,
+          "min": 689,
+          "median": 1328.0,
+          "max": 2000,
+          "folds_at_the_cap": 1,
+          "stopped_on": [
+            "last rows"
+          ]
+        },
+        "lgbm": {
+          "folds": 10,
+          "min": 1210,
+          "median": 1998.5,
+          "max": 2000,
+          "folds_at_the_cap": 5,
+          "stopped_on": [
+            "held-out sensors"
+          ]
+        },
+        "lgbm_l2": {
+          "folds": 10,
+          "min": 141,
+          "median": 832.5,
+          "max": 1375,
+          "folds_at_the_cap": 0,
+          "stopped_on": [
+            "held-out sensors"
+          ]
+        }
+      }
+    },
+    "v4_models.json": {
+      "loso10": {
+        "lgbm": {
+          "folds": 10,
+          "min": 1116,
+          "median": 1276.5,
+          "max": 1959,
+          "folds_at_the_cap": 0,
+          "stopped_on": [
+            "held-out sensors"
+          ]
+        },
+        "lgbm_l2": {
+          "folds": 10,
+          "min": 103,
+          "median": 149.0,
+          "max": 549,
+          "folds_at_the_cap": 0,
+          "stopped_on": [
+            "held-out sensors"
+          ]
+        }
+      },
+      "year": {
+        "lgbm": {
+          "folds": 1,
+          "min": 1970,
+          "median": 1970.0,
+          "max": 1970,
+          "folds_at_the_cap": 0,
+          "stopped_on": [
+            "held-out sensors"
+          ]
+        },
+        "lgbm_l2": {
+          "folds": 1,
+          "min": 246,
+          "median": 246.0,
+          "max": 246,
+          "folds_at_the_cap": 0,
+          "stopped_on": [
+            "held-out sensors"
+          ]
+        }
+      },
+      "block_b50_year": {
+        "lgbm": {
+          "folds": 10,
+          "min": 1621,
+          "median": 1866.0,
+          "max": 2000,
+          "folds_at_the_cap": 2,
+          "stopped_on": [
+            "held-out sensors"
+          ]
+        },
+        "lgbm_l2": {
+          "folds": 10,
+          "min": 205,
+          "median": 293.0,
+          "max": 2000,
+          "folds_at_the_cap": 1,
+          "stopped_on": [
+            "held-out sensors"
+          ]
+        }
+      }
+    }
+  }
+}
