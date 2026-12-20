@@ -1,0 +1,52 @@
+{
+  "written_by": "pipeline/calibration_backtest/scripts/{filter_aqs,build_truth}.py on EPA AQS hourly files (88101, 88502), 2021-2026",
+  "source": "https://aqs.epa.gov/aqsweb/airdata/ hourly_88101_<year>.zip, hourly_88502_<year>.zip, aqs_sites.zip",
+  "downloaded_utc": "2026-12-19",
+  "rule": "UTC-day mean per site, at least 18 valid hours, 88101 preferred over 88502",
+  "monitor_days": 136328,
+  "sites": 88,
+  "texas_sites": 62,
+  "first_day": "2021-01-01",
+  "last_day": "2026-05-31",
+  "texas_last_day": "2026-03-31",
+  "by_state_sites": {
+    "Texas": 62,
+    "Oklahoma": 13,
+    "New Mexico": 10,
+    "Louisiana": 2,
+    "Arkansas": 1
+  },
+  "by_year": {
+    "2021": {
+      "monitor_days": 25093,
+      "sites": 73,
+      "mean": 8.623
+    },
+    "2022": {
+      "monitor_days": 25888,
+      "sites": 78,
+      "mean": 8.399
+    },
+    "2023": {
+      "monitor_days": 25545,
+      "sites": 78,
+      "mean": 8.856
+    },
+    "2024": {
+      "monitor_days": 26647,
+      "sites": 79,
+      "mean": 9.148
+    },
+    "2025": {
+      "monitor_days": 26599,
+      "sites": 81,
+      "mean": 8.575
+    },
+    "2026": {
+      "monitor_days": 6556,
+      "sites": 78,
+      "mean": 8.42
+    }
+  },
+  "sha256": "2abbeb210ece7a6f3d24689c3665886b7ba0985c2ea9f6c3b27c355d08aa6ed0"
+}
