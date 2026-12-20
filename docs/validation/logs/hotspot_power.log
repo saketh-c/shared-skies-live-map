@@ -1,0 +1,28 @@
+  network_as_it_is    22 pairs, daily r 0.831, daily SD 4.06, design RMS error by weeks {'crossover': {'1': 1.25, '2': 1.02, '3': 0.96, '4': 0.9, '6': 0.84, '8': 0.87, '12': 0.66}, 'colocate_first': {'1': 1.82, '2': 1.8, '3': 1.8, '4': 1.62, '6': 1.95, '8': 1.46, '12': 1.69}}
+  well_matched_units  14 pairs, daily r 0.970, daily SD 1.88, design RMS error by weeks {'crossover': {'1': 0.69, '2': 0.55, '3': 0.52, '4': 0.49, '6': 0.38, '8': 0.42, '12': 0.44}, 'colocate_first': {'1': 1.0, '2': 0.99, '3': 0.84, '4': 0.95, '6': 0.97, '8': 0.84, '12': 0.99}}
+  DFW pairs: 231 whole-record disagreement {'p25': 0.09, 'p50': 0.18, 'p75': 0.35, 'p90': 0.61} | 12-week windows {'windows': 1353, 'pairs': 229, 'p50': 0.22, 'p75': 0.42, 'p90': 0.73, 'max': 1.96}
+  EPA buffer_0_km  DFW              any_distance      21 pairs: sign right model 0.57 kriging 0.71 idw 0.57
+  EPA buffer_0_km  DFW              pairs_2_to_20_km   4 pairs: sign right model 0.25 kriging 0.75 idw 0.50
+  EPA buffer_0_km  Houston          any_distance      75 pairs: sign right model 0.80 kriging 0.67 idw 0.72
+  EPA buffer_0_km  Houston          pairs_2_to_20_km  21 pairs: sign right model 0.71 kriging 0.57 idw 0.62
+  EPA buffer_0_km  Austin           any_distance       6 pairs: sign right model 0.00 kriging 0.50 idw 1.00
+  EPA buffer_0_km  Austin           pairs_2_to_20_km   4 pairs: sign right model 0.00 kriging 0.75 idw 1.00
+  EPA buffer_0_km  San Antonio      any_distance      15 pairs: sign right model 0.53 kriging 0.47 idw 0.47
+  EPA buffer_0_km  all_four_cities  any_distance     117 pairs: sign right model 0.68 kriging 0.64 idw 0.68
+  EPA buffer_0_km  all_four_cities  pairs_2_to_20_km  31 pairs: sign right model 0.58 kriging 0.65 idw 0.68
+  EPA buffer_5_km  DFW              any_distance      21 pairs: sign right model 0.67 kriging 0.67 idw 0.67
+  EPA buffer_5_km  DFW              pairs_2_to_20_km   4 pairs: sign right model 0.75 kriging 0.75 idw 0.75
+  EPA buffer_5_km  Houston          any_distance      75 pairs: sign right model 0.67 kriging 0.55 idw 0.48
+  EPA buffer_5_km  Houston          pairs_2_to_20_km  21 pairs: sign right model 0.57 kriging 0.33 idw 0.38
+  EPA buffer_5_km  Austin           any_distance       6 pairs: sign right model 0.17 kriging 0.17 idw 0.17
+  EPA buffer_5_km  Austin           pairs_2_to_20_km   4 pairs: sign right model 0.00 kriging 0.00 idw 0.00
+  EPA buffer_5_km  San Antonio      any_distance      15 pairs: sign right model 0.53 kriging 0.47 idw 0.53
+  EPA buffer_5_km  all_four_cities  any_distance     117 pairs: sign right model 0.62 kriging 0.54 idw 0.50
+  EPA buffer_5_km  all_four_cities  pairs_2_to_20_km  31 pairs: sign right model 0.55 kriging 0.39 idw 0.42
+  well_matched_units  4 weeks: {'1': {'crossover': (1.62, 24), 'colocate_first': (3.13, 0)}, '2': {'crossover': (1.15, 60), 'colocate_first': (2.22, 11)}, '3': {'crossover': (0.94, 95), 'colocate_first': (1.81, 16)}}
+  well_matched_units 12 weeks: {'1': {'crossover': (1.45, 8), 'colocate_first': (3.24, 0)}, '2': {'crossover': (1.02, 24), 'colocate_first': (2.29, 0)}, '3': {'crossover': (0.84, 46), 'colocate_first': (1.87, 2)}}
+  network_as_it_is    4 weeks: {'1': {'crossover': (2.97, 0), 'colocate_first': (5.33, 0)}, '2': {'crossover': (2.1, 11), 'colocate_first': (3.77, 0)}, '3': {'crossover': (1.71, 21), 'colocate_first': (3.08, 0)}}
+  network_as_it_is   12 weeks: {'1': {'crossover': (2.17, 0), 'colocate_first': (5.55, 0)}, '2': {'crossover': (1.53, 6), 'colocate_first': (3.93, 0)}, '3': {'crossover': (1.25, 16), 'colocate_first': (3.21, 0)}}
+  pairs for a sign test: {'0.7': 54, '0.8': 23, '0.9': 12}
+wrote /private/tmp/claude-501/s/113780609178/scratchpad/wt/docs/validation/results/hotspot_power.json
+exit 0

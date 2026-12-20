@@ -3,6 +3,18 @@
  "template": "docs/validation/templates/HOTSPOT_TEST_DRAFT.md",
  "every_number_shown": [
   {
+   "file": "superseded/hotspot_power_whole_record_offset.json",
+   "path": "C_power/smallest_disagreement_one_pair_can_settle/well_matched_units/12/3/crossover/smallest_disagreement",
+   "format": ".2f",
+   "shown": "1.57"
+  },
+  {
+   "file": "hotspot_power.json",
+   "path": "C_power/smallest_disagreement_one_pair_can_settle/well_matched_units/12/3/crossover/smallest_disagreement",
+   "format": ".2f",
+   "shown": "0.84"
+  },
+  {
    "file": "hotspot_power.json",
    "path": "C_power/colocation_weeks",
    "format": null,
@@ -16,7 +28,19 @@
   },
   {
    "file": "hotspot_power.json",
-   "path": "A_noise_between_close_sensors/well_matched_units/offset_between_units_sd",
+   "path": "A_noise_between_close_sensors/well_matched_units/offset_between_units_median_abs",
+   "format": ".1f",
+   "shown": "0.4"
+  },
+  {
+   "file": "hotspot_power.json",
+   "path": "A_noise_between_close_sensors/well_matched_units/offset_between_units_p90_abs",
+   "format": ".1f",
+   "shown": "2.6"
+  },
+  {
+   "file": "hotspot_power.json",
+   "path": "B_dfw_pairs/abs_observed_difference/p50",
    "format": ".1f",
    "shown": "2.2"
   },
@@ -40,9 +64,15 @@
   },
   {
    "file": "hotspot_power.json",
-   "path": "A_noise_between_close_sensors/network_as_it_is/w_week_mean/12/sd_of_block_mean",
+   "path": "A_noise_between_close_sensors/network_as_it_is/design_error/crossover/12/rms_error",
    "format": ".2f",
-   "shown": "2.26"
+   "shown": "0.66"
+  },
+  {
+   "file": "hotspot_power.json",
+   "path": "A_noise_between_close_sensors/network_as_it_is/design_error/colocate_first/12/rms_error",
+   "format": ".2f",
+   "shown": "1.69"
   },
   {
    "file": "hotspot_power.json",
@@ -64,15 +94,57 @@
   },
   {
    "file": "hotspot_power.json",
-   "path": "A_noise_between_close_sensors/well_matched_units/w_week_mean/12/sd_of_block_mean",
+   "path": "A_noise_between_close_sensors/well_matched_units/design_error/crossover/12/rms_error",
    "format": ".2f",
-   "shown": "0.83"
+   "shown": "0.44"
+  },
+  {
+   "file": "hotspot_power.json",
+   "path": "A_noise_between_close_sensors/well_matched_units/design_error/colocate_first/12/rms_error",
+   "format": ".2f",
+   "shown": "0.99"
+  },
+  {
+   "file": "hotspot_power.json",
+   "path": "A_noise_between_close_sensors/well_matched_units/design_error/crossover/12/windows",
+   "format": null,
+   "shown": "169"
+  },
+  {
+   "file": "hotspot_power.json",
+   "path": "C_power/colocation_weeks",
+   "format": null,
+   "shown": "2"
   },
   {
    "file": "hotspot_power.json",
    "path": "A_noise_between_close_sensors/well_matched_units/lag1_autocorrelation_median",
    "format": ".2f",
    "shown": "0.39"
+  },
+  {
+   "file": "hotspot_power.json",
+   "path": "A_noise_between_close_sensors/well_matched_units/design_error/colocate_first/1/rms_error",
+   "format": ".2f",
+   "shown": "1.00"
+  },
+  {
+   "file": "hotspot_power.json",
+   "path": "A_noise_between_close_sensors/well_matched_units/design_error/colocate_first/12/rms_error",
+   "format": ".2f",
+   "shown": "0.99"
+  },
+  {
+   "file": "hotspot_power.json",
+   "path": "A_noise_between_close_sensors/well_matched_units/design_error/crossover/1/rms_error",
+   "format": ".2f",
+   "shown": "0.69"
+  },
+  {
+   "file": "hotspot_power.json",
+   "path": "A_noise_between_close_sensors/well_matched_units/design_error/crossover/12/rms_error",
+   "format": ".2f",
+   "shown": "0.44"
   },
   {
    "file": "hotspot_power.json",
@@ -83,56 +155,56 @@
   {
    "file": "hotspot_power.json",
    "path": "C_power/smallest_disagreement_one_pair_can_settle/well_matched_units/12/1/crossover/smallest_disagreement",
-   "format": ".1f",
-   "shown": "2.7"
+   "format": ".2f",
+   "shown": "1.45"
   },
   {
    "file": "hotspot_power.json",
    "path": "C_power/smallest_disagreement_one_pair_can_settle/well_matched_units/12/1/colocate_first/smallest_disagreement",
-   "format": ".1f",
-   "shown": "4.6"
+   "format": ".2f",
+   "shown": "3.24"
   },
   {
    "file": "hotspot_power.json",
    "path": "C_power/smallest_disagreement_one_pair_can_settle/well_matched_units/12/2/crossover/smallest_disagreement",
-   "format": ".1f",
-   "shown": "1.9"
+   "format": ".2f",
+   "shown": "1.02"
   },
   {
    "file": "hotspot_power.json",
    "path": "C_power/smallest_disagreement_one_pair_can_settle/well_matched_units/12/2/colocate_first/smallest_disagreement",
-   "format": ".1f",
-   "shown": "3.3"
+   "format": ".2f",
+   "shown": "2.29"
   },
   {
    "file": "hotspot_power.json",
    "path": "C_power/smallest_disagreement_one_pair_can_settle/well_matched_units/12/3/crossover/smallest_disagreement",
-   "format": ".1f",
-   "shown": "1.6"
+   "format": ".2f",
+   "shown": "0.84"
   },
   {
    "file": "hotspot_power.json",
    "path": "C_power/smallest_disagreement_one_pair_can_settle/well_matched_units/12/3/colocate_first/smallest_disagreement",
-   "format": ".1f",
-   "shown": "2.7"
+   "format": ".2f",
+   "shown": "1.87"
   },
   {
    "file": "hotspot_power.json",
    "path": "C_power/smallest_disagreement_one_pair_can_settle/network_as_it_is/12/3/crossover/smallest_disagreement",
-   "format": ".1f",
-   "shown": "4.3"
+   "format": ".2f",
+   "shown": "1.25"
   },
   {
    "file": "hotspot_power.json",
    "path": "C_power/pairs_for_a_sign_test/0.7/pairs",
    "format": null,
-   "shown": "49"
+   "shown": "54"
   },
   {
    "file": "hotspot_power.json",
    "path": "C_power/pairs_for_a_sign_test/0.8/pairs",
    "format": null,
-   "shown": "20"
+   "shown": "23"
   },
   {
    "file": "hotspot_power.json",
@@ -145,6 +217,24 @@
    "path": "C_power/power",
    "format": "pct0",
    "shown": "80%"
+  },
+  {
+   "file": "hotspot_power.json",
+   "path": "C_power/pairs_for_a_sign_test/0.7/first_n_with_the_power",
+   "format": null,
+   "shown": "49"
+  },
+  {
+   "file": "hotspot_power.json",
+   "path": "C_power/pairs_for_a_sign_test/0.8/first_n_with_the_power",
+   "format": null,
+   "shown": "20"
+  },
+  {
+   "file": "hotspot_power.json",
+   "path": "C_power/pairs_for_a_sign_test/0.9/first_n_with_the_power",
+   "format": null,
+   "shown": "12"
   },
   {
    "file": "hotspot_power.json",
@@ -166,39 +256,93 @@
   },
   {
    "file": "hotspot_power.json",
-   "path": "B_dfw_pairs/abs_disagreement_model_vs_kriging/p50",
-   "format": ".2f",
-   "shown": "0.18"
+   "path": "B_dfw_pairs/disagreement_model_vs_kriging_by_window/12/windows",
+   "format": ",d",
+   "shown": "1,353"
   },
   {
    "file": "hotspot_power.json",
-   "path": "B_dfw_pairs/largest_disagreement_model_vs_kriging",
+   "path": "B_dfw_pairs/disagreement_model_vs_kriging_by_window/12/pairs",
+   "format": null,
+   "shown": "229"
+  },
+  {
+   "file": "hotspot_power.json",
+   "path": "B_dfw_pairs/disagreement_model_vs_kriging_by_window/12/p50",
    "format": ".2f",
-   "shown": "1.15"
+   "shown": "0.22"
+  },
+  {
+   "file": "hotspot_power.json",
+   "path": "B_dfw_pairs/disagreement_model_vs_kriging_by_window/12/p90",
+   "format": ".2f",
+   "shown": "0.73"
+  },
+  {
+   "file": "hotspot_power.json",
+   "path": "B_dfw_pairs/disagreement_model_vs_kriging_by_window/12/max",
+   "format": ".2f",
+   "shown": "1.96"
+  },
+  {
+   "file": "hotspot_power.json",
+   "path": "C_power/smallest_disagreement_one_pair_can_settle/well_matched_units/12/3/crossover/dfw/windows_at_or_above",
+   "format": null,
+   "shown": "91"
+  },
+  {
+   "file": "hotspot_power.json",
+   "path": "C_power/smallest_disagreement_one_pair_can_settle/well_matched_units/12/3/crossover/dfw/share_of_windows",
+   "format": "pct1",
+   "shown": "6.7%"
+  },
+  {
+   "file": "hotspot_power.json",
+   "path": "C_power/smallest_disagreement_one_pair_can_settle/well_matched_units/12/3/crossover/dfw/pairs_with_a_window_at_or_above",
+   "format": null,
+   "shown": "46"
   },
   {
    "file": "hotspot_power.json",
    "path": "C_power/smallest_disagreement_one_pair_can_settle/well_matched_units/12/3/crossover/smallest_disagreement",
-   "format": ".1f",
-   "shown": "1.6"
+   "format": ".2f",
+   "shown": "0.84"
   },
   {
    "file": "hotspot_power.json",
    "path": "C_power/sign_test_when_single_pairs_stay_noisy/well_matched_units/by_size_of_disagreement/p90/pairs",
    "format": null,
-   "shown": "35"
+   "shown": "12"
   },
   {
    "file": "hotspot_power.json",
    "path": "C_power/sign_test_when_single_pairs_stay_noisy/well_matched_units/by_size_of_disagreement/p50/pairs",
    "format": null,
-   "shown": "346"
+   "shown": "77"
+  },
+  {
+   "file": "hotspot_power.json",
+   "path": "D_epa_monitor_pairs/buffer_5_km/DFW/pairs_2_to_20_km/pairs",
+   "format": null,
+   "shown": "4"
+  },
+  {
+   "file": "hotspot_power.json",
+   "path": "D_epa_monitor_pairs/buffer_5_km/DFW/disagreement_model_vs_kriging_12_week_windows_2_to_20_km/p50",
+   "format": ".2f",
+   "shown": "0.21"
+  },
+  {
+   "file": "hotspot_power.json",
+   "path": "D_epa_monitor_pairs/buffer_5_km/DFW/disagreement_model_vs_kriging_12_week_windows_2_to_20_km/max",
+   "format": ".2f",
+   "shown": "0.58"
   },
   {
    "file": "hotspot_power.json",
    "path": "C_power/smallest_disagreement_one_pair_can_settle/well_matched_units/12/3/crossover/smallest_disagreement",
-   "format": ".1f",
-   "shown": "1.6"
+   "format": ".2f",
+   "shown": "0.84"
   },
   {
    "file": "hotspot_power.json",
@@ -208,45 +352,117 @@
   },
   {
    "file": "hotspot_power.json",
-   "path": "D_epa_monitor_pairs/all_four_cities/pairs",
+   "path": "D_epa_monitor_pairs/buffer_0_km/texas_monitors_with_a_sensor_within_5_km",
+   "format": null,
+   "shown": "29"
+  },
+  {
+   "file": "hotspot_power.json",
+   "path": "D_epa_monitor_pairs/buffer_0_km/texas_monitors",
+   "format": null,
+   "shown": "62"
+  },
+  {
+   "file": "hotspot_power.json",
+   "path": "D_epa_monitor_pairs/buffer_0_km/all_four_cities/any_distance/median_km",
+   "format": ".0f",
+   "shown": "36"
+  },
+  {
+   "file": "hotspot_power.json",
+   "path": "D_epa_monitor_pairs/buffer_0_km/all_four_cities/any_distance/pairs",
    "format": null,
    "shown": "117"
   },
   {
    "file": "hotspot_power.json",
-   "path": "D_epa_monitor_pairs/all_four_cities/monitors_in_pairs",
-   "format": null,
-   "shown": "30"
-  },
-  {
-   "file": "hotspot_power.json",
-   "path": "D_epa_monitor_pairs/all_four_cities/share_of_pairs_with_the_sign_right_model",
+   "path": "D_epa_monitor_pairs/buffer_0_km/all_four_cities/any_distance/share_of_pairs_with_the_sign_right_model",
    "format": "pct0",
    "shown": "68%"
   },
   {
    "file": "hotspot_power.json",
-   "path": "D_epa_monitor_pairs/all_four_cities/share_of_pairs_with_the_sign_right_model_ci95",
+   "path": "D_epa_monitor_pairs/buffer_0_km/all_four_cities/any_distance/share_of_pairs_with_the_sign_right_model_ci95",
    "format": "cipct0",
    "shown": "47% to 82%"
   },
   {
    "file": "hotspot_power.json",
-   "path": "D_epa_monitor_pairs/all_four_cities/share_of_pairs_with_the_sign_right_kriging",
+   "path": "D_epa_monitor_pairs/buffer_0_km/all_four_cities/any_distance/share_of_pairs_with_the_sign_right_kriging",
    "format": "pct0",
    "shown": "64%"
   },
   {
    "file": "hotspot_power.json",
-   "path": "D_epa_monitor_pairs/all_four_cities/share_of_pairs_with_the_sign_right_kriging_ci95",
+   "path": "D_epa_monitor_pairs/buffer_0_km/all_four_cities/any_distance/share_of_pairs_with_the_sign_right_kriging_ci95",
    "format": "cipct0",
    "shown": "49% to 78%"
   },
   {
    "file": "hotspot_power.json",
-   "path": "D_epa_monitor_pairs/DFW/pairs",
+   "path": "D_epa_monitor_pairs/buffer_0_km/all_four_cities/pairs_2_to_20_km/pairs",
    "format": null,
-   "shown": "21"
+   "shown": "31"
+  },
+  {
+   "file": "hotspot_power.json",
+   "path": "D_epa_monitor_pairs/buffer_0_km/all_four_cities/pairs_2_to_20_km/share_of_pairs_with_the_sign_right_model",
+   "format": "pct0",
+   "shown": "58%"
+  },
+  {
+   "file": "hotspot_power.json",
+   "path": "D_epa_monitor_pairs/buffer_0_km/all_four_cities/pairs_2_to_20_km/share_of_pairs_with_the_sign_right_model_ci95",
+   "format": "cipct0",
+   "shown": "21% to 89%"
+  },
+  {
+   "file": "hotspot_power.json",
+   "path": "D_epa_monitor_pairs/buffer_0_km/all_four_cities/pairs_2_to_20_km/share_of_pairs_with_the_sign_right_kriging",
+   "format": "pct0",
+   "shown": "65%"
+  },
+  {
+   "file": "hotspot_power.json",
+   "path": "D_epa_monitor_pairs/buffer_0_km/all_four_cities/pairs_2_to_20_km/share_of_pairs_with_the_sign_right_kriging_ci95",
+   "format": "cipct0",
+   "shown": "34% to 100%"
+  },
+  {
+   "file": "hotspot_power.json",
+   "path": "D_epa_monitor_pairs/buffer_5_km/all_four_cities/pairs_2_to_20_km/pairs",
+   "format": null,
+   "shown": "31"
+  },
+  {
+   "file": "hotspot_power.json",
+   "path": "D_epa_monitor_pairs/buffer_5_km/all_four_cities/pairs_2_to_20_km/share_of_pairs_with_the_sign_right_model",
+   "format": "pct0",
+   "shown": "55%"
+  },
+  {
+   "file": "hotspot_power.json",
+   "path": "D_epa_monitor_pairs/buffer_5_km/all_four_cities/pairs_2_to_20_km/share_of_pairs_with_the_sign_right_model_ci95",
+   "format": "cipct0",
+   "shown": "23% to 88%"
+  },
+  {
+   "file": "hotspot_power.json",
+   "path": "D_epa_monitor_pairs/buffer_5_km/all_four_cities/pairs_2_to_20_km/share_of_pairs_with_the_sign_right_kriging",
+   "format": "pct0",
+   "shown": "39%"
+  },
+  {
+   "file": "hotspot_power.json",
+   "path": "D_epa_monitor_pairs/buffer_5_km/all_four_cities/pairs_2_to_20_km/share_of_pairs_with_the_sign_right_kriging_ci95",
+   "format": "cipct0",
+   "shown": "14% to 72%"
+  },
+  {
+   "file": "hotspot_power.json",
+   "path": "D_epa_monitor_pairs/buffer_0_km/DFW/pairs_2_to_20_km/pairs",
+   "format": null,
+   "shown": "4"
   }
  ]
 }
