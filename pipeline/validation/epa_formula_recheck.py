@@ -20,6 +20,16 @@ too much. Three humidity inputs are scored here with the backtest's own code
                        monitor; otherwise outdoor humidity lowered by the
                        measured gap
     adjusted           outdoor humidity lowered by the measured gap everywhere
+    onboard_else_line  as onboard_else_adj, but where no onboard reading is
+                       near, the onboard humidity predicted from outdoor
+                       humidity by the straight line fitted on the same
+                       sensor-days (a constant gap ignores that the gap
+                       grows with humidity)
+    line               that fitted line everywhere
+
+The two ways of filling in (a constant gap, a fitted line) are both reported
+because neither is the sensor's own reading; how far the scores move between
+them is the sensitivity to that choice.
 
 Onboard humidity exists in this repo only in p2_processed.xls (2025, 240
 sensors): its humidity, temperature (deg F) and pressure columns are the
@@ -42,7 +52,7 @@ import sys
 import numpy as np
 import pandas as pd
 
-from . import config as C
+from . import config as C, provenance
 from .data import haversine_km
 
 SCRIPTS = os.path.join(C.PIPE, "calibration_backtest", "scripts")
@@ -52,7 +62,7 @@ V3 = os.path.join(C.ROOT, "8-8-26 huge retrain", "dataset", "p2_processed_v3.par
 OUT = os.path.join(C.RESULTS, "epa_formula_recheck.json")
 NEAR_KM = 25.0
 N_BOOT = 2000
-VARIANTS = ["outdoor", "onboard_else_adj", "adjusted"]
+VARIANTS = ["outdoor", "onboard_else_adj", "adjusted", "onboard_else_line", "line"]
 SHOW = ["SHIPPED", "M0", "M1_eq4", "M1_eq4_rh65", "M4f", "M5", "MO"]
 
 
@@ -104,6 +114,15 @@ def nearest_onboard(days, leg):
     return rh, km
 
 
+def _sha256(path):
+    import hashlib
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()[:16]
+
+
 def run_evaluate(src, out_dir):
     os.makedirs(out_dir, exist_ok=True)
     done = os.path.join(out_dir, "tuning_model.json")
@@ -140,10 +159,14 @@ def main(argv=None):
     has = np.isfinite(rh_on) & (km <= NEAR_KM)
     shift = gap["gap_mean"]
     adj = np.clip(base["humidity"].to_numpy(float) - shift, 0.0, 100.0)
+    ln = gap["onboard_on_outdoor_line"]
+    lin = np.clip(ln["intercept"] + ln["slope"] * base["humidity"].to_numpy(float), 0.0, 100.0)
     rh = {"outdoor": base["humidity"].to_numpy(float),
-          "onboard_else_adj": np.where(has, rh_on, adj), "adjusted": adj}
+          "onboard_else_adj": np.where(has, rh_on, adj), "adjusted": adj,
+          "onboard_else_line": np.where(has, rh_on, lin), "line": lin}
     test = (base["date"] >= pd.Timestamp("2025-01-01")).to_numpy() & base["state"].eq("Texas").to_numpy()
-    out = {"written_by": "python -m pipeline.validation.epa_formula_recheck",
+    out = {"written_by": "python -m pipeline.validation.epa_formula_recheck", **provenance.stamp(),
+           "backtest_monitor_days_sha256": _sha256(os.path.join(bt, "monitor_days.parquet")),
            "humidity_gap": gap, "near_km": NEAR_KM,
            "onboard_available": {
                "monitor_days_all": int(has.sum()), "share_all": float(has.mean()),
