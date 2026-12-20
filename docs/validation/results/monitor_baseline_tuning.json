@@ -1,8 +1,8 @@
 {
   "written_by": "python -m pipeline.validation.monitor_baseline_tuning",
-  "git_commit_at_run": "7aa577ae30c44c987ec2ab6ed949443ce77d1fa6",
-  "uncommitted_source_files_at_run": 9,
-  "harness_source_sha256": "a883470aa8c998c4",
+  "git_commit_at_run": "c02b9c3f4c418d6328df31ba02637bdbfbfe9e97",
+  "uncommitted_source_files_at_run": 0,
+  "harness_source_sha256": "253b95fd5d621b23",
   "tuning_period": "through 2024-12-31",
   "test_period": "from 2025-01-01",
   "rule": "lowest P1 + P2 MAE on the tuning period, Texas monitors, scored folds",

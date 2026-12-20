@@ -1,0 +1,6 @@
+  published_grid  MO_L200_k0.1   P1  shipped 2.077  monitors only 2.181  diff -0.104  days [-0.117, -0.090]  monitors [-0.190, -0.026]
+  published_grid  MO_L200_k0.1   P2  shipped 2.363  monitors only 2.496  diff -0.133  days [-0.157, -0.110]  monitors [-0.228, -0.043]
+  fine_grid       MO_L150_k0.02  P1  shipped 2.077  monitors only 2.134  diff -0.057  days [-0.071, -0.044]  monitors [-0.148, +0.032]
+  fine_grid       MO_L150_k0.02  P2  shipped 2.363  monitors only 2.442  diff -0.079  days [-0.103, -0.057]  monitors [-0.171, +0.017]
+wrote docs/validation/results/monitor_baseline_tuning.json
+exit 0
