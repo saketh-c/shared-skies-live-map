@@ -13,9 +13,13 @@ train_ensemble) unless the name says otherwise.
     xgb, cat             XGBoost (pseudo-Huber) and CatBoost, early stopping on held-out sensors
     blend4               rf300 + lgbm + xgb + cat, convex weights fitted on inner
                          held-out-sensor predictions inside the training fold
-    blend4_rowstop       the deployed recipe: blend4 with the three boosters stopped on
-                         the last 10% of rows and not refitted, as models/ensemble.joblib
-                         was trained (defect D6 included on purpose)
+    <booster>_datestop   stopped on the LATEST 10% of training rows by date (at most
+                         50,000) and not refitted: how models/ensemble.joblib was trained
+                         (03_train_enhanced.py at 604ae25 sorted the rows by date first)
+    blend4_rowstop       blend4 with the boosters stopped on the last 10% of rows in TABLE
+                         order (not what production did; see <booster>_datestop)
+    blend4_deployed      the deployed recipe: rf300 + the three _datestop boosters,
+                         convex weights (defect D6 included on purpose)
     <name>+resid         any model fitted to (PM2.5 - 50 km neighbour mean) instead of PM2.5
 """
 from __future__ import annotations
@@ -34,7 +38,7 @@ class RF:
                                        min_samples_leaf=12, n_jobs=n_jobs, random_state=SEED)
         self.info = {"n_estimators": n_estimators}
 
-    def fit(self, X, y, groups=None):
+    def fit(self, X, y, groups=None, days=None):
         self.m.fit(X, y)
         return self
 
@@ -54,8 +58,11 @@ class Booster:
 
     stop = "groups": early stopping on 10% of the training SENSORS, then (refit)
                      a fresh fit on every training row with that many trees.
-    stop = "rows":   production as coded: the last 10% of rows (at most 50,000)
+    stop = "rows":   the last 10% of rows in the order given (at most 50,000)
                      are the stopping set and the model is not refitted.
+    stop = "date":   as "rows" after a stable sort by day: the latest 10% of
+                     days' rows. This is what the deployed trainer did (it sorted
+                     by date before training). Needs fit(..., days=).
     """
 
     def __init__(self, kind="lgbm", loss=None, stop="groups", refit=True, n_jobs=-1, max_rounds=2000):
@@ -103,12 +110,18 @@ class Booster:
             best = int(m.get_best_iteration() or self.max_rounds - 1) + 1
         return m, best
 
-    def fit(self, X, y, groups=None):
+    def fit(self, X, y, groups=None, days=None):
         n = len(X)
-        if self.stop == "rows":
+        if self.stop == "date":
+            if days is None:
+                raise ValueError("stop='date' needs the day of every training row")
+            o = np.argsort(np.asarray(days), kind="stable")
+            X, y = X[o], y[o]
+        if self.stop in ("rows", "date"):
             cut = max(int(n * 0.9), n - 50000)
             self.m, best = self._fit_early(X[:cut], y[:cut], X[cut:], y[cut:])
-            self.info = {"trees": best, "stop": "last rows", "hit_cap": best >= self.max_rounds}
+            self.info = {"trees": best, "stop": "last rows" if self.stop == "rows" else "latest days",
+                         "hit_cap": best >= self.max_rounds}
             return self
         a, b = _holdout_sensors(groups)
         m, best = self._fit_early(X[a], y[a], X[b], y[b])
@@ -144,15 +157,16 @@ class Blend:
         self.parts, self.inner_k = parts, inner_k
         self.info = {}
 
-    def fit(self, X, y, groups=None):
+    def fit(self, X, y, groups=None, days=None):
         names = list(self.parts)
         P = np.full((len(y), len(names)), np.nan)
         k = min(self.inner_k, len(np.unique(groups)))
         for tr, te in GroupKFold(n_splits=k).split(X, y, groups):
             for j, nm in enumerate(names):
-                P[te, j] = make(self.parts[nm]).fit(X[tr], y[tr], groups[tr]).predict(X[te])
+                P[te, j] = make(self.parts[nm]).fit(X[tr], y[tr], groups[tr],
+                                                    days=None if days is None else days[tr]).predict(X[te])
         self.w = simplex_weights(P, y)
-        self.models = [make(self.parts[nm]).fit(X, y, groups) for nm in names]
+        self.models = [make(self.parts[nm]).fit(X, y, groups, days=days) for nm in names]
         self.info = {"weights": {nm: float(w) for nm, w in zip(names, self.w)},
                      "trees": {nm: m.info.get("trees") for nm, m in zip(names, self.models)}}
         return self
@@ -169,8 +183,8 @@ class Residual:
         self.base, self.col = base, col
         self.info = {}
 
-    def fit(self, X, y, groups=None):
-        self.base.fit(X, y - X[:, self.col], groups)
+    def fit(self, X, y, groups=None, days=None):
+        self.base.fit(X, y - X[:, self.col], groups, days=days)
         self.info = dict(getattr(self.base, "info", {}), target="pm25 minus 50 km neighbour mean")
         return self
 
@@ -194,6 +208,11 @@ SPECS = {
     "blend4_l2": lambda: Blend({"rf": "rf300", "lgbm": "lgbm_l2", "xgb": "xgb_l2", "cat": "cat"}),
     "blend4_rowstop": lambda: Blend({"rf": "rf300", "lgbm": "lgbm_rowstop", "xgb": "xgb_rowstop",
                                      "cat": "cat_rowstop"}),
+    "lgbm_datestop": lambda: Booster("lgbm", stop="date"),
+    "xgb_datestop": lambda: Booster("xgb", stop="date"),
+    "cat_datestop": lambda: Booster("cat", stop="date"),
+    "blend4_deployed": lambda: Blend({"rf": "rf300", "lgbm": "lgbm_datestop", "xgb": "xgb_datestop",
+                                      "cat": "cat_datestop"}),
 }
 
 

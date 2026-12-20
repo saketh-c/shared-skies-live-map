@@ -135,7 +135,7 @@ def run_protocol(ds, proto, model_names, monitors=None, with_kriging=True, n_boo
             med = fit_fill(ds, Xtr)
             Xtr_f, Xte_f = apply_fill(Xtr, med), apply_fill(Xte, med)
             for m in need:
-                mdl = models.make(m, ds.features).fit(Xtr_f, ds.y[tr], ds.si[tr])
+                mdl = models.make(m, ds.features).fit(Xtr_f, ds.y[tr], ds.si[tr], days=ds.di[tr])
                 pred[m][te] = np.maximum(0.0, mdl.predict(Xte_f))
                 infos[m].append(dict(getattr(mdl, "info", {}), fold=fold.label))
         if need_base:

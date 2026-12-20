@@ -232,7 +232,7 @@ def predict(ds, mon, model_name, b, train_through=C.TRAIN_LAST_YEAR):
     tr = train_rows(ds, train_through)
     Xtr, nb_tr = assemble(ds, tr, ds.pool_ok, b)
     med = fit_fill(ds, Xtr)
-    mdl = models.make(model_name, ds.features).fit(apply_fill(Xtr, med), ds.y[tr], ds.si[tr])
+    mdl = models.make(model_name, ds.features).fit(apply_fill(Xtr, med), ds.y[tr], ds.si[tr], days=ds.di[tr])
     Xm, nb = mon.inputs(ds, b, nb_tr["grand"])
     return np.maximum(0.0, mdl.predict(apply_fill(Xm, med))), nb, getattr(mdl, "info", {})
 

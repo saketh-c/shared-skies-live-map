@@ -453,12 +453,34 @@ def test_cached_predictions_are_dropped_when_anything_they_depend_on_changes(mon
 def test_model_descriptions_tell_the_candidates_apart():
     from pipeline.validation import models
     names = ["rf80", "rf300", "lgbm", "lgbm_l2", "lgbm_rowstop", "xgb", "xgb_l2", "cat", "blend4", "blend4_l2",
-             "blend4_rowstop"]
+             "blend4_rowstop", "lgbm_datestop", "blend4_deployed"]
     seen = {n: models.describe(n) for n in names}
     assert len(set(seen.values())) == len(names)
-    deployed = json.loads(seen["blend4_rowstop"])["blend"]          # the recipe models/ was trained with
+    deployed = json.loads(seen["blend4_deployed"])["blend"]         # the recipe models/ was trained with
     assert deployed["rf"]["rf"]["n_estimators"] == 300
-    assert all(deployed[b]["stop"] == "rows" for b in ("lgbm", "xgb", "cat"))   # rows: never refitted (Booster.fit)
+    assert all(deployed[b]["stop"] == "date" for b in ("lgbm", "xgb", "cat"))   # date: never refitted (Booster.fit)
+
+
+def test_date_stopping_holds_out_the_latest_days_whatever_the_row_order():
+    from pipeline.validation import models
+    rng = np.random.default_rng(0)
+    n = 2000
+    days = rng.permutation(np.repeat(np.arange(200), 10))
+    X = rng.normal(size=(n, 3))
+    y = X[:, 0] + rng.normal(0, 0.1, n)
+    seen = {}
+
+    class Spy(models.Booster):
+        def _fit_early(self, Xa, ya, Xb, yb):
+            seen["fit"], seen["stop"] = Xa, Xb
+            return None, 1
+    Spy("lgbm", stop="date").fit(X, y, np.arange(n) % 7, days=days)
+    stop_days = days[[int(np.where((X == r).all(1))[0][0]) for r in seen["stop"]]]
+    fit_days = days[[int(np.where((X == r).all(1))[0][0]) for r in seen["fit"][:50]]]
+    assert len(seen["stop"]) == n - max(int(n * 0.9), n - 50000) and stop_days.min() >= 180
+    assert fit_days.max() < 180
+    with pytest.raises(ValueError):
+        models.Booster("lgbm", stop="date").fit(X, y, np.arange(n) % 7)
     feats = ["temperature", "nbr_pm25_50km"]
     assert models.describe("rf80+resid", feats) != models.describe("rf80", feats)
     assert models.describe("rf80") == models.describe("rf80")
