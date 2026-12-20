@@ -19,6 +19,48 @@
    "path": "chosen",
    "format": null,
    "shown": "rf80"
+  },
+  {
+   "file": "phase4_configurations.json",
+   "path": "configurations/reference/n_features",
+   "format": null,
+   "shown": "30"
+  },
+  {
+   "file": "satellite_latency.json",
+   "path": "period/0",
+   "format": null,
+   "shown": "2025-12-01"
+  },
+  {
+   "file": "satellite_latency.json",
+   "path": "period/1",
+   "format": null,
+   "shown": "2026-11-30"
+  },
+  {
+   "file": "satellite_latency.json",
+   "path": "granules_used",
+   "format": ",d",
+   "shown": "1,825"
+  },
+  {
+   "file": "satellite_latency.json",
+   "path": "hours_after_day_start/median",
+   "format": ".0f",
+   "shown": "62"
+  },
+  {
+   "file": "satellite_latency.json",
+   "path": "hours_after_day_end/median",
+   "format": ".0f",
+   "shown": "38"
+  },
+  {
+   "file": "satellite_latency.json",
+   "path": "hours_after_day_start/share_within_24h",
+   "format": "pct0",
+   "shown": "0%"
   }
  ]
 }

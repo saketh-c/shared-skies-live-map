@@ -59,6 +59,35 @@ def test_numbers_typed_by_hand_are_refused(repo):
             R.render(_template(repo, "Y.md", head + sneaky + "\n"))
 
 
+@pytest.mark.parametrize("sneaky", [
+    "a bias of -0.77", "68% of sites", "49 pairs", "an offset of 0.83ug", "between 0.5-0.83",
+    "R2 0.59/0.60", "about 47 hours", "seed 3 of 4", "  1. The model scored 0.62."])
+def test_short_numbers_signs_ranges_and_units_are_refused_too(repo, sneaky):
+    """The examples an audit found slipping past the first version of the
+    guard, which only caught decimals and runs of three or more digits."""
+    head = "<!-- output: docs/validation/X.md -->\n"
+    with pytest.raises(R.RenderError, match="typed by hand"):
+        R.render(_template(repo, "Y.md", head + sneaky + "\n"))
+
+
+def test_names_code_links_hashes_and_list_numbers_are_not_numbers(repo):
+    head = "<!-- output: docs/validation/X.md -->\n<!-- note 123 -->\n"
+    ok = (head + "1. The v4 table, rf80, D3, PM2.5, commit 7fb40cc and 4e8c54a.\n"
+          "2) See [the log](logs/run_2024.log) and `--seed 4`.\n### 3. Heading\n")
+    assert R.hand_typed_numbers(ok) == []
+    assert R.hand_typed_numbers("<!-- literals: 25 50 -->\nthe 25 and 50 km buffers, -50 is fine\n") == []
+    out, _, body, _ = R.render(_template(repo, "N.md", "<!-- output: docs/validation/N.md -->\n"
+                                         "<!-- template: a note\nfor editors -->\nText.\n"))
+    assert body == "Text.\n"
+
+
+def test_commit_messages_follow_the_same_rule(repo, capsys):
+    assert R.main(["--text", "<!-- literals: 50 -->\nD1: R2 {{a.json:p/block_b50/r2|.3f}} at 50 km"]) == 0
+    assert capsys.readouterr().out == "D1: R2 0.595 at 50 km\n"
+    assert R.main(["--text", "D1: R2 0.595 at 50 km"]) == 1
+    assert "typed by hand" in capsys.readouterr().err
+
+
 def test_em_dashes_are_refused(repo):
     with pytest.raises(R.RenderError, match="em dash"):
         R.render(_template(repo, "Z.md", "<!-- output: docs/validation/Z.md -->\nA \u2014 B\n"))

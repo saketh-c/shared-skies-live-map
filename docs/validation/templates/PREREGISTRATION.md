@@ -1,5 +1,9 @@
 <!-- output: docs/validation/PREREGISTRATION.md -->
-<!-- literals: 1,000 2020 2021 2023 2024 2025 2026 -->
+<!-- literals: 0 1 2 3 4 5 6 7 8 9 10 11 12 15 20 24 25 47 50 95 1,000 2020 2021 2023 2024 2025 2026 -->
+<!-- template: the literals are the design choices fixed before the runs (protocol distances, block and
+configuration counts, seeds, resamples, interval level, refresh interval), dates, the TEMPO delays
+NASA publishes (cited in the satellite section) and, in the notes at the end, the superseded MAIAC
+figure quoted as it stood. Every measured number is a placeholder. -->
 # Preregistration: do extra inputs add skill where there is no sensor?
 
 This file was written and committed **before** any configuration below was run.
@@ -34,7 +38,7 @@ Every one is reported, including the ones that fail.
 
 | # | Name | What changes against the reference |
 |---|---|---|
-| 1 | `reference` | Nothing: the 30 inputs of the production model |
+| 1 | `reference` | Nothing: the {{phase4_configurations.json:configurations/reference/n_features}} inputs of the production model |
 | 2 | `roads` | Adds km of primary and secondary road within 1 km and within 5 km (Census TIGER 2023) |
 | 3 | `nei` | Adds point-source PM2.5 emissions within 5 km and within 20 km (EPA NEI 2020) |
 | 4 | `elevation` | Adds surface elevation |
@@ -107,13 +111,14 @@ Neither satellite input was run. Reading either product needs a NASA Earthdata
 login, and the machine this work ran on has none. No copy of the data that
 works without a login was found.
 
-What is known about them. The delays below were read from NASA's pages and
-catalogue timestamps on 20 Dec 2026. They are outside facts, not results of this
-repo's scripts.
+What is known about them. The TEMPO delays below were read from NASA's pages
+on 20 Dec 2026: they are outside facts, not results of this repo's scripts. The
+MAIAC delay was measured by `python -m pipeline.validation.satellite_latency`
+from NASA's public catalogue (`docs/validation/results/satellite_latency.json`).
 
 | Input | Record | Delay after the observation | Verdict under the brief's rule |
 |---|---|---|---|
-| MAIAC aerosol optical depth, 1 km (`MCD19A2`) | 2021 onward is covered | No published figure. The Texas tile reached the archive a median of 47 hours after the day it describes. The near-real-time version (`MCD19A2N`) posts one file per tile the following morning and keeps it about a week. | Longer than a day, or next-day at best: **research only**. It could not feed a map that refreshes every 15 minutes. |
+| MAIAC aerosol optical depth, 1 km (`MCD19A2`) | 2021 onward is covered | No published figure. From {{satellite_latency.json:period/0}} to {{satellite_latency.json:period/1}}, the Texas tiles ({{satellite_latency.json:granules_used|,d}} files) reached the archive a median of {{satellite_latency.json:hours_after_day_start/median|.0f}} hours after the start of the day they describe, {{satellite_latency.json:hours_after_day_end/median|.0f}} hours after its end; {{satellite_latency.json:hours_after_day_start/share_within_24h|pct0}} arrived within 24 hours of its start. The near-real-time version (`MCD19A2N`) posts one file per tile the following morning and keeps it about a week. | Longer than a day, or next-day at best: **research only**. It could not feed a map that refreshes every 15 minutes. |
 | TEMPO NO2 | Starts 2 Aug 2023, so the first two and a half years of the table would be missing | Standard files about 6 hours, near-real-time files about 2 to 3 hours, after each hourly scan. Daylight only, and nothing under cloud. | Under a day, so it is allowed as a live input, but it is absent every night and on cloudy days. |
 
 NASA also reports that the Terra satellite stopped observing on 1 Dec 2026, so
@@ -132,3 +137,21 @@ Sources:
 [TEMPO user guide](https://asdc.larc.nasa.gov/documents/tempo/guide/TEMPO_Level-2-3_trace_gas_clouds_user_guide_V2.1.pdf),
 [TEMPO near-real-time data](https://www.earthdata.nasa.gov/data/instruments/tempo/near-real-time-data),
 [TEMPO data products and delays](https://weather.ndc.nasa.gov/tempo/data-products.html).
+
+## Notes added after the runs (20 Dec 2026)
+
+The sections above are as committed before any configuration ran (commit
+08859b6), with two changes, both listed here.
+
+1. **The MAIAC delay.** The version committed before the runs said "a median of
+   47 hours", read by hand from catalogue timestamps, not computed by a
+   script, and with no stated reference time. The figure in the table above replaces it: a script measured
+   every Texas file over a year. The verdict, research only, is unchanged.
+2. **The four other block layouts.** The rule says "seeds 1 to 4". K-means
+   with 10 random restarts returned exactly the blocks of seed 0 for seeds 2, 3
+   and 4, so that re-check would have repeated one layout. The layouts used
+   instead are single-start k-means runs, each the first one that puts at least
+   10% of sensors in a different block from every earlier layout
+   (`block_layout_state` in `pipeline/validation/protocols.py`). The random states used are recorded in
+   `docs/validation/results/phase4_configurations.json`. The rule itself (a
+   gain on every layout, or the configuration is fragile) is unchanged.

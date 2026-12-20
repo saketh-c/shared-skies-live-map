@@ -19,15 +19,20 @@ A template is Markdown with placeholders:
 Templates live in docs/validation/templates/ and name their output on the first
 line:  <!-- output: docs/validation/REPORT.md -->
 A second header line may list the plain numbers a template is allowed to
-contain:  <!-- literals: 2024 2025 1,000 -->  Any other number with a decimal
-point or with three or more digits must be a placeholder. A template may also
+contain:  <!-- literals: 2024 2025 1,000 -->  (a note for whoever edits the
+template goes in <!-- template: ... -->, which is not rendered). Any other number must be a
+placeholder: every run of digits counts (signs, decimals, numbers glued to a
+unit such as 0.83ug), except digits inside a word or name (v4, rf80, D3,
+PM2.5), inside a `code span` or a link target, a commit hash, and the number
+of an ordered-list item. A template may also
 fill a marked block inside an existing file (README.md):
 <!-- output: README.md block: validation -->  replaces the text between
 <!-- validation:start --> and <!-- validation:end -->.
 
     python -m pipeline.validation.render_docs            # write every document
     python -m pipeline.validation.render_docs --check    # fail if a committed document is stale
-    python -m pipeline.validation.render_docs --text "D3: {{...}}"   # fill one string (commit messages)
+    python -m pipeline.validation.render_docs --text "D3: {{...}}"   # fill one string (commit messages),
+                                                                       # under the same rule on numbers
 """
 from __future__ import annotations
 
@@ -45,7 +50,10 @@ SOURCES = os.path.join(C.ROOT, "docs", "validation", "sources")
 PLACEHOLDER = re.compile(r"\{\{\s*([^{}|:]+?)\s*:\s*([^{}|]+?)\s*(?:\|\s*([^{}]+?)\s*)?\}\}")
 HEADER_OUT = re.compile(r"<!--\s*output:\s*(\S+)(?:\s+block:\s*(\S+))?\s*-->")
 HEADER_LIT = re.compile(r"<!--\s*literals:\s*(.*?)\s*-->")
-NUMBER = re.compile(r"(?<![\w.#/-])(\d[\d,]*\.\d+|\d{1,3}(?:,\d{3})+|\d{3,})(?![\w/-])")
+TEMPLATE_NOTE = re.compile(r"<!--\s*template:.*?-->\n?", re.S)   # a note for template editors, not rendered
+NUMBER = re.compile(r"(?<![\w.#])(-?\d+(?:,\d{3})*(?:\.\d+)?)")
+COMMIT_HASH = re.compile(r"\b(?=[0-9a-f]*[a-f])(?=[0-9a-f]*\d)[0-9a-f]{7,40}\b")
+LIST_ITEM = re.compile(r"^(\s*#*\s*)\d+[.)]\s", re.M)
 ALWAYS_ALLOWED = {"2.5"}            # as in PM2.5
 EM_DASH = "\u2014"
 _cache: dict = {}
@@ -120,7 +128,23 @@ def hand_typed_numbers(template_text):
     body = HEADER_LIT.sub("", HEADER_OUT.sub("", body))
     body = re.sub(r"`[^`\n]*`", "", body)                 # code spans: file names, commands
     body = re.sub(r"\]\([^)\n]*\)", "]", body)            # link targets
-    return sorted({n for n in NUMBER.findall(body) if n not in lit})
+    body = re.sub(r"<!--.*?-->", "", body, flags=re.S)     # HTML comments
+    body = COMMIT_HASH.sub("", body)
+    body = LIST_ITEM.sub(r"\1", body)
+    return sorted({n for n in NUMBER.findall(body) if n not in lit and n.lstrip("-") not in lit})
+
+
+def fill_message(text):
+    """Fill one string (a commit message): the same rule as a template, so a
+    number in it is a placeholder or a declared literal. A literals line is
+    dropped from the output."""
+    bad = hand_typed_numbers(text)
+    if bad:
+        raise RenderError("numbers typed by hand (make them placeholders or declare them as literals): %s" % bad)
+    out = fill(TEMPLATE_NOTE.sub("", HEADER_LIT.sub("", text)).lstrip("\n"))
+    if EM_DASH in out:
+        raise RenderError("contains an em dash")
+    return out
 
 
 def render(template_path):
@@ -134,7 +158,7 @@ def render(template_path):
     if bad:
         raise RenderError("%s: numbers typed by hand (make them placeholders or declare them as literals): %s"
                           % (os.path.basename(template_path), bad))
-    body = HEADER_LIT.sub("", HEADER_OUT.sub("", text, count=1)).lstrip("\n")
+    body = TEMPLATE_NOTE.sub("", HEADER_LIT.sub("", HEADER_OUT.sub("", text, count=1))).lstrip("\n")
     used = []
     try:
         body = fill(body, used)
@@ -192,10 +216,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     try:
         if a.text or a.file:
-            text = a.text if a.text else open(a.file).read()
-            out = fill(text)
-            if EM_DASH in out:
-                raise RenderError("contains an em dash")
+            out = fill_message(a.text if a.text else open(a.file).read())
             print(out, end="" if out.endswith("\n") else "\n")
             return 0
         res = render_all(check=a.check)

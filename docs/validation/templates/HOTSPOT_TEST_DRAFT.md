@@ -1,5 +1,5 @@
 <!-- output: docs/collab/HOTSPOT_TEST_DRAFT.md -->
-<!-- literals: 0.5 0.95 200 2025 -->
+<!-- literals: 0.5 0.95 1 2 3 12 20 70 75 80 90 200 2025 -->
 # DRAFT for discussion with Dr. Yunyao Li: a prospective hotspot test in Dallas-Fort Worth
 
 **Status: draft.** Nothing here has been run, bought or deployed. Every number
