@@ -12,6 +12,7 @@ A template is Markdown with placeholders:
               pct0 pct1    a share times 100, with the % sign
               ci.3f        a [low, high] pair as "low to high"
               ci+.3f       the same with signs
+              cipct0       a [low, high] pair of shares as "47% to 82%"
               int          rounded, with thousands separators
             default: the value as text
 
@@ -87,6 +88,9 @@ def fmt(v, spec):
         return str(v)
     if spec.startswith("pct"):
         return "%.*f%%" % (int(spec[3:] or 0), 100.0 * float(v))
+    if spec.startswith("cipct"):
+        lo, hi = v
+        return "%s to %s" % (fmt(lo, spec[2:]), fmt(hi, spec[2:]))
     if spec.startswith("ci"):
         lo, hi = v
         return "%s to %s" % (format(float(lo), spec[2:]), format(float(hi), spec[2:]))

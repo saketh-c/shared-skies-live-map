@@ -38,6 +38,7 @@ def test_placeholders_are_filled_from_the_results_file(repo):
     used = []
     assert R.fill(t, used) == ("R2 0.595 (0.56 to 0.63) on 256,881 rows, 32.7% of people, kriging 0.623, second item 2")
     assert [u["shown"] for u in used] == ["0.595", "0.56 to 0.63", "256,881", "32.7%", "0.623", "2"]
+    assert R.fill("{{a.json:p/block_b50/ci|cipct0}}") == "56% to 63%"
 
 
 @pytest.mark.parametrize("bad", ["{{a.json:p/nope/r2|.3f}}", "{{missing.json:p|.3f}}", "{{a.json:list/7/x}}",
