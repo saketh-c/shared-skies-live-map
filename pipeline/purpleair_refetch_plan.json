@@ -1,0 +1,127 @@
+{
+  "written_by": "pipeline/purpleair_refetch.py",
+  "spends_points": false,
+  "cost_model": "points = 2 per request + rows x (sum of field costs); 'low' and 'high' differ only by the cost of `humidity` (1 or 2 points per row, not on the public pricing page). To be confirmed on this account with --test-one before anything larger is fetched.",
+  "pricing_source": "https://community.purpleair.com/t/api-pricing/4523 (read 2026-12-19)",
+  "points_per_row": {
+    "atm": {
+      "low": 2,
+      "high": 2
+    },
+    "full": {
+      "low": 5,
+      "high": 6
+    }
+  },
+  "field_costs": {
+    "pm2.5_atm_a": {
+      "low": 1,
+      "high": 1
+    },
+    "pm2.5_atm_b": {
+      "low": 1,
+      "high": 1
+    },
+    "pm2.5_cf_1_a": {
+      "low": 1,
+      "high": 1
+    },
+    "pm2.5_cf_1_b": {
+      "low": 1,
+      "high": 1
+    },
+    "humidity": {
+      "low": 1,
+      "high": 2
+    }
+  },
+  "fields": {
+    "atm": [
+      "pm2.5_atm_a",
+      "pm2.5_atm_b"
+    ],
+    "full": [
+      "pm2.5_atm_a",
+      "pm2.5_atm_b",
+      "pm2.5_cf_1_a",
+      "pm2.5_cf_1_b",
+      "humidity"
+    ]
+  },
+  "quotes": {
+    "legacy_sensor_days_only": {
+      "what": "the legacy 2025 sensor-days dropped from the table, refetched on the raw scale",
+      "sensors": 162,
+      "sensor_days_wanted": 39101,
+      "sensor_days_upper_bound": 45398,
+      "requests": 162,
+      "points_expected": {
+        "atm": {
+          "low": 78526,
+          "high": 78526
+        },
+        "full": {
+          "low": 195829,
+          "high": 234930
+        }
+      },
+      "points_upper_bound": {
+        "atm": {
+          "low": 91120,
+          "high": 91120
+        },
+        "full": {
+          "low": 227314,
+          "high": 272712
+        }
+      },
+      "note": "one request window per sensor from its first to its last legacy day; the API returns every day the sensor reported in that window, so the charge lies between the two figures"
+    },
+    "sensors_never_refetched_local_list": {
+      "what": "every sensor in the table whose values all come from the May pull",
+      "sensors": 325,
+      "of_them_in_texas": 219,
+      "sensor_days_already_in_table": 233540,
+      "sensor_days_upper_bound": 378612,
+      "requests": 1188,
+      "points_expected_at_least": {
+        "atm": {
+          "low": 469456,
+          "high": 469456
+        },
+        "full": {
+          "low": 1170076,
+          "high": 1403616
+        }
+      },
+      "points_upper_bound": {
+        "atm": {
+          "low": 759600,
+          "high": 759600
+        },
+        "full": {
+          "low": 1895436,
+          "high": 2274048
+        }
+      },
+      "note": "windows run from each sensor's creation to the end of the table window (2026-08-07) when it was alive at the May pull; a sensor reports on fewer days than its window has, so the real charge is below the upper bound"
+    },
+    "august_plan_remainder": {
+      "what": "the August selection that never landed, from that run's own README",
+      "sensors": 305,
+      "sensor_days": 336215,
+      "requests_at_most": 1830,
+      "points": {
+        "atm": {
+          "low": 676090,
+          "high": 676090
+        },
+        "full": {
+          "low": 1684735,
+          "high": 2020950
+        }
+      },
+      "note": "the selection file stayed on the cluster, so these exact sensors cannot be listed here; rebuilding the list needs one metadata call (a few thousand points) or the file. The local list above is the part of it this repo can name."
+    }
+  }
+}
