@@ -49,6 +49,14 @@ def _style(ax):
     ax.tick_params(colors=INK2, length=0, labelsize=10)
 
 
+def _png_meta(source, doc):
+    """Text chunks stored in the PNG: the results file it was drawn from and that file's provenance."""
+    m = doc.get("meta") or {}
+    return {"Software": "python -m pipeline.validation.cli figures",
+            "Source": "docs/validation/results/%s (git_commit_at_run %s, uncommitted_source_files_at_run %s)"
+                      % (source, m.get("git_commit_at_run"), m.get("uncommitted_source_files_at_run"))}
+
+
 def _titles(fig, title, subtitle):
     fig.text(0.07, 0.955, title, fontsize=14, color=INK, fontweight="semibold", ha="left", va="top")
     fig.text(0.07, 0.895, subtitle, fontsize=9.5, color=INK2, ha="left", va="top")
@@ -121,7 +129,7 @@ def distance_curve(results, dataset="v4", model=None, suffix=""):
              TABLE_NAMES.get(dataset, dataset + " table")))
     os.makedirs(FIG_DIR, exist_ok=True)
     out = os.path.join(FIG_DIR, "r2_vs_distance%s.png" % suffix)
-    fig.savefig(out, facecolor=SURFACE)
+    fig.savefig(out, facecolor=SURFACE, metadata=_png_meta(results + ".json", doc))
     plt.close(fig)
     return out
 
@@ -165,7 +173,7 @@ def correlation_curve(dataset="v4"):
             (format(doc["pairs"], ","), doc["min_common_days"], TABLE_NAMES.get(dataset, dataset + " table")))
     os.makedirs(FIG_DIR, exist_ok=True)
     out = os.path.join(FIG_DIR, "sensor_correlation_vs_distance.png")
-    fig.savefig(out, facecolor=SURFACE)
+    fig.savefig(out, facecolor=SURFACE, metadata=_png_meta("sensor_correlation_%s.json" % dataset, doc))
     plt.close(fig)
     return out
 

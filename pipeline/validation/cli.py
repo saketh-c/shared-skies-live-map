@@ -39,6 +39,21 @@ def _meta():
             "screening": {"min_std": C.QC_MIN_STD, "max_median": C.QC_MAX_MEDIAN, "min_days": C.QC_MIN_DAYS}}
 
 
+def _stamp(cmd, **inputs):
+    """Provenance of a summary file: the command, the state of the repository,
+    and the provenance of the results files it was computed from."""
+    out = {"written_by": "python -m pipeline.validation.cli " + cmd, **provenance.stamp()}
+    if inputs:
+        out["inputs"] = inputs
+    return out
+
+
+def _made_at(doc):
+    """The provenance a results file records for itself (None if it records none)."""
+    m = doc.get("meta") or {}
+    return {k: m.get(k) for k in ("git_commit_at_run", "uncommitted_source_files_at_run")} if m else None
+
+
 def _results_path(name):
     os.makedirs(C.RESULTS, exist_ok=True)
     return os.path.join(C.RESULTS, name if name.endswith(".json") else name + ".json")
@@ -69,10 +84,15 @@ def cmd_run(a):
         res = run.run_protocol(ds, proto, a.models, monitors=mon, with_kriging=not a.no_kriging,
                                n_boot=a.n_boot, seed=a.seed, use_cache=not a.no_cache,
                                check_leaks=not a.no_leak_checks, reference=a.reference)
+        # doc["meta"] describes the latest run only; each block says when it was computed
+        res["made_at"] = provenance.stamp()
         old = doc["protocols"].get(proto)
         if old and old.get("dataset") == res["dataset"] and old.get("seed") == res["seed"]:
             keep = {k: v for k, v in old["methods"].items() if k not in res["methods"]}
             res["methods"] = dict(keep, **res["methods"])
+            if keep:   # scores kept from an earlier run of this protocol, which may be older code
+                res["carried_over"] = {"methods": sorted(keep), "made_at": old.get("made_at"),
+                                       "earlier": old.get("carried_over")}
         doc["protocols"][proto] = res
         run.print_table(res)
         with open(path, "w") as f:
@@ -83,6 +103,7 @@ def cmd_run(a):
 def cmd_correlation(a):
     ds = datasets.get(a.dataset)
     out = analysis.sensor_correlation(ds, max_pm=a.max_pm)
+    out["meta"] = _stamp("correlation")
     tag = "" if a.max_pm is None else "_max%g" % a.max_pm
     p = analysis.write_json(out, "sensor_correlation_%s%s.json" % (a.dataset, tag))
     for b in out["bins"]:
@@ -91,13 +112,14 @@ def cmd_correlation(a):
 
 
 def cmd_seeds(a):
-    docs = {}
+    docs, made = {}, {}
     for name in a.results:
         d = json.load(open(_results_path(name)))
         seeds = {p["seed"] for p in d["protocols"].values() if "seed" in p}
         if len(seeds) != 1:
             raise SystemExit("%s mixes seeds %s" % (name, sorted(seeds)))
         docs[seeds.pop()] = d
+        made[name] = _made_at(d)
     names = protocols.curve_names() + protocols.curve_names(year=True)
     # Two runs on one partition have the same held-out rows in every block.
     layout = {s: tuple(sorted(f["test_rows"] for f in d["protocols"]["block_b50"]["folds"]))
@@ -111,6 +133,7 @@ def cmd_seeds(a):
     out["layout_random_state"] = {str(s): r for s, r in sorted(states.items())}
     out["note"] = ("each seed is a different k-means block partition (protocols.block_layout_state) "
                    "and its own bootstrap draws; models and reference methods are otherwise identical")
+    out["meta"] = _stamp("seeds", **made)
     p = analysis.write_json(out, "block_seed_robustness_%s.json" % a.results[0])
     for n, ms in out["protocols"].items():
         print("  %-18s %s" % (n, "  ".join("%s %.3f [%.3f, %.3f]" % (m, v["mean"], v["min"], v["max"])
@@ -121,6 +144,7 @@ def cmd_seeds(a):
 def cmd_population(a):
     ds = datasets.get(a.dataset)
     out = analysis.population_distance(ds)
+    out["meta"] = _stamp("population")
     p = analysis.write_json(out, "population_distance_%s.json" % a.dataset)
     print(json.dumps(out["share_within_km"], indent=1))
     print("wrote", os.path.relpath(p, C.ROOT))
@@ -151,6 +175,9 @@ def cmd_weighted(a):
                 out[key][m] = analysis.weighted_curve(sums, pop["bin_shares"], a.n_boot, a.seed)
                 print(key, m, json.dumps({t: {k: round(v, 3) for k, v in out[key][m][t].items() if k != "ci95"}
                                           for t in ("optimistic", "conservative")}))
+    out["meta"] = _stamp("weighted", **{a.results: _made_at(doc),
+                                        "population_distance_%s" % a.dataset: pop.get("meta")})
+    out["meta"]["predictions"] = "read from the prediction cache, which the run that wrote %s fills" % a.results
     p = analysis.write_json(out, "deployment_weighted_%s.json" % a.results)
     print("wrote", os.path.relpath(p, C.ROOT))
 
@@ -166,6 +193,7 @@ def cmd_monitors(a):
     res = monitors.run(ds, frame, a.models, buffers=tuple(a.buffers), with_kriging=not a.no_kriging,
                        train_through=None if a.all_years else C.TRAIN_LAST_YEAR,
                        n_boot=a.n_boot, seed=a.seed, reference=a.reference, pool=a.pool)
+    res["made_at"] = provenance.stamp()    # doc["meta"] may be an earlier run's
     doc["protocols"]["epa_monitors" + ("_all_years" if a.all_years else "")] = res
     with open(path, "w") as f:
         json.dump(doc, f, indent=1)
@@ -186,6 +214,8 @@ def cmd_compare(a):
         d = c["b_minus_a"]["r2"]
         print("  %-16s common rows %6d  R2 %s %.3f -> %s %.3f  (diff %+.3f, 95%% %+.3f to %+.3f)" % (
             proto, c["common_rows"], a.a, d["b"], a.b, d["a"], d["diff"], *d["ci95"]))
+    out["meta"] = _stamp("compare")
+    out["meta"]["predictions"] = "read from the prediction cache, which `cli run` on each table fills"
     p = analysis.write_json(out, "compare_%s_vs_%s_%s.json" % (a.a, a.b, a.model))
     print("wrote", os.path.relpath(p, C.ROOT))
 

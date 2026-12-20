@@ -456,6 +456,45 @@ def test_per_fold_scores_add_up(monkeypatch, tmp_path):
     assert 0 <= p["folds_with_lower_rmse_than_reference"] <= p["folds_compared"] == len(pf)
 
 
+def test_each_protocol_block_says_when_it_was_computed_and_what_it_carried_over(monkeypatch, tmp_path):
+    from pipeline.validation import cli, datasets, figures
+    monkeypatch.setattr(C, "PRED_CACHE", str(tmp_path / "cache"))
+    monkeypatch.setattr(C, "RESULTS", str(tmp_path / "results"))
+    ds = Dataset(synthetic(), "syn_cli", features=SMALL, apply_qc=False)
+    monkeypatch.setattr(datasets, "get", lambda name: ds)
+    args = ["run", "--dataset", "v4", "--models", "rf80", "--protocols", "block_b25", "--out", "t",
+            "--no-monitors", "--no-kriging", "--n-boot", "0"]
+    cli.main(args)
+    path = tmp_path / "results" / "t.json"
+    doc = json.loads(path.read_text())
+    blk = doc["protocols"]["block_b25"]
+    assert blk["made_at"]["git_commit_at_run"] == doc["meta"]["git_commit_at_run"]
+    assert "carried_over" not in blk
+    # a score left in the file by an earlier run, on other code, is kept and named
+    blk["methods"]["older"] = dict(blk["methods"]["rf80"], r2=0.5)
+    blk["made_at"] = {"git_commit_at_run": "0" * 40, "uncommitted_source_files_at_run": 3}
+    path.write_text(json.dumps(doc))
+    cli.main(args)
+    blk = json.loads(path.read_text())["protocols"]["block_b25"]
+    assert blk["methods"]["older"]["r2"] == 0.5
+    assert blk["carried_over"]["methods"] == ["older"]
+    assert blk["carried_over"]["made_at"]["uncommitted_source_files_at_run"] == 3
+    assert blk["made_at"]["git_commit_at_run"] != "0" * 40
+    s = cli._stamp("seeds", t={"git_commit_at_run": "x"})
+    assert s["written_by"].endswith("cli seeds") and s["inputs"] == {"t": {"git_commit_at_run": "x"}}
+    assert "git_commit_at_run" in s and "uncommitted_source_files_at_run" in s
+    # a figure names the results file it was drawn from, and that file's commit
+    curve = {"protocols": {"block_b%d" % b: {"methods": {
+        "rf80": {"r2": 0.7 - b / 500, "ci95": {"r2": [0.6, 0.8]}, "n_rows": 10, "n_sites": 2},
+        "baseline:kriging": {"r2": 0.72 - b / 400}}} for b in C.BUFFERS_KM},
+        "meta": {"git_commit_at_run": "c" * 40, "uncommitted_source_files_at_run": 0}}
+    (tmp_path / "results" / "fig.json").write_text(json.dumps(curve))
+    monkeypatch.setattr(figures, "FIG_DIR", str(tmp_path / "fig"))
+    from PIL import Image
+    src = Image.open(figures.distance_curve("fig", "v4", "rf80")).text["Source"]
+    assert "fig.json" in src and "c" * 40 in src and "uncommitted_source_files_at_run 0" in src
+
+
 def test_cached_predictions_are_dropped_when_anything_they_depend_on_changes(monkeypatch, tmp_path):
     from pipeline.validation import models
     monkeypatch.setattr(C, "PRED_CACHE", str(tmp_path))
