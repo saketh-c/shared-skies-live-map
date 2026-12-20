@@ -1,0 +1,269 @@
+    block_b0               block0     train 195322  test  61559  4s
+    block_b0               block1     train 227523  test  29358  8s
+    block_b0               block2     train 254362  test   2519  12s
+    block_b0               block3     train 228394  test  28487  16s
+    block_b0               block4     train 251280  test   5601  20s
+    block_b0               block5     train 252333  test   4548  24s
+    block_b0               block6     train 247807  test   9074  28s
+    block_b0               block7     train 181434  test  75447  31s
+    block_b0               block8     train 254514  test   2367  35s
+    block_b0               block9     train 218960  test  37921  39s
+
+block_b0 on v4
+  method                    rows           r2         rmse          mae         bias  site_rank_r skill_vs_day    recall_17    recall_35
+  rf80                    256881        0.692        4.445        2.822        0.041        0.468        0.460        0.697        0.201
+  baseline:day_mean       256881        0.431        6.049        4.183       -1.083        0.123        0.000        0.267        0.000
+  baseline:nearest        256881        0.419        6.112        3.421        0.041        0.445       -0.021        0.729        0.517
+  baseline:nbr50          256881        0.660        4.676        2.888        0.082        0.501        0.402        0.696        0.377
+  baseline:idw            256881        0.671        4.601        2.738        0.108        0.527        0.421        0.732        0.417
+  baseline:kriging        256881        0.710        4.319        2.670        0.110        0.538        0.490        0.735        0.390
+    block_b5               block0     train 195322  test  61559  4s
+    block_b5               block1     train 227523  test  29358  8s
+    block_b5               block2     train 254362  test   2519  12s
+    block_b5               block3     train 228394  test  28487  15s
+    block_b5               block4     train 251280  test   5601  20s
+    block_b5               block5     train 252333  test   4548  24s
+    block_b5               block6     train 247807  test   9074  27s
+    block_b5               block7     train 181434  test  75447  30s
+    block_b5               block8     train 254514  test   2367  34s
+    block_b5               block9     train 218960  test  37921  38s
+
+block_b5 on v4
+  method                    rows           r2         rmse          mae         bias  site_rank_r skill_vs_day    recall_17    recall_35
+  rf80                    256881        0.689        4.469        2.847        0.008        0.458        0.460        0.682        0.215
+  baseline:day_mean       256881        0.424        6.083        4.209       -1.093        0.101        0.000        0.262        0.000
+  baseline:nearest        256881        0.380        6.314        3.395        0.212        0.459       -0.077        0.731        0.520
+  baseline:nbr50          256881        0.651        4.737        2.938        0.082        0.475        0.394        0.693        0.373
+  baseline:idw            256881        0.685        4.499        2.747        0.177        0.528        0.453        0.732        0.398
+  baseline:kriging        256881        0.700        4.391        2.728        0.137        0.502        0.479        0.731        0.396
+    block_b10              block0     train 195322  test  61559  3s
+    block_b10              block1     train 224916  test  29358  6s
+    block_b10              block2     train 254362  test   2519  10s
+    block_b10              block3     train 228394  test  28487  13s
+    block_b10              block4     train 251280  test   5601  17s
+    block_b10              block5     train 252333  test   4548  21s
+    block_b10              block6     train 247807  test   9074  24s
+    block_b10              block7     train 181434  test  75447  27s
+    block_b10              block8     train 254514  test   2367  31s
+    block_b10              block9     train 217828  test  37921  34s
+
+block_b10 on v4
+  method                    rows           r2         rmse          mae         bias  site_rank_r skill_vs_day    recall_17    recall_35
+  rf80                    256881        0.680        4.532        2.899        0.035        0.432        0.450        0.673        0.217
+  baseline:day_mean       256881        0.419        6.113        4.231       -1.104        0.078        0.000        0.257        0.000
+  baseline:nearest        256881        0.337        6.525        3.592        0.247        0.308       -0.140        0.717        0.487
+  baseline:nbr50          256881        0.638        4.823        3.014        0.083        0.427        0.378        0.687        0.366
+  baseline:idw            256881        0.676        4.560        2.850        0.134        0.451        0.444        0.713        0.355
+  baseline:kriging        256881        0.690        4.462        2.804        0.105        0.455        0.467        0.719        0.381
+    block_b25              block0     train 195322  test  61559  3s
+    block_b25              block1     train 211501  test  29358  6s
+    block_b25              block2     train 254362  test   2519  10s
+    block_b25              block3     train 227970  test  28487  13s
+    block_b25              block4     train 251280  test   5601  16s
+    block_b25              block5     train 252333  test   4548  21s
+    block_b25              block6     train 247807  test   9074  25s
+    block_b25              block7     train 180465  test  75447  28s
+    block_b25              block8     train 254514  test   2367  32s
+    block_b25              block9     train 212742  test  37921  35s
+
+block_b25 on v4
+  method                    rows           r2         rmse          mae         bias  site_rank_r skill_vs_day    recall_17    recall_35
+  rf80                    256881        0.660        4.678        3.047        0.149        0.419        0.436        0.666        0.232
+  baseline:day_mean       256881        0.397        6.227        4.315       -1.151        0.031        0.000        0.243        0.000
+  baseline:nearest        256881        0.358        6.422        3.781       -0.206        0.273       -0.064        0.668        0.424
+  baseline:nbr50          256881        0.596        5.093        3.241        0.136        0.371        0.331        0.665        0.355
+  baseline:idw            256881        0.661        4.665        2.979        0.063        0.376        0.439        0.687        0.326
+  baseline:kriging        256881        0.667        4.627        2.947        0.072        0.426        0.448        0.692        0.379
+    block_b50              block0     train 195322  test  61559  3s
+    block_b50              block1     train 201415  test  29358  6s
+    block_b50              block2     train 254362  test   2519  10s
+    block_b50              block3     train 223823  test  28487  13s
+    block_b50              block4     train 251280  test   5601  16s
+    block_b50              block5     train 252333  test   4548  20s
+    block_b50              block6     train 247807  test   9074  23s
+    block_b50              block7     train 178219  test  75447  26s
+    block_b50              block8     train 254514  test   2367  30s
+    block_b50              block9     train 191119  test  37921  33s
+
+block_b50 on v4
+  method                    rows           r2         rmse          mae         bias  site_rank_r skill_vs_day    recall_17    recall_35
+  rf80                    256881        0.592        5.120        3.445       -0.112        0.318        0.357        0.546        0.200
+  baseline:day_mean       256881        0.365        6.386        4.435       -1.224       -0.005        0.000        0.220        0.000
+  baseline:nearest        256881        0.268        6.861        4.054        0.169        0.264       -0.154        0.660        0.433
+  baseline:nbr50          256881        0.365        6.386        4.435       -1.224       -0.005        0.000        0.220        0.000
+  baseline:idw            256881        0.608        5.022        3.234        0.017        0.329        0.381        0.635        0.302
+  baseline:kriging        256881        0.623        4.923        3.136        0.057        0.432        0.406        0.652        0.361
+    block_b100             block0     train 192568  test  61559  6s
+    block_b100             block1     train 189914  test  29358  11s
+    block_b100             block2     train 254362  test   2519  15s
+    block_b100             block3     train 159566  test  28487  17s
+    block_b100             block4     train 251280  test   5601  21s
+    block_b100             block5     train 252333  test   4548  25s
+    block_b100             block6     train 245437  test   9074  33s
+    block_b100             block7     train 154642  test  75447  38s
+    block_b100             block8     train 254514  test   2367  44s
+    block_b100             block9     train 187512  test  37921  47s
+
+block_b100 on v4
+  method                    rows           r2         rmse          mae         bias  site_rank_r skill_vs_day    recall_17    recall_35
+  rf80                    256881        0.459        5.899        4.196        0.156        0.310        0.190        0.461        0.099
+  baseline:day_mean       256881        0.332        6.553        4.563       -1.300       -0.015        0.000        0.197        0.000
+  baseline:nearest        256881        0.256        6.913        4.301        0.443        0.373       -0.113        0.634        0.418
+  baseline:nbr50          256881        0.332        6.553        4.563       -1.300       -0.015        0.000        0.197        0.000
+  baseline:idw            256881        0.536        5.459        3.635        0.015        0.250        0.306        0.578        0.230
+  baseline:kriging        256881        0.581        5.190        3.376       -0.071        0.437        0.373        0.597        0.278
+    block_b150             block0     train 126796  test  61559  3s
+    block_b150             block1     train 186437  test  29358  6s
+    block_b150             block2     train 254362  test   2519  10s
+    block_b150             block3     train 155171  test  28487  13s
+    block_b150             block4     train 251280  test   5601  20s
+    block_b150             block5     train 252333  test   4548  25s
+    block_b150             block6     train 181813  test   9074  27s
+    block_b150             block7     train 129913  test  75447  30s
+    block_b150             block8     train 254514  test   2367  33s
+    block_b150             block9     train 184205  test  37921  36s
+
+block_b150 on v4
+  method                    rows           r2         rmse          mae         bias  site_rank_r skill_vs_day    recall_17    recall_35
+  rf80                    256881        0.414        6.136        4.465        0.466        0.182        0.167        0.456        0.057
+  baseline:day_mean       256881        0.297        6.722        4.689       -1.367       -0.007        0.000        0.179        0.000
+  baseline:nearest        256881        0.177        7.274        4.771        0.389        0.349       -0.171        0.584        0.294
+  baseline:nbr50          256881        0.297        6.722        4.689       -1.367       -0.007        0.000        0.179        0.000
+  baseline:idw            256881        0.408        6.167        4.279        0.168        0.080        0.158        0.528        0.170
+  baseline:kriging        256881        0.508        5.622        3.848        0.106        0.269        0.301        0.553        0.183
+    block_b0_year          block0     train 126912  test  23993  2s
+    block_b0_year          block1     train 144779  test   9659  4s
+    block_b0_year          block2     train 163308  test   1349  6s
+    block_b0_year          block3     train 147687  test  11696  9s
+    block_b0_year          block4     train 161315  test   2438  12s
+    block_b0_year          block5     train 162334  test   2404  15s
+    block_b0_year          block6     train 158450  test   3046  18s
+    block_b0_year          block7     train 113888  test  24857  19s
+    block_b0_year          block8     train 163158  test   1047  23s
+    block_b0_year          block9     train 138471  test  11914  26s
+
+block_b0_year on v4
+  method                    rows           r2         rmse          mae         bias  site_rank_r skill_vs_day    recall_17    recall_35
+  rf80                     92403        0.678        4.431        2.852        0.099        0.513        0.466        0.670        0.169
+  baseline:day_mean        92403        0.398        6.063        4.174       -0.955        0.238        0.000        0.217        0.000
+  baseline:nearest         92403        0.395        6.078        3.486        0.075        0.457       -0.005        0.718        0.484
+  baseline:nbr50           92403        0.655        4.592        2.875        0.049        0.515        0.426        0.675        0.339
+  baseline:idw             92403        0.660        4.553        2.739        0.035        0.588        0.436        0.714        0.377
+  baseline:kriging         92403        0.702        4.262        2.679        0.068        0.585        0.506        0.710        0.324
+    block_b5_year          block0     train 126912  test  23993  2s
+    block_b5_year          block1     train 144779  test   9659  9s
+    block_b5_year          block2     train 163308  test   1349  13s
+    block_b5_year          block3     train 147687  test  11696  16s
+    block_b5_year          block4     train 161315  test   2438  19s
+    block_b5_year          block5     train 162334  test   2404  24s
+    block_b5_year          block6     train 158450  test   3046  28s
+    block_b5_year          block7     train 113888  test  24857  30s
+    block_b5_year          block8     train 163158  test   1047  33s
+    block_b5_year          block9     train 138471  test  11914  35s
+
+block_b5_year on v4
+  method                    rows           r2         rmse          mae         bias  site_rank_r skill_vs_day    recall_17    recall_35
+  rf80                     92403        0.671        4.482        2.885        0.084        0.487        0.458        0.668        0.164
+  baseline:day_mean        92403        0.393        6.086        4.191       -0.955        0.208        0.000        0.215        0.000
+  baseline:nearest         92403        0.430        5.899        3.482        0.127        0.428        0.061        0.698        0.467
+  baseline:nbr50           92403        0.644        4.664        2.930        0.087        0.471        0.413        0.676        0.340
+  baseline:idw             92403        0.676        4.448        2.786        0.131        0.550        0.466        0.709        0.344
+  baseline:kriging         92403        0.688        4.363        2.753        0.173        0.533        0.486        0.711        0.340
+    block_b10_year         block0     train 126912  test  23993  2s
+    block_b10_year         block1     train 142478  test   9659  5s
+    block_b10_year         block2     train 163308  test   1349  7s
+    block_b10_year         block3     train 147687  test  11696  10s
+    block_b10_year         block4     train 161315  test   2438  12s
+    block_b10_year         block5     train 162334  test   2404  15s
+    block_b10_year         block6     train 158450  test   3046  17s
+    block_b10_year         block7     train 113888  test  24857  19s
+    block_b10_year         block8     train 163158  test   1047  22s
+    block_b10_year         block9     train 137482  test  11914  25s
+
+block_b10_year on v4
+  method                    rows           r2         rmse          mae         bias  site_rank_r skill_vs_day    recall_17    recall_35
+  rf80                     92403        0.661        4.548        2.947        0.090        0.451        0.447        0.660        0.150
+  baseline:day_mean        92403        0.388        6.115        4.211       -0.965        0.186        0.000        0.211        0.000
+  baseline:nearest         92403        0.398        6.062        3.637        0.203        0.256        0.017        0.696        0.421
+  baseline:nbr50           92403        0.628        4.765        3.017        0.072        0.426        0.393        0.669        0.318
+  baseline:idw             92403        0.663        4.533        2.888        0.100        0.452        0.450        0.688        0.273
+  baseline:kriging         92403        0.674        4.459        2.835        0.174        0.471        0.468        0.703        0.324
+    block_b25_year         block0     train 126912  test  23993  3s
+    block_b25_year         block1     train 132091  test   9659  5s
+    block_b25_year         block2     train 163308  test   1349  8s
+    block_b25_year         block3     train 147687  test  11696  10s
+    block_b25_year         block4     train 161315  test   2438  14s
+    block_b25_year         block5     train 162334  test   2404  19s
+    block_b25_year         block6     train 158450  test   3046  22s
+    block_b25_year         block7     train 113146  test  24857  24s
+    block_b25_year         block8     train 163158  test   1047  26s
+    block_b25_year         block9     train 133705  test  11914  29s
+
+block_b25_year on v4
+  method                    rows           r2         rmse          mae         bias  site_rank_r skill_vs_day    recall_17    recall_35
+  rf80                     92403        0.629        4.762        3.153        0.252        0.453        0.411        0.659        0.125
+  baseline:day_mean        92403        0.370        6.203        4.273       -1.000        0.140        0.000        0.199        0.000
+  baseline:nearest         92403        0.325        6.420        3.900       -0.167        0.266       -0.071        0.646        0.358
+  baseline:nbr50           92403        0.576        5.085        3.273        0.115        0.424        0.328        0.642        0.297
+  baseline:idw             92403        0.638        4.701        3.031        0.011        0.394        0.426        0.663        0.231
+  baseline:kriging         92403        0.642        4.678        2.996        0.170        0.456        0.431        0.681        0.300
+    block_b50_year         block0     train 126912  test  23993  2s
+    block_b50_year         block1     train 125450  test   9659  4s
+    block_b50_year         block2     train 163308  test   1349  6s
+    block_b50_year         block3     train 145077  test  11696  8s
+    block_b50_year         block4     train 161315  test   2438  11s
+    block_b50_year         block5     train 162334  test   2404  13s
+    block_b50_year         block6     train 158450  test   3046  15s
+    block_b50_year         block7     train 111202  test  24857  17s
+    block_b50_year         block8     train 163158  test   1047  19s
+    block_b50_year         block9     train 119705  test  11914  21s
+
+block_b50_year on v4
+  method                    rows           r2         rmse          mae         bias  site_rank_r skill_vs_day    recall_17    recall_35
+  rf80                     92403        0.553        5.222        3.569        0.303        0.371        0.317        0.577        0.073
+  baseline:day_mean        92403        0.346        6.319        4.354       -1.046        0.107        0.000        0.183        0.000
+  baseline:nearest         92403        0.224        6.882        4.018        0.503        0.320       -0.186        0.671        0.398
+  baseline:nbr50           92403        0.346        6.319        4.354       -1.046        0.107        0.000        0.183        0.000
+  baseline:idw             92403        0.580        5.067        3.295        0.181        0.314        0.357        0.641        0.203
+  baseline:kriging         92403        0.598        4.953        3.188        0.345        0.400        0.386        0.661        0.283
+    block_b100_year        block0     train 126069  test  23993  2s
+    block_b100_year        block1     train 118772  test   9659  4s
+    block_b100_year        block2     train 163308  test   1349  6s
+    block_b100_year        block3     train  99900  test  11696  8s
+    block_b100_year        block4     train 161315  test   2438  10s
+    block_b100_year        block5     train 162334  test   2404  12s
+    block_b100_year        block6     train 157766  test   3046  14s
+    block_b100_year        block7     train  97529  test  24857  15s
+    block_b100_year        block8     train 163158  test   1047  18s
+    block_b100_year        block9     train 116876  test  11914  19s
+
+block_b100_year on v4
+  method                    rows           r2         rmse          mae         bias  site_rank_r skill_vs_day    recall_17    recall_35
+  rf80                     92403        0.416        5.973        4.267        0.370        0.367        0.150        0.431        0.000
+  baseline:day_mean        92403        0.312        6.480        4.468       -1.119        0.102        0.000        0.156        0.000
+  baseline:nearest         92403        0.151        7.197        4.556        0.780        0.334       -0.234        0.620        0.331
+  baseline:nbr50           92403        0.312        6.480        4.468       -1.119        0.102        0.000        0.156        0.000
+  baseline:idw             92403        0.494        5.556        3.708        0.161        0.245        0.265        0.572        0.102
+  baseline:kriging         92403        0.552        5.229        3.398        0.003        0.445        0.349        0.591        0.168
+    block_b150_year        block0     train  80000  test  23993  1s
+    block_b150_year        block1     train 117288  test   9659  3s
+    block_b150_year        block2     train 163308  test   1349  5s
+    block_b150_year        block3     train  98369  test  11696  6s
+    block_b150_year        block4     train 161315  test   2438  8s
+    block_b150_year        block5     train 162334  test   2404  11s
+    block_b150_year        block6     train 117557  test   3046  13s
+    block_b150_year        block7     train  82514  test  24857  15s
+    block_b150_year        block8     train 163158  test   1047  18s
+    block_b150_year        block9     train 114718  test  11914  19s
+
+block_b150_year on v4
+  method                    rows           r2         rmse          mae         bias  site_rank_r skill_vs_day    recall_17    recall_35
+  rf80                     92403        0.361        6.247        4.570        0.808        0.250        0.116        0.435        0.000
+  baseline:day_mean        92403        0.277        6.645        4.583       -1.198        0.124        0.000        0.142        0.000
+  baseline:nearest         92403        0.095        7.432        4.876        0.594        0.235       -0.251        0.565        0.225
+  baseline:nbr50           92403        0.277        6.645        4.583       -1.198        0.124        0.000        0.142        0.000
+  baseline:idw             92403        0.394        6.084        4.210        0.170        0.174        0.162        0.503        0.053
+  baseline:kriging         92403        0.473        5.670        3.880        0.114        0.282        0.272        0.537        0.040
+
+wrote docs/validation/results/v4_seed1.json
+$PY -m pipeline.validation.cli run --dataset v4 --models rf80 --protocols      2901.60s user 51.96s system 630% cpu 7:48.30 total
