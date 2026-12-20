@@ -247,25 +247,54 @@ def memory(bundles, n_rows):
 
 
 # ── 5: sources ───────────────────────────────────────────────────────────────
-def sources():
+def live_inputs(snapshot_dir):
+    """What the live server fed the model, counted over the prediction log's
+    snapshots (scripts/fetch_prediction_log.py downloads them; each meta.json
+    holds the server's data_sources block). Read without extracting anything."""
+    import glob
+    sys.path.insert(0, os.path.join(C.ROOT, "scripts"))
+    from fetch_prediction_log import read_snapshot
+    paths = sorted(glob.glob(os.path.join(snapshot_dir, "snapshot_*.tar.gz")))
+    n = grid = live = 0
+    cells, times = set(), []
+    for p in paths:
+        meta = json.loads(read_snapshot(p).get("meta.json") or b"{}")
+        ds = meta.get("data_sources") or {}
+        n += 1
+        times.append(meta.get("generated_at"))
+        c = ds.get("weather_grid_cells")
+        if c:
+            grid += 1
+            cells.add(int(c))
+        live += bool(ds.get("using_live_neighbors"))
+    times = sorted(t for t in times if t)
+    return {"snapshots": n, "first": times[0] if times else None, "last": times[-1] if times else None,
+            "with_the_weather_grid_applied": grid, "weather_grid_cells_seen": sorted(cells),
+            "with_live_purpleair_neighbours": live,
+            "not_logged": "whether the CAMS aerosol grid was applied (the snapshots do not record it)"}
+
+
+def sources(snapshot_dir=None):
     """Where the time-varying inputs come from in training (counted from the
-    tables) and in serving (stated from the server's code)."""
+    tables), in serving (from the server's code) and in the live server's
+    own log (counted from its snapshots)."""
     v4 = pd.read_parquet(os.path.join(C.PIPE, "training_table_v4.parquet"), columns=["weather_source"])
     prod = pd.read_parquet(os.path.join(C.ROOT, "8-8-26 huge retrain", "dataset", "p2_processed_v3.parquet"),
                            columns=["weather_source"])
-    with open(os.path.join(C.ROOT, "backend", "weather_feed.py")) as f:
-        wf = f.read()
-    return {
+    out = {
         "training_weather_sources_repaired_table": {str(k): int(v) for k, v in v4["weather_source"].value_counts().items()},
         "training_weather_sources_deployed_table": {str(k): int(v) for k, v in prod["weather_source"].value_counts().items()},
         "serving_weather": "backend/predictions.py takes the model's weather inputs from "
-                           "weather_feed.get_weather_grid (an Open-Meteo forecast grid) and fills them "
-                           "with training medians when it returns nothing",
-        "server_code_says_open_meteo_fails_from_render": "fail from Render's shared egress IP" in wf,
+                           "weather_feed.get_weather_grid, an Open-Meteo forecast grid of daily values "
+                           "(training used Open-Meteo's archive at each sensor), and fills them with "
+                           "training medians when it returns nothing",
         "serving_neighbour_inputs": "backend/purpleair.compute_neighbor_features on the live PurpleAir "
-                                    "sensors, the same function the training tables' columns are checked "
-                                    "against (tests/test_validation_harness.py)",
+                                    "sensors, checked against the training tables' columns in "
+                                    "tests/test_validation_harness.py",
     }
+    if snapshot_dir:
+        out["live_server_log"] = live_inputs(snapshot_dir)
+    return out
 
 
 def main(argv=None):
@@ -274,6 +303,8 @@ def main(argv=None):
     ap.add_argument("--memory-rows", type=int, default=7000)
     ap.add_argument("--tests-log", default="docs/validation/logs/promotion_pytest.log")
     ap.add_argument("--out", default="promotion_check.json")
+    ap.add_argument("--prediction-log", help="folder of prediction-log snapshot_*.tar.gz files "
+                                             "(scripts/fetch_prediction_log.py --out-dir X puts them in X/snapshots)")
     a = ap.parse_args(argv)
     res = {"written_by": "python -m pipeline.validation.promotion_check", **provenance.stamp(),
            "deployed": {**CURRENT, "distance_model": "%s on %s" % (CURRENT["model"], CURRENT["dataset"])},
@@ -313,7 +344,7 @@ def main(argv=None):
     res["memory"] = memory(bundles, a.memory_rows)
     print("memory peak MB: " + ", ".join("%s %.0f" % (k, res["memory"][k]["peak_mb"])
                                          for k in ["no_bundle"] + list(bundles)), flush=True)
-    res["sources"] = sources()
+    res["sources"] = sources(a.prediction_log)
     dep = res["memory"]["deployed"]["peak_mb"]
     for name, r in res["candidates"].items():
         mem = res["memory"][name]
@@ -327,7 +358,11 @@ def main(argv=None):
             "3_memory_no_larger_than_deployed": bool(mem["peak_mb"] <= dep),
             "5_one_weather_source_in_training": set(res["sources"]["training_weather_sources_repaired_table"])
                                                 == {"open_meteo"},
-            "5_live_server_reaches_that_source": not res["sources"]["server_code_says_open_meteo_fails_from_render"],
+            "5_live_server_applied_that_source_in_every_logged_snapshot": (
+                None if "live_server_log" not in res["sources"] else
+                bool(res["sources"]["live_server_log"]["snapshots"] > 0 and
+                     res["sources"]["live_server_log"]["with_the_weather_grid_applied"]
+                     == res["sources"]["live_server_log"]["snapshots"])),
         }
         # Not a criterion: the bundle is the model the distance and EPA scores describe.
         r["bundle_is_the_scored_model"] = bool(r["inputs"]["same_inputs_as_harness"]
