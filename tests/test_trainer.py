@@ -139,3 +139,14 @@ def test_end_to_end_run_writes_only_into_the_output_directory(t3, tmp_path):
     b1 = joblib.load(single / "ensemble.joblib")
     assert b1["weights"] == {"rf": 1.0} and b1["weights_source"] == "single_model"
     assert b1["version"] == "candidate_rf_huber"
+
+
+def test_the_forest_size_can_be_chosen_and_is_named_in_the_version(t3, tmp_path):
+    table = tmp_path / "table.parquet"
+    synthetic_table().to_parquet(table, index=False)
+    out = tmp_path / "rf80"
+    t3.main(["--out-dir", str(out), "--table", str(table), "--models", "rf", "--rf-trees", "80", "--skip-loso"])
+    b = joblib.load(out / "ensemble.joblib")
+    assert len(b["models"]["rf"].estimators_) == 80 and b["fit_info"]["rf"]["trees"] == 80
+    assert b["version"] == "candidate_rf_huber_rf80"
+    assert t3.parse_args(["--out-dir", "x"]).rf_trees == 300          # production default unchanged

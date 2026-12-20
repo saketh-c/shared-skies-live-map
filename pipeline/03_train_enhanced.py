@@ -557,7 +557,7 @@ def holdout_sensors(groups, frac=EARLY_STOP_SENSOR_FRAC, seed=42):
 
 
 def train_ensemble(X_train, y_train, groups=None, verbose=True, early_stop="sensors",
-                   which=None, loss="huber", info=None):
+                   which=None, loss="huber", info=None, rf_trees=300):
     """Train RF + LightGBM + XGBoost + CatBoost tuned to fit Render free tier.
 
     groups      the sensor of every training row. REQUIRED for the default
@@ -677,9 +677,9 @@ def train_ensemble(X_train, y_train, groups=None, verbose=True, early_stop="sens
 
     if "rf" in which:
         if verbose:
-            print("\nTraining Random Forest (300 trees, depth=12, leaf=12 for memory)...")
+            print("\nTraining Random Forest (%d trees, depth=12, leaf=12 for memory)..." % rf_trees)
         models["rf"] = RandomForestRegressor(
-            n_estimators=300,
+            n_estimators=rf_trees,
             max_features="sqrt",
             max_depth=12,
             min_samples_leaf=12,
@@ -687,7 +687,7 @@ def train_ensemble(X_train, y_train, groups=None, verbose=True, early_stop="sens
             random_state=42,
         )
         models["rf"].fit(X_train, y_train)
-        info["rf"] = {"trees": 300}
+        info["rf"] = {"trees": rf_trees}
 
     if "lgbm" in which:
         if verbose:
@@ -1178,6 +1178,8 @@ def parse_args(argv=None):
                     help="booster loss (default huber, the production setting)")
     ap.add_argument("--skip-loso", action="store_true",
                     help="train and save the bundle only; skip the hours-long leave-one-site-out loop")
+    ap.add_argument("--rf-trees", type=int, default=300,
+                    help="trees in the random forest (default 300, the production setting)")
     ap.add_argument("--version", default=None, help="bundle version string")
     return ap.parse_args(argv)
 
@@ -1197,9 +1199,11 @@ def main(argv=None):
     args = parse_args(argv)
     out_dir = resolve_out_dir(args.out_dir, args.replace_production)
     which = [n for n in (args.models or MODEL_NAMES) if n != "cat" or HAS_CATBOOST]
-    default_recipe = args.table is None and args.models is None and args.loss == "huber"
+    default_recipe = (args.table is None and args.models is None and args.loss == "huber"
+                      and args.rf_trees == 300)
     version = args.version or ("v6_multiradius" if default_recipe else
-                               "candidate_%s_%s" % ("-".join(which), args.loss))
+                               "candidate_%s_%s%s" % ("-".join(which), args.loss,
+                                                       "" if args.rf_trees == 300 else "_rf%d" % args.rf_trees))
     table_path = os.path.abspath(args.table) if args.table else None
     print(f"[run] out_dir={out_dir}  models={which}  loss={args.loss}  version={version}")
 
@@ -1270,7 +1274,8 @@ def main(argv=None):
     )
     print(f"  Train: {len(X_train)},  Test: {len(X_test)}")
 
-    models = train_ensemble(X_train, _fit_target(y_train_orig), groups=g_train, which=which, loss=args.loss)
+    models = train_ensemble(X_train, _fit_target(y_train_orig), groups=g_train, which=which, loss=args.loss,
+                            rf_trees=args.rf_trees)
     weights = compute_weights(models, X_test, y_test_orig)
 
     # ── Retrain on FULL dataset BEFORE LOSO ──
@@ -1280,7 +1285,8 @@ def main(argv=None):
     print("RETRAINING ON FULL DATASET (saved BEFORE LOSO so it survives crashes)")
     print("=" * 70)
     fit_info = {}
-    full_models = train_ensemble(X, y_fit, groups=sensors, which=which, loss=args.loss, info=fit_info)
+    full_models = train_ensemble(X, y_fit, groups=sensors, which=which, loss=args.loss, info=fit_info,
+                                 rf_trees=args.rf_trees)
 
     single = len(full_models) == 1
     bundle = {
