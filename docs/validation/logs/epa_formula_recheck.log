@@ -17,6 +17,18 @@ humidity input: adjusted (Texas test mean 49.3%)
   P2  SHIPPED 2.363  M0 4.106  M1_eq4 3.394  M1_eq4_rh65 3.279  M4f 2.402  M5 2.517  MO 2.496
       formula alone bias -2.30 | shipped - (formula + surface) -0.154, day blocks [-0.175, -0.133], site clusters [-0.252, -0.060]
 
+humidity input: onboard_else_line (Texas test mean 49.0%)
+  P1  SHIPPED 2.077  M0 4.106  M1_eq4 3.310  M1_eq4_rh65 3.295  M4f 2.091  M5 2.187  MO 2.181
+      formula alone bias -2.27 | shipped - (formula + surface) -0.110, day blocks [-0.123, -0.097], site clusters [-0.198, -0.026]
+  P2  SHIPPED 2.363  M0 4.106  M1_eq4 3.310  M1_eq4_rh65 3.295  M4f 2.402  M5 2.530  MO 2.496
+      formula alone bias -2.27 | shipped - (formula + surface) -0.167, day blocks [-0.188, -0.146], site clusters [-0.276, -0.065]
+
+humidity input: line (Texas test mean 50.0%)
+  P1  SHIPPED 2.077  M0 4.106  M1_eq4 3.313  M1_eq4_rh65 3.295  M4f 2.091  M5 2.137  MO 2.181
+      formula alone bias -2.36 | shipped - (formula + surface) -0.060, day blocks [-0.071, -0.050], site clusters [-0.135, +0.010]
+  P2  SHIPPED 2.363  M0 4.106  M1_eq4 3.313  M1_eq4_rh65 3.295  M4f 2.402  M5 2.484  MO 2.496
+      formula alone bias -2.36 | shipped - (formula + surface) -0.122, day blocks [-0.140, -0.102], site clusters [-0.207, -0.041]
+
 humidity gap: outdoor 67.4% vs onboard 51.7% on 60259 sensor-days (gap 15.7 points, about 1.35 ug/m3 in the formula)
 wrote docs/validation/results/epa_formula_recheck.json
 exit 0
