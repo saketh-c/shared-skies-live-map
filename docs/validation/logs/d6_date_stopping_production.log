@@ -1,0 +1,58 @@
+[features] AOD+met data found — 30 features (full v4).
+======================================================================
+LOADING AND ENGINEERING FEATURES
+======================================================================
+
+Loading p2_processed_v2.xls...
+  Raw rows: 412507, columns: 41
+Using v2 wind_speed (m/s) + precipitation already in dataset; skipping historical_weather.csv merge.
+  Wind speed: mean=5.76 m/s, non-zero=412301/412507
+  Precipitation: mean=2.22
+Engineering temporal features...
+Engineering feature interactions...
+Engineering spatial context features...
+  dist_to_nearest_sensor: median=3.6 km, max=164.3 km
+  dist_to_coast:          median=311.7 km
+  dist_to_urban:          median=38.8 km
+Sensor QC...
+  dropped 40 sensors / 11,509 rows (467 → 427 sensors, 412,507 → 400,998 rows)
+Engineering same-day MULTI-RADIUS neighbor PM features (this takes a minute)...
+  25km neighbor coverage: 83.3%   corr with pm25 = 0.757
+  50km neighbor coverage: 91.5%   corr with pm25 = 0.774
+  100km neighbor coverage: 96.2%   corr with pm25 = 0.784
+  HMS smoke merged: 142,595/400,998 rows with smoke (35.6%); tiers={0: np.int64(258403), 1: np.int64(128695), 2: np.int64(13126), 3: np.int64(774)}
+  aod merged: 85.8% coverage (rest median-filled)
+  cams_pm25 merged: 85.8% coverage (rest median-filled)
+  dust merged: 85.8% coverage (rest median-filled)
+  shortwave merged: 100.0% coverage
+  et0 merged: 100.0% coverage
+  cloud_cover merged: 100.0% coverage
+
+  Final rows: 400998
+  Features: 30
+  PM2.5 range: 0.00 – 183.20 µg/m³
+  Sensors: 427
+  TX membership: 310 in-Texas sensors (training targets), 117 out-of-Texas sensors kept as neighbors only (114,959 rows excluded from targets)
+    block_b50              block0     train 198032  test  85055  47s
+    block_b50              block1     train 210553  test  75245  101s
+    block_b50              block2     train 283679  test   2119  151s
+    block_b50              block3     train 213047  test  72306  204s
+    block_b50              block4     train 282898  test   2900  261s
+    block_b50              block5     train 279770  test   6028  325s
+    block_b50              block6     train 252604  test  30389  379s
+    block_b50              block7     train 277366  test   7997  431s
+    block_b50              block8     train 283529  test   2269  483s
+    block_b50              block9     train 284308  test   1490  540s
+
+block_b50 on production_v2
+  method                    rows           r2         rmse          mae         bias  site_rank_r skill_vs_day    recall_17    recall_35
+  lgbm                    285798        0.542        5.329        3.578       -0.630        0.237        0.271        0.470        0.026
+  lgbm_rowstop            285798        0.497        5.588        3.725       -0.899        0.169        0.199        0.393        0.007
+  lgbm_datestop           285798        0.549        5.290        3.542       -0.529        0.232        0.282        0.476        0.193
+  baseline:day_mean       285798        0.372        6.243        4.322       -0.927       -0.072        0.000        0.222        0.000
+  baseline:nearest        285798        0.237        6.880        4.132        0.235        0.173       -0.215        0.635        0.437
+  baseline:nbr50          285798        0.372        6.243        4.322       -0.927       -0.072        0.000        0.222        0.000
+  baseline:idw            285798        0.586        5.068        3.315        0.064        0.123        0.341        0.603        0.300
+
+wrote docs/validation/results/d6_date_stopping_production.json
+$PY -m pipeline.validation.cli run --dataset production --models lgbm          1017.97s user 789.26s system 327% cpu 9:11.21 total

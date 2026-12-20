@@ -1,0 +1,83 @@
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+    block_b25              block0     train 194031  test  62850  16s
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+    block_b25              block1     train 189914  test  66967  30s
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+    block_b25              block2     train 227970  test  28487  48s
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+    block_b25              block3     train 254362  test   2519  66s
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+    block_b25              block4     train 180465  test  75447  80s
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+    block_b25              block5     train 253786  test   3095  94s
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+    block_b25              block6     train 252333  test   4548  110s
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+    block_b25              block7     train 248786  test   8095  124s
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+    block_b25              block8     train 254375  test   2506  138s
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+    block_b25              block9     train 254514  test   2367  153s
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+
+block_b25 on v4
+  method                    rows           r2         rmse          mae         bias  site_rank_r skill_vs_day    recall_17    recall_35
+  lgbm                    256881        0.615        4.973        3.260       -0.808        0.357        0.362        0.574        0.017
+  lgbm_rowstop            256881        0.624        4.914        3.195       -0.922        0.397        0.377        0.561        0.000
+  lgbm_datestop           256881        0.623        4.924        3.240       -0.832        0.359        0.375        0.582        0.230
+  baseline:day_mean       256881        0.397        6.227        4.315       -1.151        0.031        0.000        0.243        0.000
+  baseline:nearest        256881        0.358        6.422        3.781       -0.206        0.273       -0.064        0.668        0.424
+  baseline:nbr50          256881        0.596        5.093        3.241        0.136        0.371        0.331        0.665        0.355
+  baseline:idw            256881        0.661        4.665        2.979        0.063        0.376        0.439        0.687        0.326
+    block_b50              block0     train 193586  test  62850  13s
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+    block_b50              block1     train 189914  test  66967  27s
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+    block_b50              block2     train 223823  test  28487  41s
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+    block_b50              block3     train 254362  test   2519  55s
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+    block_b50              block4     train 178219  test  75447  69s
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+    block_b50              block5     train 253786  test   3095  84s
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+    block_b50              block6     train 252333  test   4548  99s
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+    block_b50              block7     train 248351  test   8095  114s
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+    block_b50              block8     train 254375  test   2506  130s
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+    block_b50              block9     train 254514  test   2367  146s
+
+block_b50 on v4
+  method                    rows           r2         rmse          mae         bias  site_rank_r skill_vs_day    recall_17    recall_35
+  lgbm                    256881        0.535        5.468        3.636       -0.929        0.317        0.267        0.474        0.018
+  lgbm_rowstop            256881        0.544        5.412        3.611       -1.061        0.306        0.282        0.463        0.184
+  lgbm_datestop           256881        0.543        5.422        3.639       -0.958        0.318        0.279        0.495        0.195
+  baseline:day_mean       256881        0.365        6.386        4.435       -1.224       -0.005        0.000        0.220        0.000
+  baseline:nearest        256881        0.268        6.861        4.054        0.169        0.264       -0.154        0.660        0.433
+  baseline:nbr50          256881        0.365        6.386        4.435       -1.224       -0.005        0.000        0.220        0.000
+  baseline:idw            256881        0.608        5.022        3.234        0.017        0.329        0.381        0.635        0.302
+
+wrote docs/validation/results/d6_date_stopping_v4.json
+$PY -m pipeline.validation.cli run --dataset v4 --models lgbm lgbm_rowstop     544.27s user 422.16s system 316% cpu 5:05.05 total
