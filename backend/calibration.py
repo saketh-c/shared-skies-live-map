@@ -19,11 +19,16 @@ monitors only:
 
 Why this method (backtest, Texas monitors, 2025-01..2026-03 test days):
 held-out MAE 2.08 (leave-one-site-out) and 2.36 (leave-region-out, every
-monitor within 50 km also held out) against 4.11 for the raw model. It beat
-every other candidate under both protocols with day-bootstrap 95% CIs that
-exclude zero: a per-day Theil-Sen line + residual surface, the same with the
-median slope 0.47, kernel interpolation of the monitors alone, and the EPA
-AirNow Fire and Smoke Map correction (with RH) + residual surface. A fixed
+monitor within 50 km also held out) against 4.11 for the raw model. It had
+the lowest MAE under both protocols of the candidates tried: a per-day
+Theil-Sen line + residual surface, the same with the median slope 0.47,
+kernel interpolation of the monitors alone, and the EPA AirNow Fire and
+Smoke Map correction (with RH) + residual surface. Intervals that resample
+days put every lead above zero, but whole monitors are the independent
+units: resampling them, the leads over the other line + surface variants,
+over the monitors alone, and (one monitor out, outdoor or line-predicted
+RH) over the correction + surface are within the noise
+(docs/validation/CLAIMS.md). A fixed
 slope also avoids the unstable per-day slopes (5th-95th percentile
 0.13-0.85, a few negative). It needs no relative humidity: the RH methods
 were 4-7% worse, and live RH is unreliable on Render.

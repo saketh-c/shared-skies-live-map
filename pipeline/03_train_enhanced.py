@@ -70,8 +70,8 @@ TARGET = "pm25"
 
 # Drop training rows with pm25 above this cap. Cap=75 removes only the truly
 # anomalous spikes (~311 rows, 0.075% — instrument errors, very local fires)
-# while keeping all real wildfire/dust/smoke event signal. Audit measured:
-# cap=75 → std=7.91, kurtosis=4.4, projected Random R²=0.78 / LOSO R²=0.63.
+# while keeping all real wildfire/dust/smoke event signal. (The std, kurtosis
+# and projected R² an earlier audit gave for this cap are in no stored output.)
 # Lower caps (35, 25) discard real signal; cap=200 leaves anomalies untouched.
 PM25_TRAIN_CAP = 75.0
 
@@ -98,21 +98,26 @@ FEATURES = [
     # Rationale: the study's central claim is that marginalized communities
     # experience worse PM2.5. If any EJScreen variable is a model INPUT, that
     # finding is partly an artifact of the inputs rather than a property of the
-    # atmosphere, and every SHAP attribution is contaminated. The demographic
-    # four were measured at dR2 = +0.0037, 95% CI [-0.0072, +0.0164] — the CI
-    # includes zero. The physical four cost more; see models/ablation_ejscreen.json.
+    # atmosphere, and every SHAP attribution is contaminated. Dropping them
+    # costs nothing measurable: models/ablation_ejscreen.json (10-fold sensor
+    # CV, no buffer) puts the change from dropping the demographic four, and
+    # from dropping all eight, inside its 95% interval of zero, and
+    # docs/validation/results/ej_physical_ablation.json does the same for the
+    # physical four with every sensor within 50 km held out.
     # EJScreen data REMAINS in tract_lookup.parquet for the post-hoc EJ analysis
     # and in the sensor-placement QUBO, neither of which is a model input.
     # Spatial
     "latitude", "longitude",
     # Spatial context (computed at load time from lat/lon + sensor network).
     # NOTE: dist_to_urban DROPPED in v5 — spatial-CV permutation importance was
-    # NEGATIVE (dR²=-0.0027): it memorized metro identity and HURT LOSO. lat/lon
+    # NEGATIVE (a figure in no stored output): it memorized metro identity. lat/lon
     # + dist_to_coast carry the same spatial structure more honestly.
     "dist_to_nearest_sensor", "dist_to_coast",
     # SAME-DAY NEIGHBOR PM2.5 — biggest single LOSO lever per the data audit.
     # Mean / count / std of PM2.5 from OTHER sensors within 50km on the same
-    # date. MEASURED lift on 50-sensor LOSO holdout: 0.40 → 0.63 (+0.23).
+    # date. (The LOSO lift once quoted here is in no stored output, and LOSO
+    # without a buffer overstates what neighbour inputs add:
+    # docs/validation/REPORT.md.)
     # MULTI-RADIUS: local (25km) + regional anchor (50km) + broad (100km) same-day
     # neighbor PM2.5. Multi-scale spatial structure sharpens the dominant signal.
     "nbr_pm25_25km", "nbr_count_25km",
@@ -138,9 +143,9 @@ FEATURES = [
 # (after the Open-Meteo daily quota resets) — just re-run training.
 #   aod/cams_pm25 = CAMS air-quality (~40km, archive from 2022-08)
 # v5: dropped dust/shortwave/et0/cloud_cover — spatial-CV permutation dR² for all
-# four was indistinguishable from zero (std overlapped 0). aod + cams_pm25 carry
-# the entire aerosol signal (dR² +0.0023 / +0.011). Keeping only the two strong
-# air-quality features was MEASURED at +0.0051 spatial-CV R² vs the 6-feature set.
+# four was indistinguishable from zero (std overlapped 0), leaving aod +
+# cams_pm25. (The permutation and spatial-CV gains once quoted here for these
+# two are in no stored output.)
 _AQ_FEATURES = ["aod", "cams_pm25"]
 if (os.path.exists(os.path.join(PIPELINE_DIR, "airquality_by_cell.parquet"))
         and os.path.exists(os.path.join(PIPELINE_DIR, "met_extra_by_cell.parquet"))):
@@ -408,9 +413,9 @@ def load_data(src_path=None, with_idw=False):
 
     # ── Same-day neighbor PM2.5 (the big LOSO lever) ──
     # For each (sensor, date) row: mean PM2.5 of OTHER sensors within 50km on
-    # that same date. Audit MEASURED Random R² +0.28 and LOSO R² +0.23 on a
-    # held-out 50-sensor benchmark with the same GBM. This is the single
-    # highest-ROI feature we can add without external satellite data.
+    # that same date. (The Random and LOSO gains an earlier audit gave for it
+    # are in no stored output, and LOSO without a buffer overstates them:
+    # docs/validation/REPORT.md.)
     # Fallback chain for rows with no 50km neighbors:
     #   1. statewide same-day mean (captures wildfire/dust days)
     #   2. statewide PM2.5 grand mean (last resort)
