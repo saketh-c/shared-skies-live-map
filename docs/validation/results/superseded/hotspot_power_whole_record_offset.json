@@ -1,0 +1,1377 @@
+{
+  "written_by": "python -m pipeline.validation.hotspot_power",
+  "git_commit_at_run": "8aab6ec26a2961a9cd2a5d3a2166c78ffc862b99",
+  "uncommitted_source_files_at_run": 0,
+  "harness_source_sha256": "7190d3c3c82c1c51",
+  "dataset": "v4",
+  "model": "rf80",
+  "seed": 0,
+  "readings_used_for_noise": "days at or below 75 ug/m3 for both sensors",
+  "A_noise_between_close_sensors": {
+    "definition": "pairs of screened sensors with at least 180 common days; the pair's constant offset is removed (a co-location or a crossover removes it); a W-week mean is the mean over a block of 7 x W calendar days with at least 70% of its days present",
+    "by_distance": [
+      {
+        "km_from": 0.0,
+        "km_to": 0.25,
+        "pairs": 8,
+        "median_km": 0.18949002860823194,
+        "median_common_days": 1854.0,
+        "correlation_of_daily_readings_median": 0.8569251788745482,
+        "sd_daily_difference_median": 3.754402387349775,
+        "sd_daily_difference_pooled": 3.8499594976650213,
+        "sd_daily_after_a_fitted_line_median": 3.7127509842026925,
+        "lag1_autocorrelation_median": 0.5542487749252542,
+        "offset_between_units_sd": 1.4062121992588257,
+        "offset_between_units_median_abs": 1.6450554212165676,
+        "mean_level_median": 9.33002543576233,
+        "w_week_mean": {
+          "1": {
+            "sd_of_block_mean": 2.6968513696794263,
+            "degrees_of_freedom": 1805,
+            "blocks": 1813,
+            "pairs": 8
+          },
+          "2": {
+            "sd_of_block_mean": 2.4304286423427466,
+            "degrees_of_freedom": 892,
+            "blocks": 900,
+            "pairs": 8
+          },
+          "3": {
+            "sd_of_block_mean": 2.375660202843643,
+            "degrees_of_freedom": 593,
+            "blocks": 601,
+            "pairs": 8
+          },
+          "4": {
+            "sd_of_block_mean": 2.4009543589322204,
+            "degrees_of_freedom": 442,
+            "blocks": 450,
+            "pairs": 8
+          },
+          "6": {
+            "sd_of_block_mean": 2.2676164562450523,
+            "degrees_of_freedom": 286,
+            "blocks": 294,
+            "pairs": 8
+          },
+          "8": {
+            "sd_of_block_mean": 2.290982386803289,
+            "degrees_of_freedom": 215,
+            "blocks": 223,
+            "pairs": 8
+          },
+          "12": {
+            "sd_of_block_mean": 2.1247557193249005,
+            "degrees_of_freedom": 138,
+            "blocks": 146,
+            "pairs": 8
+          }
+        }
+      },
+      {
+        "km_from": 0.25,
+        "km_to": 0.5,
+        "pairs": 14,
+        "median_km": 0.38255565084271004,
+        "median_common_days": 1535.0,
+        "correlation_of_daily_readings_median": 0.8283768622670851,
+        "sd_daily_difference_median": 4.198235717231644,
+        "sd_daily_difference_pooled": 4.195883069863065,
+        "sd_daily_after_a_fitted_line_median": 3.9773817393080257,
+        "lag1_autocorrelation_median": 0.5155239836403642,
+        "offset_between_units_sd": 2.931385513518308,
+        "offset_between_units_median_abs": 2.4628098621675303,
+        "mean_level_median": 8.91977377853675,
+        "w_week_mean": {
+          "1": {
+            "sd_of_block_mean": 2.8855529301631915,
+            "degrees_of_freedom": 2964,
+            "blocks": 2978,
+            "pairs": 14
+          },
+          "2": {
+            "sd_of_block_mean": 2.719128297699835,
+            "degrees_of_freedom": 1460,
+            "blocks": 1474,
+            "pairs": 14
+          },
+          "3": {
+            "sd_of_block_mean": 2.629477898863513,
+            "degrees_of_freedom": 963,
+            "blocks": 977,
+            "pairs": 14
+          },
+          "4": {
+            "sd_of_block_mean": 2.56329892080991,
+            "degrees_of_freedom": 718,
+            "blocks": 732,
+            "pairs": 14
+          },
+          "6": {
+            "sd_of_block_mean": 2.4964100522002886,
+            "degrees_of_freedom": 470,
+            "blocks": 484,
+            "pairs": 14
+          },
+          "8": {
+            "sd_of_block_mean": 2.3886186353685464,
+            "degrees_of_freedom": 351,
+            "blocks": 365,
+            "pairs": 14
+          },
+          "12": {
+            "sd_of_block_mean": 2.3391128852526633,
+            "degrees_of_freedom": 223,
+            "blocks": 237,
+            "pairs": 14
+          }
+        }
+      },
+      {
+        "km_from": 0.5,
+        "km_to": 1.0,
+        "pairs": 34,
+        "median_km": 0.7695738301030473,
+        "median_common_days": 1329.0,
+        "correlation_of_daily_readings_median": 0.881715596699288,
+        "sd_daily_difference_median": 3.623406979137772,
+        "sd_daily_difference_pooled": 3.748582423920184,
+        "sd_daily_after_a_fitted_line_median": 3.1147559765567387,
+        "lag1_autocorrelation_median": 0.49747101380304115,
+        "offset_between_units_sd": 3.29093642980952,
+        "offset_between_units_median_abs": 2.1681771043697533,
+        "mean_level_median": 10.273750948085821,
+        "w_week_mean": {
+          "1": {
+            "sd_of_block_mean": 2.6476748941015966,
+            "degrees_of_freedom": 5631,
+            "blocks": 5665,
+            "pairs": 34
+          },
+          "2": {
+            "sd_of_block_mean": 2.465482938300717,
+            "degrees_of_freedom": 2765,
+            "blocks": 2799,
+            "pairs": 34
+          },
+          "3": {
+            "sd_of_block_mean": 2.3938709672856047,
+            "degrees_of_freedom": 1836,
+            "blocks": 1870,
+            "pairs": 34
+          },
+          "4": {
+            "sd_of_block_mean": 2.314545880101241,
+            "degrees_of_freedom": 1363,
+            "blocks": 1397,
+            "pairs": 34
+          },
+          "6": {
+            "sd_of_block_mean": 2.208699986282843,
+            "degrees_of_freedom": 878,
+            "blocks": 911,
+            "pairs": 33
+          },
+          "8": {
+            "sd_of_block_mean": 2.102839967992615,
+            "degrees_of_freedom": 658,
+            "blocks": 691,
+            "pairs": 33
+          },
+          "12": {
+            "sd_of_block_mean": 2.0443622672032546,
+            "degrees_of_freedom": 418,
+            "blocks": 450,
+            "pairs": 32
+          }
+        }
+      },
+      {
+        "km_from": 1.0,
+        "km_to": 2.0,
+        "pairs": 56,
+        "median_km": 1.3880416818877876,
+        "median_common_days": 988.5,
+        "correlation_of_daily_readings_median": 0.8784042530000846,
+        "sd_daily_difference_median": 3.6127739653587354,
+        "sd_daily_difference_pooled": 4.154424197679535,
+        "sd_daily_after_a_fitted_line_median": 2.915452725076673,
+        "lag1_autocorrelation_median": 0.47253494062446283,
+        "offset_between_units_sd": 2.9702905199969427,
+        "offset_between_units_median_abs": 2.3242475871202473,
+        "mean_level_median": 9.712049349190892,
+        "w_week_mean": {
+          "1": {
+            "sd_of_block_mean": 2.997782355480915,
+            "degrees_of_freedom": 7900,
+            "blocks": 7956,
+            "pairs": 56
+          },
+          "2": {
+            "sd_of_block_mean": 2.7395019673472283,
+            "degrees_of_freedom": 3876,
+            "blocks": 3932,
+            "pairs": 56
+          },
+          "3": {
+            "sd_of_block_mean": 2.6284957637891915,
+            "degrees_of_freedom": 2557,
+            "blocks": 2613,
+            "pairs": 56
+          },
+          "4": {
+            "sd_of_block_mean": 2.5621963928587275,
+            "degrees_of_freedom": 1883,
+            "blocks": 1939,
+            "pairs": 56
+          },
+          "6": {
+            "sd_of_block_mean": 2.3567564975538553,
+            "degrees_of_freedom": 1217,
+            "blocks": 1273,
+            "pairs": 56
+          },
+          "8": {
+            "sd_of_block_mean": 2.3135435235910533,
+            "degrees_of_freedom": 907,
+            "blocks": 963,
+            "pairs": 56
+          },
+          "12": {
+            "sd_of_block_mean": 2.225651209654708,
+            "degrees_of_freedom": 554,
+            "blocks": 605,
+            "pairs": 51
+          }
+        }
+      }
+    ],
+    "network_as_it_is": {
+      "pairs": 22,
+      "median_km": 0.30622624068017146,
+      "median_common_days": 1538.5,
+      "correlation_of_daily_readings_median": 0.8309937769296549,
+      "sd_daily_difference_median": 4.059218939795215,
+      "sd_daily_difference_pooled": 4.068566795442192,
+      "sd_daily_after_a_fitted_line_median": 3.8920551771835523,
+      "lag1_autocorrelation_median": 0.530963183282456,
+      "offset_between_units_sd": 2.499837832595051,
+      "offset_between_units_median_abs": 1.7827803978554722,
+      "mean_level_median": 9.032704320002697,
+      "w_week_mean": {
+        "1": {
+          "sd_of_block_mean": 2.8156198822531273,
+          "degrees_of_freedom": 4769,
+          "blocks": 4791,
+          "pairs": 22
+        },
+        "2": {
+          "sd_of_block_mean": 2.6133952166141734,
+          "degrees_of_freedom": 2352,
+          "blocks": 2374,
+          "pairs": 22
+        },
+        "3": {
+          "sd_of_block_mean": 2.535744572013856,
+          "degrees_of_freedom": 1556,
+          "blocks": 1578,
+          "pairs": 22
+        },
+        "4": {
+          "sd_of_block_mean": 2.5026822068629166,
+          "degrees_of_freedom": 1160,
+          "blocks": 1182,
+          "pairs": 22
+        },
+        "6": {
+          "sd_of_block_mean": 2.412408897365491,
+          "degrees_of_freedom": 756,
+          "blocks": 778,
+          "pairs": 22
+        },
+        "8": {
+          "sd_of_block_mean": 2.3520080915861614,
+          "degrees_of_freedom": 566,
+          "blocks": 588,
+          "pairs": 22
+        },
+        "12": {
+          "sd_of_block_mean": 2.259572517778411,
+          "degrees_of_freedom": 361,
+          "blocks": 383,
+          "pairs": 22
+        }
+      },
+      "what": "every pair within 0.5 km"
+    },
+    "network_as_it_is_with_every_reading": {
+      "pairs": 22,
+      "median_km": 0.30622624068017146,
+      "median_common_days": 1539.0,
+      "correlation_of_daily_readings_median": 0.8039536243549391,
+      "sd_daily_difference_median": 4.932614254882969,
+      "sd_daily_difference_pooled": 5.32493524249335,
+      "sd_daily_after_a_fitted_line_median": 4.329600677729254,
+      "lag1_autocorrelation_median": 0.4846345488629528,
+      "offset_between_units_sd": 2.6086551749161706,
+      "offset_between_units_median_abs": 1.8509185938660484,
+      "mean_level_median": 9.19031896595713,
+      "w_week_mean": {
+        "1": {
+          "sd_of_block_mean": 3.045654543680765,
+          "degrees_of_freedom": 4774,
+          "blocks": 4796,
+          "pairs": 22
+        },
+        "2": {
+          "sd_of_block_mean": 2.7489825052679007,
+          "degrees_of_freedom": 2352,
+          "blocks": 2374,
+          "pairs": 22
+        },
+        "3": {
+          "sd_of_block_mean": 2.698856141979193,
+          "degrees_of_freedom": 1556,
+          "blocks": 1578,
+          "pairs": 22
+        },
+        "4": {
+          "sd_of_block_mean": 2.592799038062568,
+          "degrees_of_freedom": 1160,
+          "blocks": 1182,
+          "pairs": 22
+        },
+        "6": {
+          "sd_of_block_mean": 2.622087298959394,
+          "degrees_of_freedom": 761,
+          "blocks": 783,
+          "pairs": 22
+        },
+        "8": {
+          "sd_of_block_mean": 2.4977195191232466,
+          "degrees_of_freedom": 566,
+          "blocks": 588,
+          "pairs": 22
+        },
+        "12": {
+          "sd_of_block_mean": 2.4992542753722717,
+          "degrees_of_freedom": 361,
+          "blocks": 383,
+          "pairs": 22
+        }
+      },
+      "what": "the same pairs, days above the cap included"
+    },
+    "well_matched_units": {
+      "pairs": 14,
+      "median_km": 0.803614171199152,
+      "median_common_days": 1154.0,
+      "correlation_of_daily_readings_median": 0.9697548471606823,
+      "sd_daily_difference_median": 1.8845309579970293,
+      "sd_daily_difference_pooled": 1.7957182649698915,
+      "sd_daily_after_a_fitted_line_median": 1.827125045427709,
+      "lag1_autocorrelation_median": 0.38719266341464287,
+      "offset_between_units_sd": 2.16586500319046,
+      "offset_between_units_median_abs": 0.4327193254439139,
+      "mean_level_median": 11.42333980818314,
+      "w_week_mean": {
+        "1": {
+          "sd_of_block_mean": 1.2349784203560066,
+          "degrees_of_freedom": 2189,
+          "blocks": 2203,
+          "pairs": 14
+        },
+        "2": {
+          "sd_of_block_mean": 1.1282701789250176,
+          "degrees_of_freedom": 1079,
+          "blocks": 1093,
+          "pairs": 14
+        },
+        "3": {
+          "sd_of_block_mean": 1.0381162528140373,
+          "degrees_of_freedom": 717,
+          "blocks": 731,
+          "pairs": 14
+        },
+        "4": {
+          "sd_of_block_mean": 1.0079963198150503,
+          "degrees_of_freedom": 530,
+          "blocks": 544,
+          "pairs": 14
+        },
+        "6": {
+          "sd_of_block_mean": 0.9374551519772155,
+          "degrees_of_freedom": 339,
+          "blocks": 352,
+          "pairs": 13
+        },
+        "8": {
+          "sd_of_block_mean": 0.8654223105459216,
+          "degrees_of_freedom": 253,
+          "blocks": 266,
+          "pairs": 13
+        },
+        "12": {
+          "sd_of_block_mean": 0.8256209330836993,
+          "degrees_of_freedom": 162,
+          "blocks": 175,
+          "pairs": 13
+        }
+      },
+      "what": "pairs within 1 km whose daily readings correlate at 0.95 or better"
+    }
+  },
+  "B_dfw_pairs": {
+    "definition": "pairs of DFW sensors 2 to 20 km apart with at least 100 common scored days; predictions are held out (city_DFW_live: DFW never seen in training, its sensors live as neighbours)",
+    "dfw_sensors": 62,
+    "pairs": 231,
+    "median_km": 12.09405702414575,
+    "median_common_days": 453.0,
+    "abs_observed_difference": {
+      "p25": 0.9736243316182405,
+      "p50": 2.2076512455516015,
+      "p75": 4.021543823072521
+    },
+    "abs_difference_the_model_predicts": {
+      "p25": 0.08410513591690663,
+      "p50": 0.17223951583164715,
+      "p75": 0.308834130225801
+    },
+    "abs_difference_kriging_predicts": {
+      "p25": 0.11134151687854218,
+      "p50": 0.2797774472812406,
+      "p75": 0.456735853688969
+    },
+    "abs_disagreement_model_vs_kriging": {
+      "p25": 0.08808996222317711,
+      "p50": 0.18253314138172627,
+      "p75": 0.3497517213675341,
+      "p90": 0.6128536248955492
+    },
+    "share_of_pairs_where_methods_disagree_on_the_sign": 0.2554112554112554,
+    "correlation_of_model_difference_with_observed": -0.7708650393627278,
+    "share_of_pairs_with_the_sign_right_model": 0.20346320346320346,
+    "correlation_of_kriging_difference_with_observed": -0.8029704908079227,
+    "share_of_pairs_with_the_sign_right_kriging": 0.19913419913419914,
+    "correlation_of_idw_difference_with_observed": -0.15598987364775488,
+    "share_of_pairs_with_the_sign_right_idw": 0.48484848484848486,
+    "share_of_pairs_where_the_model_is_closer_than_kriging": 0.6493506493506493,
+    "pairs_with_observed_difference_above_twice_the_unit_offset_sd": 33,
+    "share_with_the_sign_right_among_those_model": 0.0,
+    "share_with_the_sign_right_among_those_kriging": 0.0,
+    "largest_disagreement_model_vs_kriging": 1.150670171705718
+  },
+  "D_epa_monitor_pairs": {
+    "definition": "pairs of Texas EPA monitors inside one city with at least 100 common days after 2024; the model is trained on sensors through 2024 and every sensor is available as a neighbour",
+    "DFW": {
+      "monitors": 9,
+      "pairs": 21,
+      "monitors_in_pairs": 7,
+      "median_km": 52.923877747128685,
+      "abs_observed_difference": {
+        "p25": 0.21726127034140777,
+        "p50": 1.3256945062610026,
+        "p75": 1.5520592619944502
+      },
+      "abs_difference_model_predicts_median": 0.06842350173450672,
+      "share_of_pairs_with_the_sign_right_model": 0.5714285714285714,
+      "share_of_pairs_with_the_sign_right_model_ci95": [
+        0.17647058823529413,
+        0.8823529411764706
+      ],
+      "correlation_of_model_difference_with_observed": 0.4535216908404814,
+      "correlation_of_model_difference_with_observed_ci95": [
+        -0.9358658169931314,
+        0.9891703386027144
+      ],
+      "abs_difference_kriging_predicts_median": 0.1709936969372723,
+      "share_of_pairs_with_the_sign_right_kriging": 0.7142857142857143,
+      "share_of_pairs_with_the_sign_right_kriging_ci95": [
+        0.4117647058823529,
+        1.0
+      ],
+      "correlation_of_kriging_difference_with_observed": 0.6169651336665766,
+      "correlation_of_kriging_difference_with_observed_ci95": [
+        -0.3403458279164476,
+        0.9758870101153122
+      ],
+      "abs_difference_idw_predicts_median": 0.9700870920633478,
+      "share_of_pairs_with_the_sign_right_idw": 0.5714285714285714,
+      "share_of_pairs_with_the_sign_right_idw_ci95": [
+        0.2222222222222222,
+        0.8571428571428571
+      ],
+      "correlation_of_idw_difference_with_observed": 0.23291416243211086,
+      "correlation_of_idw_difference_with_observed_ci95": [
+        -0.661313872242231,
+        0.8732619457249268
+      ]
+    },
+    "Houston": {
+      "monitors": 14,
+      "pairs": 75,
+      "monitors_in_pairs": 13,
+      "median_km": 34.750685202258566,
+      "abs_observed_difference": {
+        "p25": 0.8982036283639843,
+        "p50": 1.7599678555354008,
+        "p75": 2.783876177359452
+      },
+      "abs_difference_model_predicts_median": 0.8516422290259421,
+      "share_of_pairs_with_the_sign_right_model": 0.8,
+      "share_of_pairs_with_the_sign_right_model_ci95": [
+        0.656617951907131,
+        0.9420698101653397
+      ],
+      "correlation_of_model_difference_with_observed": 0.7406849169906078,
+      "correlation_of_model_difference_with_observed_ci95": [
+        0.40439457760360736,
+        0.9249423244637903
+      ],
+      "abs_difference_kriging_predicts_median": 0.8788325475105333,
+      "share_of_pairs_with_the_sign_right_kriging": 0.6666666666666666,
+      "share_of_pairs_with_the_sign_right_kriging_ci95": [
+        0.48527113970588237,
+        0.8406366459627328
+      ],
+      "correlation_of_kriging_difference_with_observed": 0.4109138214167478,
+      "correlation_of_kriging_difference_with_observed_ci95": [
+        -0.002123452736945487,
+        0.7634474904811537
+      ],
+      "abs_difference_idw_predicts_median": 1.0238229284589528,
+      "share_of_pairs_with_the_sign_right_idw": 0.72,
+      "share_of_pairs_with_the_sign_right_idw_ci95": [
+        0.507686567164179,
+        0.909124830393487
+      ],
+      "correlation_of_idw_difference_with_observed": 0.6474984732543935,
+      "correlation_of_idw_difference_with_observed_ci95": [
+        0.25903969413763434,
+        0.8671543498298245
+      ]
+    },
+    "Austin": {
+      "monitors": 4,
+      "pairs": 6,
+      "monitors_in_pairs": 4,
+      "median_km": 14.497791529767834,
+      "abs_observed_difference": {
+        "p25": 0.66144148589358,
+        "p50": 1.3358100687964725,
+        "p75": 2.171982616436695
+      },
+      "abs_difference_model_predicts_median": 0.27511429921485164,
+      "share_of_pairs_with_the_sign_right_model": 0.0,
+      "share_of_pairs_with_the_sign_right_model_ci95": [
+        0.0,
+        0.0
+      ],
+      "correlation_of_model_difference_with_observed": -0.8516285018701673,
+      "correlation_of_model_difference_with_observed_ci95": [
+        -0.9987545395917024,
+        0.4117854950902436
+      ],
+      "abs_difference_kriging_predicts_median": 0.40381140079243694,
+      "share_of_pairs_with_the_sign_right_kriging": 0.5,
+      "share_of_pairs_with_the_sign_right_kriging_ci95": [
+        0.2,
+        1.0
+      ],
+      "correlation_of_kriging_difference_with_observed": -0.7364992949281066,
+      "correlation_of_kriging_difference_with_observed_ci95": [
+        -0.9982348816495284,
+        0.9999050122367258
+      ],
+      "abs_difference_idw_predicts_median": 0.40380848452396795,
+      "share_of_pairs_with_the_sign_right_idw": 1.0,
+      "share_of_pairs_with_the_sign_right_idw_ci95": [
+        1.0,
+        1.0
+      ],
+      "correlation_of_idw_difference_with_observed": 0.907446022034021,
+      "correlation_of_idw_difference_with_observed_ci95": [
+        -0.11822144148439828,
+        0.9929905383304184
+      ]
+    },
+    "San Antonio": {
+      "monitors": 6,
+      "pairs": 15,
+      "monitors_in_pairs": 6,
+      "median_km": 29.286042622625338,
+      "abs_observed_difference": {
+        "p25": 0.48085155863021534,
+        "p50": 0.7975384831533701,
+        "p75": 1.3197399404747938
+      },
+      "abs_difference_model_predicts_median": 1.1533438709675425,
+      "share_of_pairs_with_the_sign_right_model": 0.5333333333333333,
+      "share_of_pairs_with_the_sign_right_model_ci95": [
+        0.18181818181818182,
+        0.8888888888888888
+      ],
+      "correlation_of_model_difference_with_observed": 0.2032949687031517,
+      "correlation_of_model_difference_with_observed_ci95": [
+        -0.939273027638184,
+        0.9468255834507995
+      ],
+      "abs_difference_kriging_predicts_median": 0.8081403599358286,
+      "share_of_pairs_with_the_sign_right_kriging": 0.4666666666666667,
+      "share_of_pairs_with_the_sign_right_kriging_ci95": [
+        0.08333333333333333,
+        0.8888888888888888
+      ],
+      "correlation_of_kriging_difference_with_observed": -0.025726934962444548,
+      "correlation_of_kriging_difference_with_observed_ci95": [
+        -0.9567238141821074,
+        0.8875643167229859
+      ],
+      "abs_difference_idw_predicts_median": 1.1187309360726745,
+      "share_of_pairs_with_the_sign_right_idw": 0.4666666666666667,
+      "share_of_pairs_with_the_sign_right_idw_ci95": [
+        0.1111111111111111,
+        0.8181818181818182
+      ],
+      "correlation_of_idw_difference_with_observed": 0.04436337347713324,
+      "correlation_of_idw_difference_with_observed_ci95": [
+        -0.9341536589478784,
+        0.9258990779103153
+      ]
+    },
+    "all_four_cities": {
+      "pairs": 117,
+      "monitors_in_pairs": 30,
+      "median_km": 35.78546495874333,
+      "abs_observed_difference": {
+        "p25": 0.7004026866782807,
+        "p50": 1.3528952778253565,
+        "p75": 2.095464562874065
+      },
+      "abs_difference_model_predicts_median": 0.6868751032634715,
+      "share_of_pairs_with_the_sign_right_model": 0.6837606837606838,
+      "share_of_pairs_with_the_sign_right_model_ci95": [
+        0.472495894909688,
+        0.8214408023483365
+      ],
+      "correlation_of_model_difference_with_observed": 0.6234567628616593,
+      "correlation_of_model_difference_with_observed_ci95": [
+        0.22185009857384536,
+        0.8226863026187089
+      ],
+      "abs_difference_kriging_predicts_median": 0.5984249184671931,
+      "share_of_pairs_with_the_sign_right_kriging": 0.6410256410256411,
+      "share_of_pairs_with_the_sign_right_kriging_ci95": [
+        0.48779725609756097,
+        0.7761338936386031
+      ],
+      "correlation_of_kriging_difference_with_observed": 0.3500653279263439,
+      "correlation_of_kriging_difference_with_observed_ci95": [
+        -0.04089893873704953,
+        0.6048804401324533
+      ],
+      "abs_difference_idw_predicts_median": 1.0103969529260732,
+      "share_of_pairs_with_the_sign_right_idw": 0.6752136752136753,
+      "share_of_pairs_with_the_sign_right_idw_ci95": [
+        0.5047302697302697,
+        0.8190750256937307
+      ],
+      "correlation_of_idw_difference_with_observed": 0.5475062473571005,
+      "correlation_of_idw_difference_with_observed_ci95": [
+        0.08462640421185887,
+        0.7708693519082831
+      ]
+    }
+  },
+  "C_power": {
+    "alpha": 0.05,
+    "power": 0.8,
+    "colocation_weeks": 2,
+    "rule_for_one_pair": "the midpoint between the two frozen predictions lies at least 1.645 standard errors from the truth",
+    "smallest_disagreement_one_pair_can_settle": {
+      "well_matched_units": {
+        "1": {
+          "1": {
+            "crossover": {
+              "standard_error": 1.2349784203560066,
+              "smallest_disagreement": 4.062717467858754,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 1.6727717403747913,
+              "smallest_disagreement": 5.502929328434803,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          },
+          "2": {
+            "crossover": {
+              "standard_error": 0.8732616156527828,
+              "smallest_disagreement": 2.8727750715679643,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 1.1828282409962378,
+              "smallest_disagreement": 3.891158644526583,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          },
+          "3": {
+            "crossover": {
+              "standard_error": 0.7130151234359192,
+              "smallest_disagreement": 2.3456110237096466,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 0.9657752145981846,
+              "smallest_disagreement": 3.1771177291033204,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          }
+        },
+        "2": {
+          "1": {
+            "crossover": {
+              "standard_error": 1.1282701789250176,
+              "smallest_disagreement": 3.7116785919720026,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 1.5956149890568785,
+              "smallest_disagreement": 5.249106203936679,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          },
+          "2": {
+            "crossover": {
+              "standard_error": 0.7978074945284391,
+              "smallest_disagreement": 2.6245531019683397,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 1.1282701789250176,
+              "smallest_disagreement": 3.7116785919720026,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          },
+          "3": {
+            "crossover": {
+              "standard_error": 0.6514070915209862,
+              "smallest_disagreement": 2.1429386342204073,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 0.9212287434549905,
+              "smallest_disagreement": 3.0305728798477767,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          }
+        },
+        "3": {
+          "1": {
+            "crossover": {
+              "standard_error": 1.0381162528140373,
+              "smallest_disagreement": 3.415098567276881,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 1.53319240508429,
+              "smallest_disagreement": 5.04375417663469,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          },
+          "2": {
+            "crossover": {
+              "standard_error": 0.7340590420247741,
+              "smallest_disagreement": 2.4148393553419454,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 1.0841307464988135,
+              "smallest_disagreement": 3.56647278093636,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          },
+          "3": {
+            "crossover": {
+              "standard_error": 0.5993566980123101,
+              "smallest_disagreement": 1.9717080771264126,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 0.8851890477949046,
+              "smallest_disagreement": 2.9120128316063374,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          }
+        },
+        "4": {
+          "1": {
+            "crossover": {
+              "standard_error": 1.0079963198150503,
+              "smallest_disagreement": 3.316012805203043,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 1.5129607322770067,
+              "smallest_disagreement": 4.977197895841979,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          },
+          "2": {
+            "crossover": {
+              "standard_error": 0.7127610331523059,
+              "smallest_disagreement": 2.3447751410604973,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 1.069824793462036,
+              "smallest_disagreement": 3.5194103834572785,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          },
+          "3": {
+            "crossover": {
+              "standard_error": 0.5819669465873715,
+              "smallest_disagreement": 1.914500885720223,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 0.8735082860534631,
+              "smallest_disagreement": 2.873586544974405,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          }
+        },
+        "6": {
+          "1": {
+            "crossover": {
+              "standard_error": 0.9374551519772155,
+              "smallest_disagreement": 3.0839530136681326,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 1.4669068677390924,
+              "smallest_disagreement": 4.825694163601339,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          },
+          "2": {
+            "crossover": {
+              "standard_error": 0.6628808950213545,
+              "smallest_disagreement": 2.180684088825426,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 1.0372597935474301,
+              "smallest_disagreement": 3.412281067014851,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          },
+          "3": {
+            "crossover": {
+              "standard_error": 0.541239984347247,
+              "smallest_disagreement": 1.780521102609454,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 0.8469190749652757,
+              "smallest_disagreement": 2.7861158243820388,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          }
+        },
+        "8": {
+          "1": {
+            "crossover": {
+              "standard_error": 0.8654223105459216,
+              "smallest_disagreement": 2.8469860526923645,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 1.4219526617444522,
+              "smallest_disagreement": 4.677807986047323,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          },
+          "2": {
+            "crossover": {
+              "standard_error": 0.6119459843771513,
+              "smallest_disagreement": 2.013123143802292,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 1.0054723696457633,
+              "smallest_disagreement": 3.3077097480226496,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          },
+          "3": {
+            "crossover": {
+              "standard_error": 0.49965180395639575,
+              "smallest_disagreement": 1.6437081639010467,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 0.8209647520330643,
+              "smallest_disagreement": 2.7007336999618032,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          }
+        },
+        "12": {
+          "1": {
+            "crossover": {
+              "standard_error": 0.8256209330836993,
+              "smallest_disagreement": 2.716051172539563,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 1.3980856632543979,
+              "smallest_disagreement": 4.599292547985701,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          },
+          "2": {
+            "crossover": {
+              "standard_error": 0.5838021604730486,
+              "smallest_disagreement": 1.9205382021523985,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 0.9885958531668767,
+              "smallest_disagreement": 3.252190949341444,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          },
+          "3": {
+            "crossover": {
+              "standard_error": 0.47667246796446383,
+              "smallest_disagreement": 1.5681128755985154,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 0.8071851340300831,
+              "smallest_disagreement": 2.6554027906613844,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          }
+        }
+      },
+      "network_as_it_is": {
+        "1": {
+          "1": {
+            "crossover": {
+              "standard_error": 2.8156198822531273,
+              "smallest_disagreement": 9.262565150881466,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 3.84155565878733,
+              "smallest_disagreement": 12.637593516984582,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          },
+          "2": {
+            "crossover": {
+              "standard_error": 1.9909439119848547,
+              "smallest_disagreement": 6.5496226293704805,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 2.7163900566340757,
+              "smallest_disagreement": 8.936128073738947,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          },
+          "3": {
+            "crossover": {
+              "standard_error": 1.6255988969545057,
+              "smallest_disagreement": 5.347744483247862,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 2.217923193707795,
+              "smallest_disagreement": 7.296318018940117,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          }
+        },
+        "2": {
+          "1": {
+            "crossover": {
+              "standard_error": 2.6133952166141734,
+              "smallest_disagreement": 8.5973052014109,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 3.6958989591767364,
+              "smallest_disagreement": 12.15842561569605,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          },
+          "2": {
+            "crossover": {
+              "standard_error": 1.8479494795883682,
+              "smallest_disagreement": 6.079212807848025,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 2.6133952166141734,
+              "smallest_disagreement": 8.5973052014109,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          },
+          "3": {
+            "crossover": {
+              "standard_error": 1.5088444318110734,
+              "smallest_disagreement": 4.963656472339954,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 2.1338282589783466,
+              "smallest_disagreement": 7.019670302144156,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          }
+        },
+        "3": {
+          "1": {
+            "crossover": {
+              "standard_error": 2.535744572013856,
+              "smallest_disagreement": 8.341857312598998,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 3.6414056479221832,
+              "smallest_disagreement": 11.979158574372756,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          },
+          "2": {
+            "crossover": {
+              "standard_error": 1.7930421822279772,
+              "smallest_disagreement": 5.898583873429341,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 2.5748626266967696,
+              "smallest_disagreement": 8.470544260847952,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          },
+          "3": {
+            "crossover": {
+              "standard_error": 1.4640128112483322,
+              "smallest_disagreement": 4.81617356497048,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 2.102366531056496,
+              "smallest_disagreement": 6.916170427579324,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          }
+        },
+        "4": {
+          "1": {
+            "crossover": {
+              "standard_error": 2.5026822068629166,
+              "smallest_disagreement": 8.233091810130764,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 3.6184600020962066,
+              "smallest_disagreement": 11.903674116853553,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          },
+          "2": {
+            "crossover": {
+              "standard_error": 1.7696635596276822,
+              "smallest_disagreement": 5.821675049074891,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 2.5586376049345168,
+              "smallest_disagreement": 8.417168689061935,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          },
+          "3": {
+            "crossover": {
+              "standard_error": 1.4449242458283917,
+              "smallest_disagreement": 4.753377772841901,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 2.0891188562621386,
+              "smallest_disagreement": 6.872589455710979,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          }
+        },
+        "6": {
+          "1": {
+            "crossover": {
+              "standard_error": 2.412408897365491,
+              "smallest_disagreement": 7.936119049043258,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 3.5566207622278236,
+              "smallest_disagreement": 11.700241120882689,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          },
+          "2": {
+            "crossover": {
+              "standard_error": 1.7058306903219005,
+              "smallest_disagreement": 5.611683595882222,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 2.5149106590801615,
+              "smallest_disagreement": 8.27331983809384,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          },
+          "3": {
+            "crossover": {
+              "standard_error": 1.3928049262894144,
+              "smallest_disagreement": 4.581920469286042,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 2.053415954477646,
+              "smallest_disagreement": 6.75513736072515,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          }
+        },
+        "8": {
+          "1": {
+            "crossover": {
+              "standard_error": 2.3520080915861614,
+              "smallest_disagreement": 7.737418080129415,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 3.5159318282794705,
+              "smallest_disagreement": 11.566386439719214,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          },
+          "2": {
+            "crossover": {
+              "standard_error": 1.6631208709662049,
+              "smallest_disagreement": 5.471180793334907,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 2.4861392379660296,
+              "smallest_disagreement": 8.178670285349584,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          },
+          "3": {
+            "crossover": {
+              "standard_error": 1.3579325048134483,
+              "smallest_disagreement": 4.467200411395395,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 2.029924187509525,
+              "smallest_disagreement": 6.677856324523124,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          }
+        },
+        "12": {
+          "1": {
+            "crossover": {
+              "standard_error": 2.259572517778411,
+              "smallest_disagreement": 7.433332102455378,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 3.454779663208829,
+              "smallest_disagreement": 11.365213718694454,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          },
+          "2": {
+            "crossover": {
+              "standard_error": 1.5977590499038752,
+              "smallest_disagreement": 5.256159536457854,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 2.44289812736034,
+              "smallest_disagreement": 8.036419690123228,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          },
+          "3": {
+            "crossover": {
+              "standard_error": 1.3045648013928461,
+              "smallest_disagreement": 4.2916362903284995,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            },
+            "colocate_first": {
+              "standard_error": 1.9946179685444623,
+              "smallest_disagreement": 6.561709199885872,
+              "dfw_pairs_disagreeing_at_least_this_much": 0,
+              "share_of_dfw_pairs": 0.0
+            }
+          }
+        }
+      }
+    },
+    "pairs_for_a_sign_test": {
+      "0.7": {
+        "pairs": 49,
+        "power": 0.8100023611626855,
+        "reject_if_wins_at_least": 32
+      },
+      "0.8": {
+        "pairs": 20,
+        "power": 0.8042079657359469,
+        "reject_if_wins_at_least": 15
+      },
+      "0.9": {
+        "pairs": 12,
+        "power": 0.88913002771,
+        "reject_if_wins_at_least": 10
+      }
+    },
+    "sign_test_when_single_pairs_stay_noisy": {
+      "well_matched_units": {
+        "weeks": 12,
+        "sensors_per_site": 3,
+        "design": "crossover",
+        "standard_error": 0.47667246796446383,
+        "by_size_of_disagreement": {
+          "p25": {
+            "disagreement_ug_m3": 0.08808996222317711,
+            "chance_the_right_method_is_nearer": 0.5368102511929969,
+            "pairs": 1454,
+            "power": 0.8003374505560235,
+            "reject_if_wins_at_least": 765
+          },
+          "p50": {
+            "disagreement_ug_m3": 0.18253314138172627,
+            "chance_the_right_method_is_nearer": 0.5759197420456725,
+            "pairs": 346,
+            "power": 0.8011627944507431,
+            "reject_if_wins_at_least": 192
+          },
+          "p75": {
+            "disagreement_ug_m3": 0.3497517213675341,
+            "chance_the_right_method_is_nearer": 0.6431412478487264,
+            "pairs": 94,
+            "power": 0.803523096488229,
+            "reject_if_wins_at_least": 57
+          },
+          "p90": {
+            "disagreement_ug_m3": 0.6128536248955492,
+            "chance_the_right_method_is_nearer": 0.739837863832293,
+            "pairs": 35,
+            "power": 0.8232595581468256,
+            "reject_if_wins_at_least": 24
+          },
+          "largest": {
+            "disagreement_ug_m3": 1.150670171705718,
+            "chance_the_right_method_is_nearer": 0.8862804607883455,
+            "pairs": 12,
+            "power": 0.851769923728091,
+            "reject_if_wins_at_least": 10
+          }
+        }
+      }
+    }
+  }
+}

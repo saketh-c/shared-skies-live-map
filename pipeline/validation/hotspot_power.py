@@ -5,19 +5,27 @@ about which is dirtier, freeze both methods' predictions, then measure both
 sites with calibrated sensors. This script measures, from data already in the
 repository, the three things that design needs:
 
-  A  sensor-to-sensor noise: how much the difference between two PurpleAir
-     sensors standing almost together wanders, per day and per W-week mean,
-     once their constant offset is removed (a co-location removes it);
+  A  sensor-to-sensor noise: two PurpleAir sensors standing almost together
+     play the two sites of a pair, and each test design is run on their
+     record, window by window, exactly as it would be run in the field: the
+     error of the design is what it reports as the difference between two
+     places with the same air;
   B  what there is to detect in DFW: how far apart nearby sites really are,
-     and how much the model and plain kriging disagree about them when DFW is
-     held out of training;
+     and how much the model and plain kriging disagree about them over a
+     window as long as the test, when DFW is held out of training;
   D  the same pair question asked of EPA reference monitors inside each
-     city: instruments that are calibrated, and that never feed the map, so
-     the leave-one-out artefact of B does not apply;
+     city: instruments that are calibrated and never feed the map. Their
+     nearby PurpleAirs do, so it is asked with every sensor and again with the
+     sensors within MONITOR_BUFFER_KM of each monitor removed;
   C  the power calculation: how large a disagreement between two frozen
      predictions a W-week measurement can settle for one pair, how many DFW
-     pairs disagree by that much, and how many pairs a sign test needs to
-     tell which method is right more often.
+     pair-windows disagree by that much, and how many pairs a sign test needs
+     to tell which method is right more often.
+
+The first version of this script measured the noise as the spread of W-week
+means around each pair's whole-record offset. That keeps slow drift that a
+swap or a fresh co-location cancels, and it overstated the noise of both
+designs (results/superseded/hotspot_power_whole_record_offset.json).
 
 Noise is given for two sets of pairs, because the network's own close pairs
 are not all good instruments: every pair within COLOCATED_KM ("the network as
@@ -55,6 +63,9 @@ PROTO = "city_DFW_live"
 ALPHA, POWER = 0.05, 0.80
 WIN_RATES = (0.7, 0.8, 0.9)
 COLOCATION_WEEKS = 2          # side-by-side weeks before deployment, used to remove the offset
+TEST_WEEKS = 12               # the test length the draft proposes
+MONITOR_BUFFER_KM = 5.0       # D asked again with no PurpleAir this close to either monitor: farther
+                              # than the nearest sensor is from a typical census tract
 Z_ONE_SIDED = float(stats.norm.ppf(1 - ALPHA))
 
 
@@ -65,24 +76,46 @@ def _pair_series(P, i, j):
     return both, P[both, i] - P[both, j]
 
 
-def _block_means(day_number, d, weeks):
-    """Means of d over consecutive blocks of 7 * weeks calendar days."""
-    size = 7 * weeks
-    blk = day_number // size
-    out = []
-    for b in np.unique(blk):
-        m = blk == b
-        if m.sum() >= BLOCK_COVERAGE * size:
-            out.append(d[m].mean())
-    return np.asarray(out)
+class _Segments:
+    """Means of a daily series over stretches of calendar days, from
+    cumulative sums; a stretch counts only if BLOCK_COVERAGE of its days
+    are present."""
+
+    def __init__(self, day_number, values, n_days):
+        v, c = np.zeros(n_days), np.zeros(n_days)
+        v[day_number], c[day_number] = values, 1.0
+        self.cv, self.cc, self.n = np.r_[0.0, np.cumsum(v)], np.r_[0.0, np.cumsum(c)], n_days
+
+    def mean(self, start, length):
+        end = start + length
+        if end > self.n:
+            return np.nan
+        k = self.cc[end] - self.cc[start]
+        return (self.cv[end] - self.cv[start]) / k if k >= BLOCK_COVERAGE * length else np.nan
 
 
-def _pooled_sd(groups):
-    """SD of block means around their own pair's mean, pooled over pairs with
-    the usual degrees of freedom (a pair with k blocks contributes k - 1)."""
-    ss = sum(float(((g - g.mean()) ** 2).sum()) for g in groups)
-    dof = sum(len(g) - 1 for g in groups)
-    return (float(np.sqrt(ss / dof)), int(dof)) if dof > 0 else (None, 0)
+def design_errors(day_number, d, n_days, weeks, colocation_weeks=COLOCATION_WEEKS):
+    """Run both designs on one pair of units that stand together, window after
+    window. d is their raw daily difference: each design must remove the
+    units' offset itself, so nothing is subtracted beforehand.
+
+      crossover       a window of 7W days; the units swap sites at its midpoint;
+                      the design reports (mean of the first half minus mean of
+                      the second half) / 2
+      colocate_first  a window of 7(C + W) days; side by side for the first 7C
+                      days, which gives the offset; the design reports the mean
+                      over the next 7W days minus that offset
+
+    The two units read the same air, so whatever a design reports is its error
+    (for units a few hundred metres apart, real air differences that change
+    over time are counted as error too: an upper bound)."""
+    seg = _Segments(day_number, d, n_days)
+    n, c = 7 * weeks, 7 * colocation_weeks
+    h = n // 2
+    cross = [(seg.mean(s, h) - seg.mean(s + h, n - h)) / 2.0 for s in range(0, n_days - n + 1, n)]
+    first = [seg.mean(s + c, n) - seg.mean(s, c) for s in range(0, n_days - n - c + 1, n + c)]
+    return {"crossover": np.asarray([e for e in cross if np.isfinite(e)]),
+            "colocate_first": np.asarray([e for e in first if np.isfinite(e)])}
 
 
 def close_pairs(ds, max_pm=C.PM25_TRAIN_CAP, max_km=2.0):
@@ -93,6 +126,7 @@ def close_pairs(ds, max_pm=C.PM25_TRAIN_CAP, max_km=2.0):
     if max_pm is not None:
         P = np.where(P <= max_pm, P, np.nan)
     days = np.asarray((ds.days - ds.days[0]).days)          # calendar day numbers
+    n_days = int(days.max()) + 1
     ii, jj = np.where(np.triu((ds.DK >= 0) & (ds.DK <= max_km), 1))
     out = []
     for i, j in zip(ii, jj):
@@ -110,22 +144,29 @@ def close_pairs(ds, max_pm=C.PM25_TRAIN_CAP, max_km=2.0):
                     "sd_daily": float(r.std(ddof=1)), "lag1": ac,
                     "sd_daily_after_line": float((a - (icpt + slope * b)).std(ddof=1)),
                     "mean_level": float((a.mean() + b.mean()) / 2),
-                    "blocks": {w: _block_means(days[both], r, w) for w in WEEKS}})
+                    "designs": {w: design_errors(days[both], d, n_days, w) for w in WEEKS}})
     return out
 
 
 def describe_pairs(pairs):
-    """Summary of a set of pair records, with the pooled W-week noise."""
+    """Summary of a set of pair records, with each design's error per window
+    length: the root mean square over every window of every pair (around
+    zero, so a drift that a design fails to cancel counts against it)."""
     if not pairs:
         return {"pairs": 0}
-    t = pd.DataFrame([{k: v for k, v in p.items() if k != "blocks"} for p in pairs])
-    blk = {}
-    for w in WEEKS:
-        groups = [p["blocks"][w] for p in pairs if len(p["blocks"][w]) >= 3]
-        sd, dof = _pooled_sd(groups)
-        if sd is not None:
-            blk[str(w)] = {"sd_of_block_mean": sd, "degrees_of_freedom": dof,
-                           "blocks": int(sum(len(g) for g in groups)), "pairs": int(len(groups))}
+    t = pd.DataFrame([{k: v for k, v in p.items() if k != "designs"} for p in pairs])
+    des = {}
+    for name in ("crossover", "colocate_first"):
+        des[name] = {}
+        for w in WEEKS:
+            e = [p["designs"][w][name] for p in pairs if len(p["designs"][w][name])]
+            if not e:
+                continue
+            allw = np.concatenate(e)
+            des[name][str(w)] = {"rms_error": float(np.sqrt(np.mean(allw ** 2))),
+                                 "abs_error_p90": float(np.percentile(np.abs(allw), 90)),
+                                 "mean_error": float(allw.mean()),
+                                 "windows": int(len(allw)), "pairs": int(len(e))}
     return {"pairs": int(len(t)),
             "median_km": float(t["km"].median()),
             "median_common_days": float(t["days"].median()),
@@ -137,12 +178,13 @@ def describe_pairs(pairs):
             "lag1_autocorrelation_median": float(t["lag1"].median()),
             "offset_between_units_sd": float(t["offset"].std(ddof=1)) if len(t) > 2 else None,
             "offset_between_units_median_abs": float(t["offset"].abs().median()),
+            "offset_between_units_p90_abs": float(t["offset"].abs().quantile(0.9)),
             "mean_level_median": float(t["mean_level"].median()),
-            "w_week_mean": blk}
+            "design_error": des}
 
 
-def block_sd(summary):
-    return {int(w): v["sd_of_block_mean"] for w, v in summary.get("w_week_mean", {}).items()}
+def design_rms(summary, design):
+    return {int(w): v["rms_error"] for w, v in summary.get("design_error", {}).get(design, {}).items()}
 
 
 # ── B: what there is to detect in DFW ────────────────────────────────────────
@@ -164,7 +206,8 @@ def dfw_pairs(ds, model, seed=0):
     A["model"][ds.di[ok], ds.si[ok]] = preds[model][ok]
     A["kriging"][ds.di[ok], ds.si[ok]] = preds["baseline:kriging"][ok]
     A["idw"][ds.di[ok], ds.si[ok]] = preds["baseline:idw"][ok]
-    rows = []
+    days = np.asarray((ds.days - ds.days[0]).days)
+    rows, windows = [], {w: [] for w in WEEKS}
     for x in range(len(idx)):
         for y in range(x + 1, len(idx)):
             i, j = idx[x], idx[y]
@@ -176,7 +219,33 @@ def dfw_pairs(ds, model, seed=0):
                 continue
             rows.append({"km": float(km), "days": int(both.sum()),
                          **{k: float((A[k][both, i] - A[k][both, j]).mean()) for k in A}})
-    return pd.DataFrame(rows), int(len(idx))
+            gap = (A["model"][both, i] - A["model"][both, j]) - (A["kriging"][both, i] - A["kriging"][both, j])
+            for w in WEEKS:
+                windows[w] += [(len(rows) - 1, abs(v)) for v in window_means(days[both], gap, w)]
+    return pd.DataFrame(rows), int(len(idx)), {w: np.asarray(v).reshape(-1, 2) for w, v in windows.items()}
+
+
+def window_means(day_number, values, weeks):
+    """Means over consecutive windows of 7W calendar days (from the first day
+    of the record), each with BLOCK_COVERAGE of its days present."""
+    n_days = int(day_number.max()) + 1 if len(day_number) else 0
+    seg, n = _Segments(day_number, values, n_days), 7 * weeks
+    out = [seg.mean(s, n) for s in range(0, n_days - n + 1, n)]
+    return [v for v in out if np.isfinite(v)]
+
+
+def window_summary(win, threshold=None):
+    """win: rows of (pair number, |disagreement| over one window)."""
+    if not len(win):
+        return {"windows": 0}
+    v = win[:, 1]
+    out = {"windows": int(len(v)), "pairs": int(len(np.unique(win[:, 0]))),
+           **_q(v, (0.5, 0.75, 0.9)), "max": float(v.max())}
+    if threshold is not None:
+        hit = v >= threshold
+        out.update({"windows_at_or_above": int(hit.sum()), "share_of_windows": float(hit.mean()),
+                    "pairs_with_a_window_at_or_above": int(len(np.unique(win[hit, 0])))})
+    return out
 
 
 def _q(v, qs=(0.25, 0.5, 0.75)):
@@ -209,36 +278,56 @@ def summarize_pairs(t, unit_offset_sd):
 
 
 # ── D: EPA monitor pairs inside each city ────────────────────────────────────
-def monitor_pairs(ds, frame, model):
+def monitor_pairs(ds, frame, model, buffers=(0.0, MONITOR_BUFFER_KM)):
     """Pairs of Texas EPA monitors inside one city. The model is trained on
-    sensors through TRAIN_LAST_YEAR; only later monitor-days count. A monitor
-    never enters the model's inputs, so a pair's predicted difference is not
-    pushed around by the pair's own readings."""
+    sensors through TRAIN_LAST_YEAR (DFW included, like the live map); only
+    later monitor-days count. A monitor never enters the model's inputs, but
+    the PurpleAirs beside it do: with buffer b, every sensor within b km of a
+    monitor is removed from its inputs (and, as everywhere in the harness,
+    from the training rows' neighbour inputs). Each is reported for pairs at
+    any distance and for pairs PAIR_KM apart, the distances the test is for."""
     mon = monitors.Monitors(ds, frame, pool="all")
-    est, nb, _ = monitors.predict(ds, mon, model, 0.0)
-    refs = mon.references(ds, 0.0, nb, with_kriging=True, train_through=C.TRAIN_LAST_YEAR)
-    vals = {"obs": mon.y, "model": est, "kriging": refs["kriging"], "idw": refs["idw"]}
-    test = (mon.year > C.TRAIN_LAST_YEAR) & np.isfinite(est) & np.isfinite(refs["kriging"])
-    A = {k: np.full((ds.T, mon.Q), np.nan) for k in vals}
-    for k, v in vals.items():
-        A[k][mon.r[test], mon.q[test]] = v[test]
+    days = np.asarray((ds.days - ds.days[0]).days)
     out = {}
-    everything = []
-    for city, (lat, lon, rad) in C.CITIES.items():
-        sites = np.where(mon.tx & (haversine_km(mon.lat, mon.lon, lat, lon) <= rad))[0]
-        rows = []
-        for x in range(len(sites)):
-            for y in range(x + 1, len(sites)):
-                i, j = sites[x], sites[y]
-                both = np.isfinite(A["obs"][:, i]) & np.isfinite(A["obs"][:, j])
-                if both.sum() < MIN_PAIR_DAYS:
-                    continue
-                rows.append({"city": city, "a": int(i), "b": int(j), "km": float(mon.Dmm[i, j]), "days": int(both.sum()),
-                             **{k: float((A[k][both, i] - A[k][both, j]).mean()) for k in A}})
-        t = pd.DataFrame(rows)
-        everything.append(t)
-        out[city] = dict({"monitors": int(len(sites))}, **_pair_agreement(t))
-    out["all_four_cities"] = _pair_agreement(pd.concat(everything, ignore_index=True))
+    for b in buffers:
+        est, nb, _ = monitors.predict(ds, mon, model, b)
+        refs = mon.references(ds, b, nb, with_kriging=True, train_through=C.TRAIN_LAST_YEAR)
+        vals = {"obs": mon.y, "model": est, "kriging": refs["kriging"], "idw": refs["idw"]}
+        test = (mon.year > C.TRAIN_LAST_YEAR) & np.isfinite(est) & np.isfinite(refs["kriging"])
+        A = {k: np.full((ds.T, mon.Q), np.nan) for k in vals}
+        for k, v in vals.items():
+            A[k][mon.r[test], mon.q[test]] = v[test]
+        res, everything = {}, []
+        for city, (lat, lon, rad) in C.CITIES.items():
+            sites = np.where(mon.tx & (haversine_km(mon.lat, mon.lon, lat, lon) <= rad))[0]
+            rows, win = [], []
+            for x in range(len(sites)):
+                for y in range(x + 1, len(sites)):
+                    i, j = sites[x], sites[y]
+                    both = np.isfinite(A["obs"][:, i]) & np.isfinite(A["obs"][:, j])
+                    if both.sum() < MIN_PAIR_DAYS:
+                        continue
+                    rows.append({"city": city, "a": int(i), "b": int(j), "km": float(mon.Dmm[i, j]),
+                                 "days": int(both.sum()),
+                                 **{k: float((A[k][both, i] - A[k][both, j]).mean()) for k in A}})
+                    if PAIR_KM[0] <= mon.Dmm[i, j] <= PAIR_KM[1]:
+                        gap = ((A["model"][both, i] - A["model"][both, j])
+                               - (A["kriging"][both, i] - A["kriging"][both, j]))
+                        win += [(len(rows) - 1, abs(v)) for v in window_means(days[both], gap, TEST_WEEKS)]
+            t = pd.DataFrame(rows)
+            everything.append(t)
+            near = t[(t["km"] >= PAIR_KM[0]) & (t["km"] <= PAIR_KM[1])] if len(t) else t
+            res[city] = {"monitors": int(len(sites)), "any_distance": _pair_agreement(t),
+                         "pairs_2_to_20_km": _pair_agreement(near),
+                         "disagreement_model_vs_kriging_%d_week_windows_2_to_20_km" % TEST_WEEKS:
+                             window_summary(np.asarray(win).reshape(-1, 2))}
+        t = pd.concat(everything, ignore_index=True)
+        res["all_four_cities"] = {"any_distance": _pair_agreement(t),
+                                  "pairs_2_to_20_km": _pair_agreement(t[(t["km"] >= PAIR_KM[0]) & (t["km"] <= PAIR_KM[1])])}
+        nearest = np.where(mon.pool[None, :], mon.D, np.inf).min(1)
+        res["texas_monitors"] = int(mon.tx.sum())
+        res["texas_monitors_with_a_sensor_within_%g_km" % MONITOR_BUFFER_KM] = int((nearest[mon.tx] <= MONITOR_BUFFER_KM).sum())
+        out["buffer_%g_km" % b] = res
     return out
 
 
@@ -288,52 +377,45 @@ def _pair_agreement(t, n_boot=C.N_BOOT, seed=0):
 
 
 # ── C: power ─────────────────────────────────────────────────────────────────
-def detectable(block_sd_by_week, disagreements):
-    """For each test length W and number of sensors per site, the smallest
+def detectable(summary, windows):
+    """For each test length W and number of units per site, the smallest
     disagreement between two frozen predictions that one pair can settle: the
     midpoint between the predictions must lie at least Z_ONE_SIDED standard
     errors from the truth (a 5% chance of naming the wrong method when one of
-    them is right). Two designs:
+    them is right). The standard error is the design's own error over W weeks
+    (design_errors), divided by sqrt(k) for k units per site, which assumes
+    the units' errors are independent.
 
-      crossover        the units swap sites halfway, so each unit's constant
-                       offset cancels: SE = SD(W-week mean) / sqrt(k)
-      colocate_first   the units stand side by side for COLOCATION_WEEKS, then
-                       are deployed for W weeks: the offset learned side by
-                       side carries its own error, SE^2 = (SD_W^2 + SD_C^2) / k
-
-    `disagreements` are the DFW pairs' |model - kriging| values; the share of
-    them at or above the detectable size is reported."""
-    d = np.asarray(disagreements, float)
-    cal = block_sd_by_week.get(COLOCATION_WEEKS)
+    `windows` are the DFW pairs' |model - kriging| over W-week windows, the
+    time scale of the test; how many reach the detectable size is reported."""
     out = {}
     for w in WEEKS:
-        if w not in block_sd_by_week:
-            continue
         row = {}
         for k in SENSORS_PER_SITE:
-            se_x = block_sd_by_week[w] / np.sqrt(k)
-            cell = {"crossover": {"standard_error": float(se_x),
-                                  "smallest_disagreement": float(2 * Z_ONE_SIDED * se_x)}}
-            if cal is not None:
-                se_c = float(np.sqrt((block_sd_by_week[w] ** 2 + cal ** 2) / k))
-                cell["colocate_first"] = {"standard_error": se_c, "smallest_disagreement": float(2 * Z_ONE_SIDED * se_c)}
-            for v in cell.values():
-                v["dfw_pairs_disagreeing_at_least_this_much"] = int((d >= v["smallest_disagreement"]).sum())
-                v["share_of_dfw_pairs"] = float((d >= v["smallest_disagreement"]).mean()) if len(d) else None
-            row[str(k)] = cell
-        out[str(w)] = row
+            cell = {}
+            for design in ("crossover", "colocate_first"):
+                rms = design_rms(summary, design).get(w)
+                if rms is None:
+                    continue
+                se = rms / np.sqrt(k)
+                cell[design] = {"standard_error": float(se), "smallest_disagreement": float(2 * Z_ONE_SIDED * se),
+                                "dfw": window_summary(windows.get(w, np.zeros((0, 2))), 2 * Z_ONE_SIDED * se)}
+            if cell:
+                row[str(k)] = cell
+        if row:
+            out[str(w)] = row
     return out
 
 
-def noisy_sign_test(block_sd_by_week, sizes, weeks=12, sensors_per_site=3):
+def noisy_sign_test(rms_by_week, sizes, weeks=TEST_WEEKS, sensors_per_site=3):
     """When one pair cannot be settled, many pairs still can: if one method is
     exactly right and the other is off by `size`, the measurement lands nearer
     the right one with probability Phi(size / (2 SE)). This gives that
     probability and the pairs a sign test then needs, for a crossover test of
     `weeks` weeks with `sensors_per_site` units per site."""
-    if weeks not in block_sd_by_week:
+    if weeks not in rms_by_week:
         return None
-    se = block_sd_by_week[weeks] / np.sqrt(sensors_per_site)
+    se = rms_by_week[weeks] / np.sqrt(sensors_per_site)
     out = {"weeks": weeks, "sensors_per_site": sensors_per_site, "design": "crossover",
            "standard_error": float(se), "by_size_of_disagreement": {}}
     for label, size in sizes.items():
@@ -344,18 +426,33 @@ def noisy_sign_test(block_sd_by_week, sizes, weeks=12, sensors_per_site=3):
     return out
 
 
+def sign_test_power(n, p, alpha=ALPHA):
+    """Power of the exact two-sided sign test on n pairs when one method is
+    truly closer in a share p of them, and the wins that reject."""
+    # two-sided rejection region: k <= lo or k >= hi, each tail at most alpha / 2
+    hi = int(stats.binom.isf(alpha / 2, n, 0.5)) + 1
+    lo = n - hi
+    return float(stats.binom.sf(hi - 1, n, p) + stats.binom.cdf(lo, n, p)), hi
+
+
 def pairs_needed(p, alpha=ALPHA, power=POWER, n_max=400):
-    """Smallest number of pairs for an exact two-sided sign test to reject
-    "each method is closer half the time" with the given power, when one
-    method is truly closer in a share p of pairs."""
-    for n in range(5, n_max + 1):
-        # two-sided rejection region: k <= lo or k >= hi, each tail at most alpha / 2
-        hi = int(stats.binom.isf(alpha / 2, n, 0.5)) + 1
-        lo = n - hi
-        pw = float(stats.binom.sf(hi - 1, n, p) + stats.binom.cdf(lo, n, p))
-        if pw >= power:
-            return {"pairs": n, "power": pw, "reject_if_wins_at_least": hi}
-    return {"pairs": None}
+    """Number of pairs for an exact two-sided sign test to reject "each method
+    is closer half the time" with the given power, when one method is truly
+    closer in a share p of pairs. Power of an exact test saws up and down
+    with n, so "pairs" is the smallest n from which every larger n (up to
+    n_max) keeps the power; "first_n_with_the_power" is where it is first
+    reached, possibly to be lost again by adding a pair."""
+    pw = [sign_test_power(n, p, alpha) for n in range(5, n_max + 1)]
+    ok = np.array([v >= power for v, _ in pw])
+    if not ok.any():
+        return {"pairs": None}
+    first = int(np.argmax(ok))
+    bad = np.where(~ok)[0]
+    stable = int(bad.max()) + 1 if len(bad) and bad.max() > first else first
+    if stable >= len(ok):
+        return {"pairs": None, "first_n_with_the_power": first + 5}
+    return {"pairs": stable + 5, "power": pw[stable][0], "reject_if_wins_at_least": pw[stable][1],
+            "first_n_with_the_power": first + 5}
 
 
 def build(model="rf80", seed=0):
@@ -369,18 +466,22 @@ def build(model="rf80", seed=0):
     as_is = describe_pairs([p for p in pairs if p["km"] <= COLOCATED_KM])
     as_is_all = describe_pairs([p for p in pairs_all if p["km"] <= COLOCATED_KM])
     matched = describe_pairs([p for p in pairs if p["km"] <= MATCHED_KM and p["corr"] >= MATCHED_R])
-    dfw, n_city = dfw_pairs(ds, model, seed)
+    dfw, n_city, windows = dfw_pairs(ds, model, seed)
     summ = summarize_pairs(dfw, as_is.get("offset_between_units_sd"))
     dis = (dfw["model"] - dfw["kriging"]).abs().to_numpy()
     summ["largest_disagreement_model_vs_kriging"] = float(dis.max()) if len(dis) else None
+    summ["disagreement_model_vs_kriging_by_window"] = {str(w): window_summary(windows[w]) for w in WEEKS}
+    test_win = summ["disagreement_model_vs_kriging_by_window"][str(TEST_WEEKS)]
     out = {"written_by": "python -m pipeline.validation.hotspot_power", **provenance.stamp(),
            "dataset": "v4", "model": model, "seed": seed,
            "readings_used_for_noise": "days at or below %g ug/m3 for both sensors" % C.PM25_TRAIN_CAP,
            "A_noise_between_close_sensors": {
-               "definition": "pairs of screened sensors with at least %d common days; the pair's constant offset "
-                             "is removed (a co-location or a crossover removes it); a W-week mean is the mean "
-                             "over a block of 7 x W calendar days with at least %d%% of its days present"
-                             % (MIN_COMMON_DAYS, round(100 * BLOCK_COVERAGE)),
+               "definition": "pairs of screened sensors with at least %d common days; each design is run on the "
+                             "pair's raw daily difference over consecutive windows (crossover: 7 x W days, "
+                             "swapped at the midpoint; colocate_first: %d weeks side by side then W weeks), each "
+                             "stretch with at least %d%% of its days present; design_error is the root mean "
+                             "square of what the design reports, over every window of every pair"
+                             % (MIN_COMMON_DAYS, COLOCATION_WEEKS, round(100 * BLOCK_COVERAGE)),
                "by_distance": bins,
                "network_as_it_is": dict(as_is, what="every pair within %g km" % COLOCATED_KM),
                "network_as_it_is_with_every_reading": dict(as_is_all, what="the same pairs, days above the cap included"),
@@ -389,24 +490,27 @@ def build(model="rf80", seed=0):
            "B_dfw_pairs": {
                "definition": "pairs of %s sensors %g to %g km apart with at least %d common scored days; "
                              "predictions are held out (%s: DFW never seen in training, its sensors live "
-                             "as neighbours)" % (CITY, PAIR_KM[0], PAIR_KM[1], MIN_PAIR_DAYS, PROTO),
+                             "as neighbours); disagreement_model_vs_kriging_by_window is |model - kriging| "
+                             "for the pair's difference, averaged over W-week windows, the test's time scale"
+                             % (CITY, PAIR_KM[0], PAIR_KM[1], MIN_PAIR_DAYS, PROTO),
                "dfw_sensors": n_city, **summ},
            "D_epa_monitor_pairs": {
                "definition": "pairs of Texas EPA monitors inside one city with at least %d common days after %d; "
-                             "the model is trained on sensors through %d and every sensor is available as a "
-                             "neighbour" % (MIN_PAIR_DAYS, C.TRAIN_LAST_YEAR, C.TRAIN_LAST_YEAR),
+                             "the model is trained on sensors through %d; buffer_0_km: every sensor is available "
+                             "as a neighbour; buffer_%g_km: sensors within %g km of a monitor are not"
+                             % (MIN_PAIR_DAYS, C.TRAIN_LAST_YEAR, C.TRAIN_LAST_YEAR, MONITOR_BUFFER_KM, MONITOR_BUFFER_KM),
                **monitor_pairs(ds, frame, model)},
            "C_power": {
-               "alpha": ALPHA, "power": POWER, "colocation_weeks": COLOCATION_WEEKS,
+               "alpha": ALPHA, "power": POWER, "colocation_weeks": COLOCATION_WEEKS, "test_weeks": TEST_WEEKS,
                "rule_for_one_pair": "the midpoint between the two frozen predictions lies at least %.3f standard "
                                     "errors from the truth" % Z_ONE_SIDED,
                "smallest_disagreement_one_pair_can_settle": {
-                   "well_matched_units": detectable(block_sd(matched), dis),
-                   "network_as_it_is": detectable(block_sd(as_is), dis)},
+                   "well_matched_units": detectable(matched, windows),
+                   "network_as_it_is": detectable(as_is, windows)},
                "pairs_for_a_sign_test": {("%g" % p): pairs_needed(p) for p in WIN_RATES},
                "sign_test_when_single_pairs_stay_noisy": {
-                   "well_matched_units": noisy_sign_test(block_sd(matched), dict(
-                       summ["abs_disagreement_model_vs_kriging"], largest=summ["largest_disagreement_model_vs_kriging"]))}}}
+                   "well_matched_units": noisy_sign_test(design_rms(matched, "crossover"), {
+                       "p50": test_win["p50"], "p90": test_win["p90"], "largest": test_win["max"]})}}}
     return out
 
 
@@ -421,24 +525,31 @@ def main(argv=None):
     for name in ("network_as_it_is", "well_matched_units"):
         b = A[name]
         if b.get("pairs"):
-            print("  %-18s %3d pairs, daily r %.3f, daily SD %.2f, unit offset SD %s, W-week SD %s" % (
+            print("  %-18s %3d pairs, daily r %.3f, daily SD %.2f, design RMS error by weeks %s" % (
                 name, b["pairs"], b["correlation_of_daily_readings_median"], b["sd_daily_difference_median"],
-                "%.2f" % b["offset_between_units_sd"] if b["offset_between_units_sd"] else "-",
-                {w: round(v["sd_of_block_mean"], 2) for w, v in b["w_week_mean"].items()}))
-    print("  DFW pairs:", B["pairs"], "disagreement", {k: round(v, 2) for k, v in
-                                                       B["abs_disagreement_model_vs_kriging"].items()},
-          "largest %.2f" % B["largest_disagreement_model_vs_kriging"])
-    for city, v in out["D_epa_monitor_pairs"].items():
-        if isinstance(v, dict) and v.get("pairs", 0) >= 3:
-            print("  EPA monitor pairs %-16s %3d pairs: sign right model %.2f kriging %.2f idw %.2f | r model %+.2f kriging %+.2f" % (
-                city, v["pairs"], v["share_of_pairs_with_the_sign_right_model"], v["share_of_pairs_with_the_sign_right_kriging"],
-                v["share_of_pairs_with_the_sign_right_idw"], v["correlation_of_model_difference_with_observed"],
-                v["correlation_of_kriging_difference_with_observed"]))
+                {d: {w: round(v["rms_error"], 2) for w, v in t.items()} for d, t in b["design_error"].items()}))
+    print("  DFW pairs:", B["pairs"], "whole-record disagreement", {k: round(v, 2) for k, v in
+                                                                    B["abs_disagreement_model_vs_kriging"].items()},
+          "| %d-week windows" % TEST_WEEKS,
+          {k: (round(v, 2) if isinstance(v, float) else v)
+           for k, v in B["disagreement_model_vs_kriging_by_window"][str(TEST_WEEKS)].items()})
+    for buf, res in out["D_epa_monitor_pairs"].items():
+        if not buf.startswith("buffer_"):
+            continue
+        for city, v in res.items():
+            if not isinstance(v, dict):
+                continue
+            for dist in ("any_distance", "pairs_2_to_20_km"):
+                a = v.get(dist, {})
+                if a.get("pairs", 0) >= 3:
+                    print("  EPA %-12s %-16s %-16s %3d pairs: sign right model %.2f kriging %.2f idw %.2f" % (
+                        buf, city, dist, a["pairs"], a["share_of_pairs_with_the_sign_right_model"],
+                        a["share_of_pairs_with_the_sign_right_kriging"], a["share_of_pairs_with_the_sign_right_idw"]))
     for name, tab in Cp["smallest_disagreement_one_pair_can_settle"].items():
         for w in ("4", "12"):
             if w in tab:
                 print("  %-18s %2s weeks: %s" % (name, w, {k: {d: (round(v[d]["smallest_disagreement"], 2),
-                                                                    v[d]["dfw_pairs_disagreeing_at_least_this_much"])
+                                                                    v[d]["dfw"].get("pairs_with_a_window_at_or_above"))
                                                                 for d in v} for k, v in tab[w].items()}))
     print("  pairs for a sign test:", {k: v["pairs"] for k, v in Cp["pairs_for_a_sign_test"].items()})
     print("wrote", p)
