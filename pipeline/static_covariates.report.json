@@ -1,0 +1,180 @@
+{
+  "written_by": "pipeline/static_features.py",
+  "ported_from": "shared-skies-aqnet research/aqnet2/fetchers2.py at commit d7fd9ae (retired repo)",
+  "sources": {
+    "elevation": {
+      "source": "Terrain Tiles on AWS Open Data (terrarium encoding; built from 3DEP, SRTM, GMTED2010 and ETOPO1), zoom 9",
+      "url_pattern": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",
+      "tiles_read": 202,
+      "tiles_failed": 0,
+      "read_as": "nearest pixel, about 262 m"
+    },
+    "roads": {
+      "source": "US Census TIGER/Line 2023 primary and secondary roads",
+      "states": [
+        "48",
+        "35",
+        "40",
+        "05",
+        "22"
+      ],
+      "km_of_road_read": 267063.26666765276,
+      "method": "polylines resampled every 100 m; length summed inside a circle"
+    },
+    "nei": {
+      "source": "EPA National Emissions Inventory 2020, facility-level summary, pollutant PM25-PRI",
+      "url": "https://gaftp.epa.gov/air/nei/2020/data_summaries/Facility%20Level%20by%20Pollutant.zip",
+      "facility_points_in_bbox": 7645,
+      "short_tons_in_bbox": 54274.23907197639,
+      "rows_dropped_unknown_units": 0
+    },
+    "population": {
+      "source": "tract population (backend/static/tract_lookup.parquet, POPULATION) over the geodesic area of the tract polygon (backend/static/texas_all_tracts.geojson)",
+      "tracts": 6896,
+      "points_inside_a_texas_tract": 7312
+    },
+    "impervious": {
+      "source": "USGS NLCD 2021 impervious surface (30 m), MRLC web coverage service",
+      "service": "https://www.mrlc.gov/geoserver/mrlc_display/NLCD_2021_Impervious_L48/ows",
+      "coverage": "mrlc_display__NLCD_2021_Impervious_L48",
+      "read_as": "nearest 30 m cell every 150 m (Web Mercator), mean of 7 x 7 samples around the point",
+      "requests": 27,
+      "requests_with_no_data": 0,
+      "self_check": {
+        "where": "30 km window over Dallas",
+        "windows": 784,
+        "correlation_with_full_resolution_block_mean": 0.9863883827786214,
+        "mean_abs_difference_percent_points": 2.863532902957101,
+        "sd_of_block_means_percent_points": 22.201483601856108
+      }
+    }
+  },
+  "sets": {
+    "sensors": {
+      "file": "pipeline/static_covariates_sensors.parquet",
+      "points": 499,
+      "columns": {
+        "st_elev": {
+          "finite": 499,
+          "median": 203.0,
+          "p95": 2174.7999999999997
+        },
+        "st_road_km_1km": {
+          "finite": 499,
+          "median": 1.3234063047651259,
+          "p95": 12.688994919096343
+        },
+        "st_road_km_5km": {
+          "finite": 499,
+          "median": 68.33475217461361,
+          "p95": 201.6538505395649
+        },
+        "st_nei_pm25_5km": {
+          "finite": 499,
+          "median": 1.1791556,
+          "p95": 316.9198761833998
+        },
+        "st_nei_pm25_20km": {
+          "finite": 499,
+          "median": 120.53925205487002,
+          "p95": 2639.693729281103
+        },
+        "st_pop_density": {
+          "finite": 360,
+          "median": 958.9144342074018,
+          "p95": 2862.6863440169877
+        },
+        "st_imperv_1km": {
+          "finite": 498,
+          "median": 33.19387755102041,
+          "p95": 71.78265306122448
+        }
+      },
+      "columns_missing": []
+    },
+    "monitors": {
+      "file": "pipeline/static_covariates_monitors.parquet",
+      "points": 88,
+      "columns": {
+        "st_elev": {
+          "finite": 88,
+          "median": 200.0,
+          "p95": 1545.1499999999996
+        },
+        "st_road_km_1km": {
+          "finite": 88,
+          "median": 3.468454737870727,
+          "p95": 14.625357847296534
+        },
+        "st_road_km_5km": {
+          "finite": 88,
+          "median": 84.11998657363415,
+          "p95": 208.65445932339773
+        },
+        "st_nei_pm25_5km": {
+          "finite": 88,
+          "median": 4.177286429,
+          "p95": 355.9903383906992
+        },
+        "st_nei_pm25_20km": {
+          "finite": 88,
+          "median": 122.326858145435,
+          "p95": 2118.4748608019395
+        },
+        "st_pop_density": {
+          "finite": 60,
+          "median": 383.56323613010227,
+          "p95": 2598.4074636659943
+        },
+        "st_imperv_1km": {
+          "finite": 88,
+          "median": 39.58163265306122,
+          "p95": 73.40918367346936
+        }
+      },
+      "columns_missing": []
+    },
+    "tracts": {
+      "file": "pipeline/static_covariates_tracts.parquet",
+      "points": 6896,
+      "columns": {
+        "st_elev": {
+          "finite": 6896,
+          "median": 163.0,
+          "p95": 999.0
+        },
+        "st_road_km_1km": {
+          "finite": 6896,
+          "median": 0.0,
+          "p95": 11.757539935192998
+        },
+        "st_road_km_5km": {
+          "finite": 6896,
+          "median": 68.77331106652332,
+          "p95": 173.16908750931975
+        },
+        "st_nei_pm25_5km": {
+          "finite": 6896,
+          "median": 0.5157103700000001,
+          "p95": 69.6815676025
+        },
+        "st_nei_pm25_20km": {
+          "finite": 6896,
+          "median": 115.09552054400001,
+          "p95": 1234.2354263144252
+        },
+        "st_pop_density": {
+          "finite": 6892,
+          "median": 1049.8696337457468,
+          "p95": 3734.32782979119
+        },
+        "st_imperv_1km": {
+          "finite": 6896,
+          "median": 41.397959183673464,
+          "p95": 72.45918367346938
+        }
+      },
+      "columns_missing": []
+    }
+  }
+}
