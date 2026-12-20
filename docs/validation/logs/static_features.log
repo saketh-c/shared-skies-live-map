@@ -1,0 +1,11 @@
+[statics] dem: subset service error, downloading the global 60s file instead
+[statics] elevation: SKIPPED (RuntimeError: no ETOPO file could be downloaded (error))
+[statics] imperv: Annual_NLCD_FctImp_2021_CU_C1V1.tif failed (HTTP response code: 404)
+[statics] imperv: Annual_NLCD_FctImp_2021_CU_C1V1.tif failed (HTTP response code: 403)
+[statics] imperv: Annual_NLCD_FctImp_2021_CU_C1V1.tif failed (HTTP response code: 404)
+[statics] impervious: SKIPPED (RuntimeError: no NLCD endpoint answered (HTTP response code: 404))
+[statics] sensors: 499 points, columns ['st_road_km_1km', 'st_road_km_5km', 'st_nei_pm25_5km', 'st_nei_pm25_20km', 'st_pop_density']
+[statics] monitors: 88 points, columns ['st_road_km_1km', 'st_road_km_5km', 'st_nei_pm25_5km', 'st_nei_pm25_20km', 'st_pop_density']
+[statics] tracts: 6896 points, columns ['st_road_km_1km', 'st_road_km_5km', 'st_nei_pm25_5km', 'st_nei_pm25_20km', 'st_pop_density']
+[statics] wrote pipeline/static_covariates.report.json
+exit 0

@@ -1,0 +1,17 @@
+=== 13:13:33 q3_v3_asis: pipeline.validation.cli run --dataset v3_asis --models rf80 --protocols loso10 block_b25 block_b50 block_b100 year --out d3_v3_asis --no-monitors
+exit 0 q3_v3_asis
+=== 13:16:39 q3_v3_nolegacy: pipeline.validation.cli run --dataset v3_nolegacy --models rf80 --protocols loso10 block_b25 block_b50 block_b100 year --out d3_v3_nolegacy --no-monitors
+exit 0 q3_v3_nolegacy
+=== 13:19:44 q3_compare_d3: pipeline.validation.cli compare --a v3_asis --b v3_nolegacy --model rf80
+exit 0 q3_compare_d3
+=== 13:19:51 q3_compare_d4: pipeline.validation.cli compare --a v3_nolegacy --b v4 --model rf80
+exit 0 q3_compare_d4
+=== 13:19:56 q3_seeds: pipeline.validation.cli seeds --results v4_main v4_seed1 v4_seed2 v4_seed3 v4_seed4
+exit 0 q3_seeds
+=== 13:19:57 q3_weighted: pipeline.validation.cli weighted --results v4_main --dataset v4
+exit 0 q3_weighted
+=== 13:20:10 q3_figures: pipeline.validation.cli figures --results v4_main
+exit 0 q3_figures
+=== 13:20:12 q3_ej: pipeline.validation.experiments ej --model rf80
+exit 0 q3_ej
+=== 13:23:11 queue3 done

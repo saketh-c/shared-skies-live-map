@@ -1,0 +1,167 @@
+[features] AOD+met data found — 30 features (full v4).
+======================================================================
+LOADING AND ENGINEERING FEATURES
+======================================================================
+
+Loading p2_processed_v2.xls...
+  Raw rows: 412507, columns: 41
+Using v2 wind_speed (m/s) + precipitation already in dataset; skipping historical_weather.csv merge.
+  Wind speed: mean=5.76 m/s, non-zero=412301/412507
+  Precipitation: mean=2.22
+Engineering temporal features...
+Engineering feature interactions...
+Engineering spatial context features...
+  dist_to_nearest_sensor: median=3.6 km, max=164.3 km
+  dist_to_coast:          median=311.7 km
+  dist_to_urban:          median=38.8 km
+Sensor QC...
+  dropped 40 sensors / 11,509 rows (467 → 427 sensors, 412,507 → 400,998 rows)
+Engineering same-day MULTI-RADIUS neighbor PM features (this takes a minute)...
+  25km neighbor coverage: 83.3%   corr with pm25 = 0.757
+  50km neighbor coverage: 91.5%   corr with pm25 = 0.774
+  100km neighbor coverage: 96.2%   corr with pm25 = 0.784
+  HMS smoke merged: 142,595/400,998 rows with smoke (35.6%); tiers={0: np.int64(258403), 1: np.int64(128695), 2: np.int64(13126), 3: np.int64(774)}
+  aod merged: 85.8% coverage (rest median-filled)
+  cams_pm25 merged: 85.8% coverage (rest median-filled)
+  dust merged: 85.8% coverage (rest median-filled)
+  shortwave merged: 100.0% coverage
+  et0 merged: 100.0% coverage
+  cloud_cover merged: 100.0% coverage
+
+  Final rows: 400998
+  Features: 30
+  PM2.5 range: 0.00 – 183.20 µg/m³
+  Sensors: 427
+  TX membership: 310 in-Texas sensors (training targets), 117 out-of-Texas sensors kept as neighbors only (114,959 rows excluded from targets)
+loaded in 8s {"name": "production_v2", "sensors_in_table": 427, "sensors_passing_screen": 427, "sensors_failing_screen": 0, "target_sensors_in_texas": 310, "neighbour_only_sensors_outside_texas": 117, "target_rows": 285798, "days": 1947, "first_day": "2021-01-01", "last_day": "2026-05-01", "median_km_to_nearest_other_sensor": 3.43990147306854, "n_features": 30}
+    loso10                 site0      train 260050  test  25748  4s
+    loso10                 site1      train 253342  test  32456  7s
+    loso10                 site2      train 259379  test  26419  11s
+    loso10                 site3      train 256633  test  29165  15s
+    loso10                 site4      train 260612  test  25186  19s
+    loso10                 site5      train 257448  test  28350  23s
+    loso10                 site6      train 254639  test  31159  28s
+    loso10                 site7      train 261667  test  24131  32s
+    loso10                 site8      train 254426  test  31372  37s
+    loso10                 site9      train 253986  test  31812  41s
+
+loso10 on production_v2
+  method                    rows           r2         rmse          mae         bias  site_rank_r skill_vs_day    recall_17    recall_35
+  rf80                    285798        0.713        4.217        2.624        0.013        0.557        0.487        0.684        0.331
+  baseline:day_mean       285798        0.441        5.890        4.055       -0.822        0.097        0.000        0.269        0.000
+  baseline:nearest        285798        0.437        5.906        3.284        0.013        0.519       -0.006        0.711        0.539
+  baseline:nbr50          285798        0.664        4.566        2.824        0.041        0.513        0.399        0.674        0.394
+  baseline:idw            285798        0.677        4.473        2.661        0.053        0.567        0.423        0.706        0.450
+{'structural_ok': True, 'sensors_probed': 40, 'failures': [], 'tripwire_hits': []}
+    block_b100             block0     train 170141  test  85055  2s
+    block_b100             block1     train 210241  test  75245  5s
+    block_b100             block2     train 283679  test   2119  9s
+    block_b100             block3     train 210088  test  72306  11s
+    block_b100             block4     train 282898  test   2900  15s
+    block_b100             block5     train 279770  test   6028  19s
+    block_b100             block6     train 179051  test  30389  21s
+    block_b100             block7     train 269197  test   7997  24s
+    block_b100             block8     train 283529  test   2269  28s
+    block_b100             block9     train 284308  test   1490  32s
+
+block_b100 on production_v2
+  method                    rows           r2         rmse          mae         bias  site_rank_r skill_vs_day    recall_17    recall_35
+  rf80                    285798        0.438        5.904        4.208        0.212        0.216        0.147        0.397        0.096
+  baseline:day_mean       285798        0.341        6.392        4.434       -0.984       -0.077        0.000        0.202        0.000
+  baseline:nearest        285798        0.224        6.938        4.380        0.692        0.303       -0.178        0.625        0.405
+  baseline:nbr50          285798        0.341        6.392        4.434       -0.984       -0.077        0.000        0.202        0.000
+  baseline:idw            285798        0.500        5.567        3.763        0.247        0.114        0.241        0.557        0.240
+{'structural_ok': True, 'sensors_probed': 36, 'failures': [], 'tripwire_hits': []}
+    city_DFW_live          DFW        train 210241  test  70218  3s
+
+city_DFW_live on production_v2
+  method                    rows           r2         rmse          mae         bias  site_rank_r skill_vs_day    recall_17    recall_35
+  rf80                     70218        0.603        4.964        3.082       -0.177        0.126        0.275        0.568        0.074
+  baseline:day_mean        70218        0.453        5.831        3.969       -0.753        0.264        0.000        0.285        0.000
+  baseline:nearest         70218        0.208        7.013        3.754        0.208        0.213       -0.446        0.697        0.365
+  baseline:nbr50           70218        0.598        4.995        2.999        0.117        0.151        0.266        0.677        0.122
+  baseline:idw             70218        0.557        5.249        2.983        0.172        0.158        0.190        0.685        0.229
+{'structural_ok': True, 'sensors_probed': 4, 'failures': [], 'tripwire_hits': []}
+{
+ "loso10": {
+  "rf80": {
+   "r2": 0.7133,
+   "rmse": 4.217,
+   "n": 285798
+  },
+  "baseline:day_mean": {
+   "r2": 0.4407,
+   "rmse": 5.89,
+   "n": 285798
+  },
+  "baseline:nearest": {
+   "r2": 0.4375,
+   "rmse": 5.906,
+   "n": 285798
+  },
+  "baseline:nbr50": {
+   "r2": 0.6638,
+   "rmse": 4.566,
+   "n": 285798
+  },
+  "baseline:idw": {
+   "r2": 0.6774,
+   "rmse": 4.473,
+   "n": 285798
+  }
+ },
+ "block_b100": {
+  "rf80": {
+   "r2": 0.4379,
+   "rmse": 5.904,
+   "n": 285798
+  },
+  "baseline:day_mean": {
+   "r2": 0.3413,
+   "rmse": 6.392,
+   "n": 285798
+  },
+  "baseline:nearest": {
+   "r2": 0.2238,
+   "rmse": 6.938,
+   "n": 285798
+  },
+  "baseline:nbr50": {
+   "r2": 0.3413,
+   "rmse": 6.392,
+   "n": 285798
+  },
+  "baseline:idw": {
+   "r2": 0.5004,
+   "rmse": 5.567,
+   "n": 285798
+  }
+ },
+ "city_DFW_live": {
+  "rf80": {
+   "r2": 0.6034,
+   "rmse": 4.964,
+   "n": 70218
+  },
+  "baseline:day_mean": {
+   "r2": 0.4527,
+   "rmse": 5.831,
+   "n": 70218
+  },
+  "baseline:nearest": {
+   "r2": 0.2084,
+   "rmse": 7.013,
+   "n": 70218
+  },
+  "baseline:nbr50": {
+   "r2": 0.5984,
+   "rmse": 4.995,
+   "n": 70218
+  },
+  "baseline:idw": {
+   "r2": 0.5566,
+   "rmse": 5.249,
+   "n": 70218
+  }
+ }
+}

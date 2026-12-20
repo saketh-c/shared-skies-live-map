@@ -1,0 +1,14 @@
+curve rf80 {"optimistic": {"r2": 0.671, "mae": 2.967, "skill_vs_day": 0.44, "site_rank_r": 0.447, "rmse": 4.597}, "conservative": {"r2": 0.649, "mae": 3.106, "skill_vs_day": 0.417, "site_rank_r": 0.414, "rmse": 4.753}}
+curve baseline:day_mean {"optimistic": {"r2": 0.415, "mae": 4.243, "skill_vs_day": 0.0, "site_rank_r": 0.087, "rmse": 6.13}, "conservative": {"r2": 0.401, "mae": 4.297, "skill_vs_day": 0.0, "site_rank_r": 0.059, "rmse": 6.202}}
+curve baseline:nearest {"optimistic": {"r2": 0.37, "mae": 3.559, "skill_vs_day": -0.075, "site_rank_r": 0.391, "rmse": 6.36}, "conservative": {"r2": 0.337, "mae": 3.695, "skill_vs_day": -0.106, "site_rank_r": 0.35, "rmse": 6.525}}
+curve baseline:nbr50 {"optimistic": {"r2": 0.619, "mae": 3.106, "skill_vs_day": 0.352, "site_rank_r": 0.421, "rmse": 4.95}, "conservative": {"r2": 0.576, "mae": 3.33, "skill_vs_day": 0.299, "site_rank_r": 0.346, "rmse": 5.22}}
+curve baseline:idw {"optimistic": {"r2": 0.665, "mae": 2.858, "skill_vs_day": 0.428, "site_rank_r": 0.473, "rmse": 4.643}, "conservative": {"r2": 0.652, "mae": 2.977, "skill_vs_day": 0.421, "site_rank_r": 0.424, "rmse": 4.732}}
+curve baseline:kriging {"optimistic": {"r2": 0.688, "mae": 2.802, "skill_vs_day": 0.469, "site_rank_r": 0.487, "rmse": 4.475}, "conservative": {"r2": 0.669, "mae": 2.914, "skill_vs_day": 0.45, "site_rank_r": 0.454, "rmse": 4.611}}
+curve_year rf80 {"optimistic": {"r2": 0.651, "mae": 3.012, "skill_vs_day": 0.434, "site_rank_r": 0.484, "rmse": 4.619}, "conservative": {"r2": 0.623, "mae": 3.16, "skill_vs_day": 0.403, "site_rank_r": 0.451, "rmse": 4.797}}
+curve_year baseline:day_mean {"optimistic": {"r2": 0.385, "mae": 4.219, "skill_vs_day": 0.0, "site_rank_r": 0.197, "rmse": 6.127}, "conservative": {"r2": 0.373, "mae": 4.259, "skill_vs_day": 0.0, "site_rank_r": 0.169, "rmse": 6.185}}
+curve_year baseline:nearest {"optimistic": {"r2": 0.379, "mae": 3.632, "skill_vs_day": -0.007, "site_rank_r": 0.375, "rmse": 6.157}, "conservative": {"r2": 0.351, "mae": 3.772, "skill_vs_day": -0.031, "site_rank_r": 0.324, "rmse": 6.293}}
+curve_year baseline:nbr50 {"optimistic": {"r2": 0.609, "mae": 3.096, "skill_vs_day": 0.368, "site_rank_r": 0.44, "rmse": 4.885}, "conservative": {"r2": 0.563, "mae": 3.317, "skill_vs_day": 0.309, "site_rank_r": 0.378, "rmse": 5.165}}
+curve_year baseline:idw {"optimistic": {"r2": 0.651, "mae": 2.886, "skill_vs_day": 0.434, "site_rank_r": 0.502, "rmse": 4.616}, "conservative": {"r2": 0.635, "mae": 3.018, "skill_vs_day": 0.42, "site_rank_r": 0.437, "rmse": 4.722}}
+curve_year baseline:kriging {"optimistic": {"r2": 0.674, "mae": 2.827, "skill_vs_day": 0.471, "site_rank_r": 0.517, "rmse": 4.464}, "conservative": {"r2": 0.65, "mae": 2.948, "skill_vs_day": 0.444, "site_rank_r": 0.472, "rmse": 4.623}}
+wrote docs/validation/results/deployment_weighted_v4_main.json
+  23.70s user 23.42s system 375% cpu 12.533 total

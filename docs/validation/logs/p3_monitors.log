@@ -1,0 +1,132 @@
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+
+EPA monitors, sensors within 0 km removed (v4)
+  method                    rows       r2     rmse      mae     bias   rank_r | rescaled       r2      mae   rank_r
+  -- each method on the rows it can score
+  rf80                     22860   -0.059    7.093    4.126    0.919    0.264 |             0.187    3.104    0.264
+  rf300                    22860   -0.064    7.109    4.130    0.918    0.259 |             0.186    3.105    0.259
+  lgbm                     22860   -0.120    7.294    4.308    0.550    0.194 |             0.179    3.163    0.194
+  lgbm_l2                  22860   -0.087    7.185    4.195    0.872    0.233 |             0.188    3.114    0.233
+  xgb                      22860   -0.116    7.282    4.366    0.707    0.246 |             0.188    3.161    0.246
+  cat                      22860   -0.104    7.243    4.237    0.886    0.237 |             0.181    3.149    0.237
+  blend4                   22860   -0.064    7.109    4.130    0.918    0.259 |             0.186    3.105    0.259
+  baseline:day_mean        22860    0.007    6.870    3.873    0.159    0.020 |             0.087    3.617    0.020
+  baseline:nbr50           22860   -0.148    7.385    4.405    1.019    0.151 |             0.197    3.165    0.151
+  baseline:nearest         22860   -0.310    7.890    4.701    1.111    0.322 |             0.203    3.126    0.322
+  baseline:idw             22860   -0.119    7.291    4.356    1.369    0.332 |             0.228    3.040    0.332
+  baseline:kriging         22860   -0.099    7.225    4.285    1.281    0.278 |             0.216    3.052    0.278
+  baseline:epa_idw         22383    0.595    4.382    2.146    0.213    0.510 |                 -        -        -
+  -- every method on the same rows
+  rf80                     22383   -0.070    7.125    4.161    0.947    0.235 |             0.182    3.098    0.235
+  rf300                    22383   -0.076    7.142    4.167    0.946    0.230 |             0.180    3.100    0.230
+  lgbm                     22383   -0.133    7.330    4.351    0.584    0.154 |             0.174    3.156    0.154
+  lgbm_l2                  22383   -0.100    7.222    4.234    0.897    0.203 |             0.183    3.106    0.203
+  xgb                      22383   -0.129    7.318    4.407    0.740    0.213 |             0.183    3.154    0.213
+  cat                      22383   -0.118    7.281    4.276    0.910    0.207 |             0.176    3.140    0.207
+  blend4                   22383   -0.076    7.142    4.167    0.946    0.230 |             0.180    3.100    0.230
+  baseline:day_mean        22383    0.014    6.837    3.826    0.068    0.022 |             0.092    3.568    0.022
+  baseline:nbr50           22383   -0.161    7.421    4.439    1.038    0.106 |             0.193    3.154    0.106
+  baseline:nearest         22383   -0.328    7.934    4.743    1.134    0.286 |             0.199    3.107    0.286
+  baseline:idw             22383   -0.132    7.326    4.390    1.396    0.297 |             0.224    3.028    0.297
+  baseline:kriging         22383   -0.112    7.263    4.318    1.293    0.250 |             0.212    3.039    0.250
+  baseline:epa_idw         22383    0.595    4.382    2.146    0.213    0.510 |                 -        -        -
+
+EPA monitors, sensors within 25 km removed (v4)
+  method                    rows       r2     rmse      mae     bias   rank_r | rescaled       r2      mae   rank_r
+  -- each method on the rows it can score
+  rf80                     22860   -0.100    7.229    4.149    0.845    0.266 |             0.152    3.200    0.266
+  rf300                    22860   -0.103    7.240    4.157    0.856    0.262 |             0.151    3.203    0.262
+  lgbm                     22860   -0.135    7.342    4.207    0.371    0.193 |             0.136    3.270    0.193
+  lgbm_l2                  22860   -0.079    7.159    4.090    0.912    0.243 |             0.149    3.233    0.243
+  xgb                      22860   -0.154    7.404    4.380    0.824    0.202 |             0.152    3.259    0.202
+  cat                      22860   -0.104    7.241    4.175    0.954    0.223 |             0.153    3.240    0.223
+  blend4                   22860   -0.104    7.241    4.163    0.852    0.254 |             0.152    3.204    0.254
+  baseline:day_mean        22860   -0.007    6.916    3.912    0.112   -0.129 |             0.079    3.653   -0.129
+  baseline:nbr50           22860   -0.196    7.538    4.525    1.034    0.148 |             0.157    3.291    0.148
+  baseline:nearest         22860   -0.545    8.568    5.042    0.928    0.227 |             0.146    3.269    0.227
+  baseline:idw             22860   -0.164    7.437    4.365    1.000    0.256 |             0.178    3.150    0.256
+  baseline:kriging         22860   -0.155    7.407    4.343    1.132    0.260 |             0.180    3.141    0.260
+  baseline:epa_idw         22369    0.526    4.707    2.305   -0.192    0.369 |                 -        -        -
+  -- every method on the same rows
+  rf80                     22369   -0.109    7.203    4.165    0.873    0.237 |             0.151    3.179    0.237
+  rf300                    22369   -0.112    7.213    4.173    0.884    0.233 |             0.150    3.182    0.233
+  lgbm                     22369   -0.144    7.316    4.225    0.411    0.161 |             0.135    3.251    0.161
+  lgbm_l2                  22369   -0.087    7.132    4.099    0.928    0.213 |             0.149    3.209    0.213
+  xgb                      22369   -0.164    7.377    4.394    0.846    0.170 |             0.153    3.233    0.170
+  cat                      22369   -0.112    7.212    4.181    0.965    0.192 |             0.154    3.212    0.192
+  blend4                   22369   -0.113    7.215    4.179    0.880    0.225 |             0.151    3.183    0.225
+  baseline:day_mean        22369    0.003    6.830    3.861    0.025   -0.106 |             0.086    3.599   -0.106
+  baseline:nbr50           22369   -0.194    7.473    4.490    0.973    0.134 |             0.164    3.238    0.134
+  baseline:nearest         22369   -0.571    8.571    5.075    1.008    0.186 |             0.143    3.253    0.186
+  baseline:idw             22369   -0.175    7.412    4.380    1.077    0.216 |             0.177    3.138    0.216
+  baseline:kriging         22369   -0.168    7.390    4.357    1.132    0.231 |             0.181    3.113    0.231
+  baseline:epa_idw         22369    0.526    4.707    2.305   -0.192    0.369 |                 -        -        -
+
+EPA monitors, sensors within 50 km removed (v4)
+  method                    rows       r2     rmse      mae     bias   rank_r | rescaled       r2      mae   rank_r
+  -- each method on the rows it can score
+  rf80                     22860   -0.118    7.288    4.298    1.289    0.295 |             0.120    3.359    0.295
+  rf300                    22860   -0.121    7.297    4.310    1.312    0.294 |             0.120    3.365    0.294
+  lgbm                     22860   -0.165    7.439    4.310    0.603    0.229 |             0.117    3.388    0.229
+  lgbm_l2                  22860   -0.107    7.253    4.245    1.227    0.261 |             0.126    3.355    0.261
+  xgb                      22860   -0.211    7.585    4.496    0.811    0.238 |             0.120    3.387    0.238
+  cat                      22860   -0.131    7.330    4.318    1.282    0.257 |             0.129    3.353    0.257
+  blend4                   22860   -0.121    7.297    4.310    1.312    0.294 |             0.120    3.365    0.294
+  baseline:day_mean        22860   -0.015    6.946    3.940    0.069   -0.157 |             0.074    3.683   -0.157
+  baseline:nbr50           22860   -0.015    6.946    3.940    0.069   -0.157 |             0.074    3.683   -0.157
+  baseline:nearest         22860   -0.674    8.918    5.216    1.311    0.073 |             0.119    3.405    0.073
+  baseline:idw             22860   -0.179    7.485    4.382    1.004    0.265 |             0.157    3.250    0.265
+  baseline:kriging         22860   -0.162    7.429    4.341    1.126    0.319 |             0.167    3.198    0.319
+  baseline:epa_idw         20942    0.539    3.749    2.015   -0.160    0.357 |                 -        -        -
+  -- every method on the same rows
+  rf80                     20942   -0.064    5.695    3.976    1.980    0.459 |             0.266    3.013    0.459
+  rf300                    20942   -0.064    5.695    3.984    2.014    0.457 |             0.267    3.017    0.457
+  lgbm                     20942   -0.084    5.748    3.928    1.367    0.364 |             0.260    3.046    0.364
+  lgbm_l2                  20942   -0.055    5.670    3.923    1.913    0.415 |             0.271    3.009    0.415
+  xgb                      20942   -0.175    5.983    4.115    1.592    0.383 |             0.259    3.040    0.383
+  cat                      20942   -0.099    5.786    3.978    1.982    0.409 |             0.272    3.000    0.409
+  blend4                   20942   -0.064    5.695    3.984    2.014    0.457 |             0.267    3.017    0.457
+  baseline:day_mean        20942    0.015    5.479    3.582    0.207   -0.198 |             0.133    3.336   -0.198
+  baseline:nbr50           20942    0.015    5.479    3.582    0.207   -0.198 |             0.133    3.336   -0.198
+  baseline:nearest         20942   -1.005    7.818    4.910    2.153    0.150 |             0.220    3.086    0.150
+  baseline:idw             20942   -0.180    5.997    4.047    1.756    0.397 |             0.297    2.917    0.397
+  baseline:kriging         20942   -0.169    5.968    4.024    1.779    0.477 |             0.319    2.843    0.477
+  baseline:epa_idw         20942    0.539    3.749    2.015   -0.160    0.357 |                 -        -        -
+
+wrote docs/validation/results/v4_models.json
+  1587.06s user 558.62s system 489% cpu 7:18.25 total

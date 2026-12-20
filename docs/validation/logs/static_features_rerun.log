@@ -1,0 +1,6 @@
+[statics] sensors: 499 points, columns ['st_elev', 'st_road_km_1km', 'st_road_km_5km', 'st_nei_pm25_5km', 'st_nei_pm25_20km', 'st_pop_density', 'st_imperv_1km']
+[statics] monitors: 88 points, columns ['st_elev', 'st_road_km_1km', 'st_road_km_5km', 'st_nei_pm25_5km', 'st_nei_pm25_20km', 'st_pop_density', 'st_imperv_1km']
+[statics] tracts: 6896 points, columns ['st_elev', 'st_road_km_1km', 'st_road_km_5km', 'st_nei_pm25_5km', 'st_nei_pm25_20km', 'st_pop_density', 'st_imperv_1km']
+[statics] wrote pipeline/static_covariates.report.json
+.venv/bin/python pipeline/static_features.py  8.75s user 0.97s system 2% cpu 5:47.17 total
+exit 0

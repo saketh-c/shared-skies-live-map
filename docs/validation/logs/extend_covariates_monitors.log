@@ -1,0 +1,22 @@
+[smoke] 500/2045 days
+[smoke] 1000/2045 days
+[smoke] 1500/2045 days
+[smoke] 2000/2045 days
+{
+  "written_by": "pipeline/extend_covariates.py --points",
+  "tag": "monitors",
+  "points": 88,
+  "days": 2045,
+  "smoke_rows_nonzero": 67955,
+  "smoke_day_status": {
+    "download": {
+      "cached": 2045
+    },
+    "days": {
+      "no_polygons_near_texas": 120,
+      "ok": 1925
+    }
+  },
+  "cells_added": 17
+}
+exit 0

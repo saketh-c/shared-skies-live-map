@@ -1,0 +1,35 @@
+    block_b50              block0     train 193586  test  62850  3s
+    block_b50              block1     train 189914  test  66967  8s
+    block_b50              block2     train 223823  test  28487  12s
+    block_b50              block3     train 254362  test   2519  17s
+    block_b50              block4     train 178219  test  75447  20s
+    block_b50              block5     train 253786  test   3095  25s
+    block_b50              block6     train 252333  test   4548  29s
+    block_b50              block7     train 248351  test   8095  33s
+    block_b50              block8     train 254375  test   2506  38s
+    block_b50              block9     train 254514  test   2367  43s
+  block_b50    with the four source-proximity inputs: dR2 +0.0009 [-0.0025, +0.0042]
+    block_b25              block0     train 194031  test  62850  4s
+    block_b25              block1     train 189914  test  66967  8s
+    block_b25              block2     train 227970  test  28487  14s
+    block_b25              block3     train 254362  test   2519  26s
+    block_b25              block4     train 180465  test  75447  33s
+    block_b25              block5     train 253786  test   3095  43s
+    block_b25              block6     train 252333  test   4548  51s
+    block_b25              block7     train 248786  test   8095  58s
+    block_b25              block8     train 254375  test   2506  67s
+    block_b25              block9     train 254514  test   2367  76s
+  block_b25    with the four source-proximity inputs: dR2 -0.0015 [-0.0052, +0.0021]
+    loso10                 site0      train 234704  test  22177  5s
+    loso10                 site1      train 228274  test  28607  10s
+    loso10                 site2      train 233017  test  23864  18s
+    loso10                 site3      train 231211  test  25670  25s
+    loso10                 site4      train 229708  test  27173  31s
+    loso10                 site5      train 231800  test  25081  35s
+    loso10                 site6      train 227302  test  29579  40s
+    loso10                 site7      train 234077  test  22804  45s
+    loso10                 site8      train 232474  test  24407  51s
+    loso10                 site9      train 229362  test  27519  56s
+  loso10       with the four source-proximity inputs: dR2 -0.0003 [-0.0037, +0.0032]
+wrote docs/validation/results/ej_physical_ablation.json
+  779.96s user 15.54s system 442% cpu 2:59.83 total

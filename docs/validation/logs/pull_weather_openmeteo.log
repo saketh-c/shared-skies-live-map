@@ -1,0 +1,20 @@
+[weather] 176 sensors to cover, about 7258 call-weights in all
+[weather] 10/176 done, 0 failed, 645 weights spent this run
+[weather] 20/176 done, 0 failed, 1469 weights spent this run
+[weather] 30/176 done, 0 failed, 2240 weights spent this run
+[weather] 40/176 done, 0 failed, 2988 weights spent this run
+[weather] 50/176 done, 0 failed, 3543 weights spent this run
+[weather] 60/176 done, 0 failed, 4057 weights spent this run
+[weather] 70/176 done, 0 failed, 4510 weights spent this run
+[weather] 80/176 done, 0 failed, 4996 weights spent this run
+[weather] 90/176 done, 0 failed, 5436 weights spent this run
+[weather] 100/176 done, 0 failed, 5819 weights spent this run
+[weather] 110/176 done, 0 failed, 6125 weights spent this run
+[weather] 120/176 done, 0 failed, 6353 weights spent this run
+[weather] 130/176 done, 0 failed, 6483 weights spent this run
+[weather] 140/176 done, 0 failed, 6707 weights spent this run
+[weather] 150/176 done, 0 failed, 6902 weights spent this run
+[weather] 160/176 done, 0 failed, 7023 weights spent this run
+[weather] 170/176 done, 0 failed, 7132 weights spent this run
+[weather] finished: 176/176 cached, 0 failed, 7174 weights spent this run
+exit 0

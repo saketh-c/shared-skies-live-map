@@ -1,0 +1,16 @@
+  block_b0           rf80 0.694 [0.693, 0.694]  baseline:kriging 0.710 [0.710, 0.710]  baseline:idw 0.671 [0.671, 0.671]
+  block_b5           rf80 0.689 [0.689, 0.691]  baseline:kriging 0.700 [0.700, 0.700]  baseline:idw 0.685 [0.685, 0.685]
+  block_b10          rf80 0.680 [0.679, 0.681]  baseline:kriging 0.690 [0.690, 0.691]  baseline:idw 0.676 [0.676, 0.676]
+  block_b25          rf80 0.660 [0.660, 0.661]  baseline:kriging 0.667 [0.667, 0.667]  baseline:idw 0.661 [0.661, 0.661]
+  block_b50          rf80 0.596 [0.595, 0.598]  baseline:kriging 0.623 [0.623, 0.623]  baseline:idw 0.608 [0.608, 0.608]
+  block_b100         rf80 0.454 [0.452, 0.458]  baseline:kriging 0.581 [0.581, 0.581]  baseline:idw 0.536 [0.536, 0.536]
+  block_b150         rf80 0.420 [0.415, 0.421]  baseline:kriging 0.508 [0.508, 0.508]  baseline:idw 0.408 [0.408, 0.408]
+  block_b0_year      rf80 0.678 [0.678, 0.679]  baseline:kriging 0.702 [0.702, 0.703]  baseline:idw 0.660 [0.660, 0.660]
+  block_b5_year      rf80 0.672 [0.672, 0.673]  baseline:kriging 0.688 [0.688, 0.688]  baseline:idw 0.676 [0.676, 0.676]
+  block_b10_year     rf80 0.661 [0.660, 0.664]  baseline:kriging 0.674 [0.674, 0.674]  baseline:idw 0.663 [0.663, 0.663]
+  block_b25_year     rf80 0.629 [0.629, 0.629]  baseline:kriging 0.641 [0.641, 0.642]  baseline:idw 0.638 [0.638, 0.638]
+  block_b50_year     rf80 0.556 [0.555, 0.558]  baseline:kriging 0.598 [0.598, 0.598]  baseline:idw 0.580 [0.580, 0.580]
+  block_b100_year    rf80 0.413 [0.412, 0.416]  baseline:kriging 0.552 [0.552, 0.552]  baseline:idw 0.494 [0.494, 0.494]
+  block_b150_year    rf80 0.366 [0.360, 0.368]  baseline:kriging 0.473 [0.472, 0.474]  baseline:idw 0.394 [0.394, 0.394]
+wrote docs/validation/results/block_seed_robustness_v4_main.json
+  0.86s user 0.15s system 93% cpu 1.079 total

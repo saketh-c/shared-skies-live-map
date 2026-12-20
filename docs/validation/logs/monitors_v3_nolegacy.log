@@ -1,0 +1,32 @@
+
+EPA monitors, sensors within 0 km removed (v3_nolegacy)
+  method                    rows       r2     rmse      mae     bias   rank_r | rescaled       r2      mae   rank_r
+  rf80                     22860   -0.051    7.067    4.109    0.917    0.259 |             0.190    3.098    0.259
+  baseline:day_mean        22860    0.007    6.870    3.873    0.159    0.020 |             0.087    3.617    0.020
+  baseline:nbr50           22860   -0.148    7.385    4.405    1.019    0.151 |             0.197    3.165    0.151
+  baseline:nearest         22860   -0.310    7.890    4.701    1.111    0.322 |             0.203    3.126    0.322
+  baseline:idw             22860   -0.119    7.291    4.356    1.369    0.332 |             0.228    3.040    0.332
+  baseline:kriging         22860   -0.096    7.216    4.280    1.281    0.272 |             0.217    3.050    0.272
+  baseline:epa_idw         22383    0.595    4.382    2.146    0.213    0.510 |                 -        -        -
+
+EPA monitors, sensors within 25 km removed (v3_nolegacy)
+  method                    rows       r2     rmse      mae     bias   rank_r | rescaled       r2      mae   rank_r
+  rf80                     22860   -0.104    7.243    4.150    0.830    0.256 |             0.150    3.202    0.256
+  baseline:day_mean        22860   -0.007    6.916    3.912    0.112   -0.129 |             0.079    3.653   -0.129
+  baseline:nbr50           22860   -0.196    7.538    4.525    1.034    0.148 |             0.157    3.291    0.148
+  baseline:nearest         22860   -0.545    8.568    5.042    0.928    0.227 |             0.146    3.269    0.227
+  baseline:idw             22860   -0.164    7.437    4.365    1.000    0.256 |             0.178    3.150    0.256
+  baseline:kriging         22860   -0.152    7.398    4.338    1.134    0.263 |             0.181    3.142    0.263
+  baseline:epa_idw         22369    0.526    4.707    2.305   -0.192    0.369 |                 -        -        -
+
+EPA monitors, sensors within 50 km removed (v3_nolegacy)
+  method                    rows       r2     rmse      mae     bias   rank_r | rescaled       r2      mae   rank_r
+  rf80                     22860   -0.110    7.264    4.275    1.257    0.292 |             0.123    3.352    0.292
+  baseline:day_mean        22860   -0.015    6.946    3.940    0.069   -0.157 |             0.074    3.683   -0.157
+  baseline:nbr50           22860   -0.015    6.946    3.940    0.069   -0.157 |             0.074    3.683   -0.157
+  baseline:nearest         22860   -0.674    8.918    5.216    1.311    0.073 |             0.119    3.405    0.073
+  baseline:idw             22860   -0.179    7.485    4.382    1.004    0.265 |             0.157    3.250    0.265
+  baseline:kriging         22860   -0.160    7.423    4.339    1.133    0.320 |             0.167    3.201    0.320
+  baseline:epa_idw         20942    0.539    3.749    2.015   -0.160    0.357 |                 -        -        -
+
+wrote docs/validation/results/d3_v3_nolegacy.json

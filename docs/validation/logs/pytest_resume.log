@@ -1,0 +1,25 @@
+template_path = '/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/docs/validation/templates/PREREGISTRATION.md'
+
+    def render(template_path):
+        """(output path, block name or None, text, placeholders used)."""
+        with open(template_path) as f:
+            text = f.read()
+        m = HEADER_OUT.search(text)
+        if not m:
+            raise RenderError("%s: the first line must name the output" % template_path)
+        bad = hand_typed_numbers(text)
+        if bad:
+            raise RenderError("%s: numbers typed by hand (make them placeholders or declare them as literals): %s"
+                              % (os.path.basename(template_path), bad))
+        body = HEADER_LIT.sub("", HEADER_OUT.sub("", text, count=1)).lstrip("\n")
+        used = []
+        try:
+            body = fill(body, used)
+        except RenderError as e:
+>           raise RenderError("%s: %s" % (os.path.basename(template_path), e))
+E           pipeline.validation.render_docs.RenderError: PREREGISTRATION.md: no such results file: phase3_model_choice.json
+
+pipeline/validation/render_docs.py:138: RenderError
+=========================== short test summary info ============================
+FAILED tests/test_render_docs.py::test_the_committed_documents_match_the_results_files
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!

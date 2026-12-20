@@ -1,0 +1,13 @@
+=== 21:10:30 p3_single_b50: run --dataset v4 --models rf80 rf300 lgbm lgbm_l2 lgbm_rowstop xgb xgb_l2 cat --protocols block_b50 --out v4_models
+exit 0 p3_single_b50
+=== 21:21:22 p3_single_b25: run --dataset v4 --models rf80 rf300 lgbm lgbm_l2 lgbm_rowstop xgb xgb_l2 cat --protocols block_b25 --out v4_models
+exit 0 p3_single_b25
+=== 21:30:25 p3_single_diag: run --dataset v4 --models rf80 rf300 lgbm lgbm_l2 --protocols loso10 year block_b50_year --out v4_models
+exit 0 p3_single_diag
+=== 21:42:11 p3_all_b50: run --dataset v4 --models rf80 rf300 lgbm lgbm_l2 lgbm_rowstop xgb xgb_l2 cat blend4 --protocols block_b50 --out v4_models
+exit 0 p3_all_b50
+=== 22:06:54 p3_monitors: monitors --dataset v4 --models rf80 rf300 lgbm lgbm_l2 xgb cat blend4 --out v4_models
+exit 0 p3_monitors
+=== 22:14:13 p3_all_b25: run --dataset v4 --models rf80 rf300 lgbm lgbm_l2 lgbm_rowstop xgb xgb_l2 cat blend4 --protocols block_b25 --out v4_models
+exit 0 p3_all_b25
+=== 22:36:07 queue2 done

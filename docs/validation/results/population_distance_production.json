@@ -1,0 +1,35 @@
+{
+  "dataset": "production_v2",
+  "tracts": 6896,
+  "population": 29145505.0,
+  "sensors_used": 427,
+  "share_within_km": {
+    "5": 0.3275865009029694,
+    "10": 0.6004404795868179,
+    "25": 0.802916916347821,
+    "50": 0.9139440884623546,
+    "100": 0.9637217814548076,
+    "150": 0.9846238382213656
+  },
+  "bin_edges_km": [
+    0,
+    5,
+    10,
+    25,
+    50,
+    100,
+    150,
+    "inf"
+  ],
+  "bin_shares": [
+    0.3275865009029694,
+    0.27285397868384853,
+    0.2024764367610031,
+    0.11102717211453361,
+    0.04977769299245287,
+    0.020902056766558,
+    0.015376161778634476
+  ],
+  "median_km": 7.775878409478476,
+  "note": "tract population placed at the tract's internal point; nearest sensor of the table's screened pool, inside or outside Texas"
+}

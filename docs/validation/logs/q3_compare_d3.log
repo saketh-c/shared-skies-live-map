@@ -1,0 +1,7 @@
+  loso10           common rows 256881  R2 v3_asis 0.704 -> v3_nolegacy 0.711  (diff +0.008, 95% +0.003 to +0.012)
+  block_b25        common rows 256881  R2 v3_asis 0.655 -> v3_nolegacy 0.660  (diff +0.005, 95% +0.001 to +0.009)
+  block_b50        common rows 256881  R2 v3_asis 0.592 -> v3_nolegacy 0.595  (diff +0.003, 95% -0.000 to +0.005)
+  block_b100       common rows 256881  R2 v3_asis 0.450 -> v3_nolegacy 0.450  (diff +0.001, 95% -0.002 to +0.004)
+  year             common rows  92403  R2 v3_asis 0.700 -> v3_nolegacy 0.717  (diff +0.016, 95% +0.008 to +0.024)
+wrote docs/validation/results/compare_v3_asis_vs_v3_nolegacy_rf80.json
+  7.17s user 3.08s system 132% cpu 7.724 total

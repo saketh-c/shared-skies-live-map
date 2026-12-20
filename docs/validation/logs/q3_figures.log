@@ -1,0 +1,7 @@
+findfont: Failed to find font weight semibold for Helvetica Neue, now using 700.
+findfont: Failed to find font weight semibold for Arial, now using 700.
+findfont: Failed to find font weight semibold for DejaVu Sans, now using 700.
+wrote docs/validation/figures/r2_vs_distance.png
+wrote docs/validation/figures/r2_vs_distance_year.png
+wrote docs/validation/figures/sensor_correlation_vs_distance.png
+  1.13s user 0.16s system 78% cpu 1.631 total

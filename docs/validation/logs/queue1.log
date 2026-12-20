@@ -1,0 +1,19 @@
+=== 20:29:51 v4_main_rf80: run --dataset v4 --models rf80 --protocols all --out v4_main
+exit 0 v4_main_rf80
+=== 20:37:56 v4_monitors_rf80: monitors --dataset v4 --models rf80 --out v4_main
+exit 0 v4_monitors_rf80
+=== 20:38:17 v4_monitors_rf80_screened: monitors --dataset v4 --models rf80 --pool screened --out v4_monitors_screened_pool
+exit 0 v4_monitors_rf80_screened
+=== 20:38:37 v4_allrows_rf80: run --dataset v4_allrows --models rf80 --protocols loso10 curve year block_b50_year --out v4_allrows
+exit 0 v4_allrows_rf80
+=== 20:43:53 v4_qc2024_rf80: run --dataset v4_qc2024 --models rf80 --protocols year block_b25_year block_b50_year --out v4_qc2024
+exit 0 v4_qc2024_rf80
+=== 20:44:38 v4_seed1_rf80: run --dataset v4 --models rf80 --protocols curve curve_year --seed 1 --out v4_seed1 --no-monitors
+exit 0 v4_seed1_rf80
+=== 20:50:48 v4_seed2_rf80: run --dataset v4 --models rf80 --protocols curve curve_year --seed 2 --out v4_seed2 --no-monitors
+exit 0 v4_seed2_rf80
+=== 20:57:19 v4_seed3_rf80: run --dataset v4 --models rf80 --protocols curve curve_year --seed 3 --out v4_seed3 --no-monitors
+exit 0 v4_seed3_rf80
+=== 21:03:49 v4_seed4_rf80: run --dataset v4 --models rf80 --protocols curve curve_year --seed 4 --out v4_seed4 --no-monitors
+exit 0 v4_seed4_rf80
+=== 21:10:16 queue1 done

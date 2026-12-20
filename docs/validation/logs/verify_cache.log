@@ -1,0 +1,25 @@
+{"block_b50/rf80": {"cached": true, "same_finite_mask": true, "max_abs_diff": 0.0, "rows": 256881}, "block_b50/baseline:day_mean": {"max_abs_diff": 0.0, "same_finite_mask": true}, "block_b50/baseline:nbr50": {"max_abs_diff": 0.0, "same_finite_mask": true}, "block_b50/baseline:idw": {"max_abs_diff": 0.0, "same_finite_mask": true}, "block_b50/baseline:nearest": {"max_abs_diff": 0.0, "same_finite_mask": true}, "block_b50/baseline:kriging": {"max_abs_diff": 0.0, "same_finite_mask": true}}
+{"loso10/rf80": {"cached": true, "same_finite_mask": true, "max_abs_diff": 0.0, "rows": 256881}, "loso10/baseline:day_mean": {"max_abs_diff": 0.0, "same_finite_mask": true}, "loso10/baseline:nbr50": {"max_abs_diff": 0.0, "same_finite_mask": true}, "loso10/baseline:idw": {"max_abs_diff": 0.0, "same_finite_mask": true}, "loso10/baseline:nearest": {"max_abs_diff": 0.0, "same_finite_mask": true}}
+{"block_b25_year/rf80": {"cached": true, "same_finite_mask": true, "max_abs_diff": 0.0, "rows": 92403}, "block_b25_year/baseline:day_mean": {"max_abs_diff": 0.0, "same_finite_mask": true}, "block_b25_year/baseline:nbr50": {"max_abs_diff": 0.0, "same_finite_mask": true}, "block_b25_year/baseline:idw": {"max_abs_diff": 0.0, "same_finite_mask": true}, "block_b25_year/baseline:nearest": {"max_abs_diff": 0.0, "same_finite_mask": true}}
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/sklearn/utils/validation.py:2691: UserWarning: X does not have valid feature names, but LGBMRegressor was fitted with feature names
+  warnings.warn(
+{"block_b50/rf80": {"cached": true, "same_finite_mask": true, "max_abs_diff": 0.0, "rows": 256881}, "block_b50/baseline:day_mean": {"max_abs_diff": 0.0, "same_finite_mask": true}, "block_b50/baseline:nbr50": {"max_abs_diff": 0.0, "same_finite_mask": true}, "block_b50/baseline:idw": {"max_abs_diff": 0.0, "same_finite_mask": true}, "block_b50/baseline:nearest": {"max_abs_diff": 0.0, "same_finite_mask": true}, "block_b50/baseline:kriging": {"max_abs_diff": 0.0, "same_finite_mask": true}, "block_b50/lgbm_l2": {"cached": true, "same_finite_mask": true, "max_abs_diff": 0.0, "rows": 256881}}
+PYTHONPATH=. .venv/bin/python   855.05s user 109.11s system 513% cpu 3:07.62 total

@@ -1,0 +1,4 @@
+[weather] 12 sensors to cover, about 502 call-weights in all
+[weather] 10/12 done, 0 failed, 487 weights spent this run
+[weather] finished: 12/12 cached, 0 failed, 502 weights spent this run
+exit 0
