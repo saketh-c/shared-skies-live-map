@@ -48,6 +48,16 @@
       "humidity"
     ]
   },
+  "overlap_between_the_two_quotes": {
+    "legacy_sensors_also_never_refetched": 150,
+    "legacy_windows_inside_the_never_refetched_window": 150,
+    "legacy_sensor_days_wanted_inside": 37986,
+    "legacy_window_days_inside": 43608,
+    "legacy_sensors_not_covered": 12,
+    "legacy_sensor_days_wanted_not_covered": 1115,
+    "note": "the two quotes are not additive: a never_refetched run returns these legacy days too. --run legacy skips a sensor whose never_refetched file exists; run never_refetched first if both are wanted. The never-refetched 'at least' figure counts only days already in the table, which excludes these legacy days."
+  },
+  "budget_rule": "--budget is a total over every run (ledger file next to the outputs); every request sent is counted, also for sensors that PurpleAir refuses part way",
   "quotes": {
     "legacy_sensor_days_only": {
       "what": "the legacy 2025 sensor-days dropped from the table, refetched on the raw scale",

@@ -64,6 +64,23 @@ class _Ctx:
         return R()
 
 
+_P = {"atm": {"low": 1, "high": 1}, "full": {"low": 1, "high": 2}}
+STUB_PLAN = {"cost_model": "stub", "quotes": {
+    "legacy_sensor_days_only": {"sensor_days_wanted": 1, "sensors": 1, "points_expected": _P, "points_upper_bound": _P},
+    "august_plan_remainder": {"sensors": 1, "sensor_days": 1, "points": _P},
+    "sensors_never_refetched_local_list": {"sensors": 1, "of_them_in_texas": 1, "sensor_days_already_in_table": 1,
+                                           "sensor_days_upper_bound": 1, "points_expected_at_least": _P,
+                                           "points_upper_bound": _P}}}
+
+
+def _windows(rows):
+    """A plan's window table for the fake runs: (purpose, sensor, start, days)."""
+    return pd.DataFrame([{"purpose": p, "sensor_id": sid, "start": pd.Timestamp(t0),
+                          "end": pd.Timestamp(t0) + pd.Timedelta(days=n), "days_wanted": n, "days_in_window": n}
+                         for p, sid, t0, n in rows])
+
+
+
 @needs_meta
 def test_the_quote_follows_the_published_pricing_and_matches_the_table(rf):
     plan, win = rf.build_plan()
@@ -87,7 +104,6 @@ def test_the_quote_follows_the_published_pricing_and_matches_the_table(rf):
     assert legacy.start.min() >= pd.Timestamp("2025-01-01") and legacy.end.max() <= pd.Timestamp("2026-01-01")
 
 
-@needs_meta
 def test_nothing_is_fetched_without_the_spend_flag(rf, monkeypatch, capsys, tmp_path):
     called = []
 
@@ -98,8 +114,9 @@ def test_nothing_is_fetched_without_the_spend_flag(rf, monkeypatch, capsys, tmp_
     monkeypatch.setattr(rf.urllib.request, "urlopen", boom)
     for name in ("api_get", "fetch_sensor", "remaining_points", "test_one", "run"):
         monkeypatch.setattr(rf, name, boom)
-    monkeypatch.setattr(rf, "PLAN", str(tmp_path / "plan.json"))          # the committed plan files stay untouched
-    monkeypatch.setattr(rf, "WINDOWS", str(tmp_path / "windows.csv"))
+    # a stub plan, so this guard runs on a fresh clone too (the real plan needs an uncommitted cache)
+    monkeypatch.setattr(rf, "write_plan", lambda: (STUB_PLAN, None))
+    monkeypatch.setattr(rf, "_key", boom)                                   # the key must not even be read
     monkeypatch.setenv("PURPLEAIR_API_KEY", "SECRET-KEY-VALUE")
     assert rf.main([]) == 0
     assert rf.main(["--test-one"]) == 2
@@ -108,7 +125,19 @@ def test_nothing_is_fetched_without_the_spend_flag(rf, monkeypatch, capsys, tmp_
     assert called == []
     out = capsys.readouterr()
     assert "SECRET-KEY-VALUE" not in out.out and "SECRET-KEY-VALUE" not in out.err
-    assert os.path.exists(tmp_path / "plan.json")
+
+
+@needs_meta
+def test_printing_the_quote_writes_only_the_plan_files(rf, monkeypatch, tmp_path):
+    monkeypatch.setattr(rf, "PLAN", str(tmp_path / "plan.json"))            # the committed plan files stay untouched
+    monkeypatch.setattr(rf, "WINDOWS", str(tmp_path / "windows.csv"))
+    assert rf.main([]) == 0
+    plan = json.load(open(tmp_path / "plan.json"))
+    ov = plan["overlap_between_the_two_quotes"]
+    # the two quotes are not additive, and the plan says by how much
+    assert 0 < ov["legacy_sensor_days_wanted_inside"] <= plan["quotes"]["legacy_sensor_days_only"]["sensor_days_wanted"]
+    assert (ov["legacy_sensor_days_wanted_inside"] + ov["legacy_sensor_days_wanted_not_covered"]
+            == plan["quotes"]["legacy_sensor_days_only"]["sensor_days_wanted"])
 
 
 def test_the_guard_can_fail_a_replaced_opener_is_really_used(rf, monkeypatch):
@@ -124,18 +153,18 @@ def test_the_guard_can_fail_a_replaced_opener_is_really_used(rf, monkeypatch):
     assert len(seen) == 1 and "api.purpleair.com" in seen[0]
 
 
-@needs_meta
 def test_with_the_flag_the_fetch_functions_are_reached(rf, monkeypatch, tmp_path):
     """The other half of the guard: with --spend-points main() does call them
     (here replaced by a recorder, so nothing leaves the machine)."""
     calls = []
-    monkeypatch.setattr(rf, "test_one", lambda *a, **k: calls.append("test_one") or {})
-    monkeypatch.setattr(rf, "run", lambda *a, **k: calls.append("run") or {})
-    monkeypatch.setattr(rf, "PLAN", str(tmp_path / "plan.json"))
-    monkeypatch.setattr(rf, "WINDOWS", str(tmp_path / "windows.csv"))
+    monkeypatch.setattr(rf, "test_one", lambda *a, **k: calls.append(("test_one", k.get("fields_key"))) or {})
+    monkeypatch.setattr(rf, "run", lambda purpose, fields, budget: calls.append(("run", fields)) or {})
+    monkeypatch.setattr(rf, "write_plan", lambda: (STUB_PLAN, None))
     assert rf.main(["--test-one", "--spend-points"]) == 0
     assert rf.main(["--run", "legacy", "--budget", "10", "--spend-points"]) == 0
-    assert calls == ["test_one", "run"]
+    # the one-sensor test asks for all five fields (the only way to learn what `humidity` costs);
+    # a bulk run defaults to the two cheap ones
+    assert calls == [("test_one", "full"), ("run", "atm")]
     with pytest.raises(SystemExit):
         rf.main(["--run", "legacy", "--spend-points"])          # no budget, no fetch
 
@@ -172,3 +201,71 @@ def test_test_one_measures_the_charge(rf, monkeypatch, tmp_path):
     assert out["points_charged_measured"] == 44 and out["measured_points_per_row"] == 6.0      # humidity cost 2 here
     assert out["cost_model_holds"] is True
     assert fake.keys == {"k"}
+
+
+class FlakyAPI(FakeAPI):
+    """Refuses (HTTP 400) the Nth history request of chosen sensors, after charging nothing for it."""
+
+    def __init__(self, refuse_request=None, **kw):
+        super().__init__(**kw)
+        self.refuse_request, self.seen = refuse_request or {}, {}
+
+    def __call__(self, req, timeout=None, context=None):
+        if "/history" in req.full_url:
+            sid = int(req.full_url.split("/sensors/")[1].split("/")[0])
+            self.seen[sid] = self.seen.get(sid, 0) + 1
+            if self.refuse_request.get(sid) == self.seen[sid]:
+                self.calls.append(req.full_url)
+                raise urllib.error.HTTPError(req.full_url, 400, "x", {}, io.BytesIO(b""))
+        return super().__call__(req, timeout, context)
+
+
+def _run(rf, monkeypatch, tmp_path, windows, fake, purpose="never_refetched", budget=10 ** 9, fields="atm"):
+    monkeypatch.setenv("PURPLEAIR_API_KEY", "k")
+    monkeypatch.setattr(rf, "OUT_DIR", str(tmp_path / "out"))
+    monkeypatch.setattr(rf, "build_plan", lambda: ({}, windows))
+    return rf.run(purpose, fields, budget, opener=_Ctx(fake), sleep=0)
+
+
+def test_requests_already_paid_for_are_counted_and_kept_when_a_later_one_is_refused(rf, monkeypatch, tmp_path):
+    # sensor 1 needs three requests (800 days) and its third is refused; sensor 2 is fine
+    win = _windows([("never_refetched", 1, "2023-01-01", 800), ("never_refetched", 2, "2025-01-01", 100)])
+    fake = FlakyAPI(refuse_request={1: 3}, balance=10 ** 6)
+    out = _run(rf, monkeypatch, tmp_path, win, fake)
+    charged = 10 ** 6 - fake.balance
+    assert charged == (730 * 2 + 2 * 2) + (100 * 2 + 2)            # what the fake really took
+    assert out["points_by_the_cost_model"] >= charged               # the tool's count is never below it
+    assert out["sensors_fetched"] == 1 and out["sensors_refused_or_incomplete"] == 1
+    d = tmp_path / "out" / "atm"
+    part = pd.read_parquet(d / "never_refetched_1.parquet.partial")
+    assert len(part) == 730                                         # the paid rows were not thrown away
+    assert (d / "never_refetched_1.parquet.refused.json").exists() and not (d / "never_refetched_1.parquet").exists()
+    # a second run does not pay for the refused sensor again
+    n_calls = len(fake.calls)
+    out2 = _run(rf, monkeypatch, tmp_path, win, fake)
+    assert len(fake.calls) == n_calls and out2["points_by_the_cost_model"] == 0
+
+
+def test_the_budget_is_a_total_over_runs(rf, monkeypatch, tmp_path):
+    win = _windows([("never_refetched", i, "2025-01-01", 100) for i in (1, 2, 3)])
+    fake = FakeAPI(balance=10 ** 6)
+    one = 100 * 2 + 2
+    out = _run(rf, monkeypatch, tmp_path, win, fake, budget=2 * one + 50)
+    assert out["sensors_fetched"] == 2
+    out2 = _run(rf, monkeypatch, tmp_path, win, fake, budget=2 * one + 50)      # the same budget again
+    assert out2["sensors_fetched"] == 0                                         # nothing left of it
+    assert 10 ** 6 - fake.balance == 2 * one
+    assert rf.read_ledger()["points_by_the_cost_model"] == 2 * one
+    out3 = _run(rf, monkeypatch, tmp_path, win, fake, budget=3 * one)
+    assert out3["sensors_fetched"] == 1 and out3["points_by_the_cost_model_all_runs"] == 3 * one
+
+
+def test_a_legacy_run_does_not_buy_days_a_never_refetched_file_already_holds(rf, monkeypatch, tmp_path):
+    win = _windows([("never_refetched", 7, "2024-01-01", 300), ("legacy", 7, "2024-03-01", 60),
+                    ("legacy", 8, "2024-03-01", 60)])
+    fake = FakeAPI(balance=10 ** 6)
+    _run(rf, monkeypatch, tmp_path, win, fake, purpose="never_refetched")
+    before = len(fake.calls)
+    out = _run(rf, monkeypatch, tmp_path, win, fake, purpose="legacy")
+    assert out["sensors_fetched"] == 1                              # sensor 8 only
+    assert len(fake.calls) == before + 1 and "/sensors/8/" in fake.calls[-1]

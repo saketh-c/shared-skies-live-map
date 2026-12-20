@@ -2,7 +2,7 @@
 with an explicit flag) fetch.
 
     python pipeline/purpleair_refetch.py                 # plan + quote, no network, spends nothing
-    python pipeline/purpleair_refetch.py --test-one --spend-points
+    python pipeline/purpleair_refetch.py --test-one --spend-points          # all five fields, two weeks, one sensor
     python pipeline/purpleair_refetch.py --run legacy --fields atm --spend-points --budget 100000
 
 NOTHING here spends points unless --spend-points is given. Spending points is
@@ -175,6 +175,20 @@ def build_plan():
 
     leg_w = win[win.purpose == "legacy"]
     nr = win[win.purpose == "never_refetched"]
+    # Most legacy sensors were also never refetched, and their legacy window lies
+    # inside their never_refetched window: buying both would pay for those days twice.
+    both = leg_w.merge(nr[["sensor_id", "start", "end"]], on="sensor_id", suffixes=("", "_nr"))
+    inside = both[(both["start"] >= both["start_nr"]) & (both["end"] <= both["end_nr"])]
+    overlap = {"legacy_sensors_also_never_refetched": int(len(both)),
+               "legacy_windows_inside_the_never_refetched_window": int(len(inside)),
+               "legacy_sensor_days_wanted_inside": int(inside["days_wanted"].sum()),
+               "legacy_window_days_inside": int(inside["days_in_window"].sum()),
+               "legacy_sensors_not_covered": int(len(leg_w) - len(inside)),
+               "legacy_sensor_days_wanted_not_covered": int(leg_w["days_wanted"].sum() - inside["days_wanted"].sum()),
+               "note": "the two quotes are not additive: a never_refetched run returns these legacy days "
+                       "too. --run legacy skips a sensor whose never_refetched file exists; run "
+                       "never_refetched first if both are wanted. The never-refetched 'at least' figure "
+                       "counts only days already in the table, which excludes these legacy days."}
     remaining_aug = {k: AUGUST_SELECTED[k] - AUGUST_LANDED[k] for k in AUGUST_SELECTED}
     req_leg, req_nr = n_requests(leg_w.days_in_window), n_requests(nr.days_in_window)
     # the August remainder cannot be listed here; allow the table window's full length per sensor
@@ -190,6 +204,9 @@ def build_plan():
         "points_per_row": {k: {"low": per_row(k), "high": per_row(k, True)} for k in FIELDS},
         "field_costs": {f: {"low": c[0], "high": c[1]} for f, c in FIELD_COST.items()},
         "fields": FIELDS,
+        "overlap_between_the_two_quotes": overlap,
+        "budget_rule": "--budget is a total over every run (ledger file next to the outputs); every request "
+                       "sent is counted, also for sensors that PurpleAir refuses part way",
         "quotes": {
             "legacy_sensor_days_only": {
                 "what": "the legacy 2025 sensor-days dropped from the table, refetched on the raw scale",
@@ -285,28 +302,45 @@ def remaining_points(key, opener=None):
 
 
 def fetch_sensor(sensor_id, start, end, fields, key, opener=None, sleep=CALL_SLEEP):
-    """Daily averages for one sensor over [start, end). Returns (frame, rows)."""
-    chunks, cur = [], pd.Timestamp(start)
+    """Daily averages for one sensor over [start, end). Returns (frame, rows).
+
+    The frame's attrs say what happened: "requests" (history requests that were
+    sent, each of which may have been charged) and "complete" (False when a
+    later request was refused or kept failing; the rows already received are
+    still returned, because they were paid for). (None, 0) only when the very
+    first request was refused: the sensor is gone or private.
+    """
+    chunks, cur, requests, complete, why = [], pd.Timestamp(start), 0, True, None
     end = pd.Timestamp(end)
     while cur < end:
         nxt = min(cur + pd.Timedelta(days=MAX_WINDOW_DAYS), end)
-        j = api_get("sensors/%d/history" % sensor_id,
-                    {"start_timestamp": int(cur.tz_localize("UTC").timestamp()),
-                     "end_timestamp": int(nxt.tz_localize("UTC").timestamp()),
-                     "average": 1440, "fields": ",".join(fields)}, key, opener)
+        requests += 1
+        try:
+            j = api_get("sensors/%d/history" % sensor_id,
+                        {"start_timestamp": int(cur.tz_localize("UTC").timestamp()),
+                         "end_timestamp": int(nxt.tz_localize("UTC").timestamp()),
+                         "average": 1440, "fields": ",".join(fields)}, key, opener)
+        except RuntimeError as e:            # kept failing; OutOfPoints and a rejected key still halt
+            j, why = None, str(e)
         if j is None:
-            return None, 0
+            if not chunks and requests == 1 and why is None:
+                return None, 0
+            complete, why = False, why or "a later request was refused"
+            break
         if j.get("data"):
             chunks.append(pd.DataFrame(j["data"], columns=j["fields"]))
         cur = nxt
         if sleep:
             time.sleep(sleep)
-    if not chunks:
-        return pd.DataFrame(columns=["time_stamp"] + list(fields)), 0
-    df = pd.concat(chunks, ignore_index=True)
-    df["date"] = pd.to_datetime(df["time_stamp"], unit="s", utc=True).dt.tz_convert(None).dt.normalize()
-    df["sensor_id"] = int(sensor_id)
-    return df.sort_values("date").reset_index(drop=True), int(len(df))
+    if chunks:
+        df = pd.concat(chunks, ignore_index=True)
+        df["date"] = pd.to_datetime(df["time_stamp"], unit="s", utc=True).dt.tz_convert(None).dt.normalize()
+        df["sensor_id"] = int(sensor_id)
+        df = df.sort_values("date").reset_index(drop=True)
+    else:
+        df = pd.DataFrame(columns=["time_stamp"] + list(fields))
+    df.attrs.update({"requests": requests, "complete": complete, "why_incomplete": why})
+    return df, int(len(df))
 
 
 def test_one(sensor_id=None, days=14, fields_key="full", opener=None):
@@ -321,7 +355,7 @@ def test_one(sensor_id=None, days=14, fields_key="full", opener=None):
     df, rows = fetch_sensor(sensor_id, start, start + pd.Timedelta(days=days), fields, key, opener)
     time.sleep(5 if opener is None else 0)      # let the balance settle on the real API
     after = remaining_points(key, opener)
-    reqs = n_requests([days])
+    reqs = int(df.attrs.get("requests", n_requests([days]))) if df is not None else 1
     model = {"low": rows * per_row(fields_key) + BASE_COST_PER_REQUEST * reqs,
              "high": rows * per_row(fields_key, True) + BASE_COST_PER_REQUEST * reqs}
     out = {"written_by": "pipeline/purpleair_refetch.py --test-one", "sensor_id": sensor_id,
@@ -341,46 +375,107 @@ def test_one(sensor_id=None, days=14, fields_key="full", opener=None):
     return out
 
 
+def _ledger_path():
+    return os.path.join(OUT_DIR, "ledger.json")
+
+
+def read_ledger():
+    """Points spent so far by the cost model, over every earlier --run."""
+    try:
+        with open(_ledger_path()) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {"points_by_the_cost_model": 0, "runs": []}
+
+
+def _write_ledger(led):
+    os.makedirs(OUT_DIR, exist_ok=True)
+    tmp = _ledger_path() + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(led, f, indent=2)
+    os.replace(tmp, _ledger_path())
+
+
 def run(purpose, fields_key, budget, opener=None, sleep=CALL_SLEEP):
-    """Fetch every planned window for one purpose. Resumable: a sensor whose
-    file exists is skipped. Stops before the budget would be exceeded."""
+    """Fetch every planned window for one purpose.
+
+    --budget is the most this tool may spend IN TOTAL, over this and every
+    earlier run: the running total is kept in a ledger file next to the
+    outputs. Every request that was sent is counted, whether or not the sensor
+    finished. A sensor whose file exists is skipped; so is one that PurpleAir
+    refused (a marker file is written), and, for the legacy purpose, one whose
+    never_refetched file already covers the same days.
+    """
     key = _key()
     _, win = build_plan()
     todo = win[win.purpose == purpose]
     fields = FIELDS[fields_key]
     out_dir = os.path.join(OUT_DIR, fields_key)
     os.makedirs(out_dir, exist_ok=True)
-    spent = done = 0
+    led = read_ledger()
+    before = int(led["points_by_the_cost_model"])
+    spent = done = refused = 0
+
+    def charge(rows, requests):
+        nonlocal spent
+        spent += rows * per_row(fields_key, True) + BASE_COST_PER_REQUEST * requests
+        led["points_by_the_cost_model"] = before + spent
+        _write_ledger(led)                   # after every sensor, so a crash loses nothing
+
     for r in todo.itertuples(index=False):
         dest = os.path.join(out_dir, "%s_%d.parquet" % (purpose, r.sensor_id))
-        if os.path.exists(dest):
+        if os.path.exists(dest) or os.path.exists(dest + ".refused.json"):
             continue
+        if purpose == "legacy" and os.path.exists(os.path.join(out_dir, "never_refetched_%d.parquet" % r.sensor_id)):
+            continue                         # that file holds these days already
         worst = r.days_in_window * per_row(fields_key, True) + BASE_COST_PER_REQUEST * n_requests([r.days_in_window])
-        if spent + worst > budget:
+        if before + spent + worst > budget:
             print("[refetch] stopping: the next sensor could cost %d points and %d of the %d budget "
-                  "is spent" % (worst, spent, budget))
+                  "is spent (%d of it in earlier runs)" % (worst, before + spent, budget, before))
             break
         df, rows = fetch_sensor(r.sensor_id, r.start, r.end, fields, key, opener, sleep)
         if df is None:
+            charge(0, 1)                     # the refused request may still have cost its base points
+            with open(dest + ".refused.json", "w") as f:
+                json.dump({"sensor_id": int(r.sensor_id), "why": "gone or private"}, f)
+            refused += 1
             print("[refetch] sensor %d: gone or private, skipped" % r.sensor_id)
             continue
-        tmp = dest + ".tmp"
+        charge(rows, int(df.attrs.get("requests", n_requests([r.days_in_window]))))
+        complete = bool(df.attrs.get("complete", True))
+        target = dest if complete else dest + ".partial"
+        tmp = target + ".tmp"
         df.to_parquet(tmp, index=False)
-        os.replace(tmp, dest)
-        spent += rows * per_row(fields_key, True) + BASE_COST_PER_REQUEST * n_requests([r.days_in_window])
+        os.replace(tmp, target)
+        if not complete:
+            with open(dest + ".refused.json", "w") as f:
+                json.dump({"sensor_id": int(r.sensor_id), "why": df.attrs.get("why_incomplete"),
+                           "rows_kept_in": os.path.basename(target)}, f)
+            refused += 1
+            print("[refetch] sensor %d: stopped part way (%s); %d rows kept" %
+                  (r.sensor_id, df.attrs.get("why_incomplete"), rows))
+            continue
         done += 1
         if done % 20 == 0:
             print("[refetch] %d sensors, about %d points by the cost model" % (done, spent), flush=True)
-    return {"purpose": purpose, "fields": fields, "sensors_fetched": done, "points_by_the_cost_model": spent}
+    led.setdefault("runs", []).append({"purpose": purpose, "fields": fields_key, "sensors_fetched": done,
+                                       "sensors_refused_or_incomplete": refused, "points_by_the_cost_model": spent})
+    _write_ledger(led)
+    return {"purpose": purpose, "fields": fields, "sensors_fetched": done,
+            "sensors_refused_or_incomplete": refused, "points_by_the_cost_model": spent,
+            "points_by_the_cost_model_all_runs": before + spent}
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--test-one", action="store_true", help="measure the charge on one sensor")
     ap.add_argument("--run", choices=["legacy", "never_refetched"])
-    ap.add_argument("--fields", choices=list(FIELDS), default="atm")
+    ap.add_argument("--fields", choices=list(FIELDS), default=None,
+                    help="default: full for --test-one (it is the only way to measure what `humidity` "
+                         "costs), atm for --run")
     ap.add_argument("--sensor", type=int)
-    ap.add_argument("--budget", type=int, default=0, help="most points --run may spend, by the cost model")
+    ap.add_argument("--budget", type=int, default=0,
+                    help="most points --run may spend IN TOTAL over this and earlier runs, by the cost model")
     ap.add_argument("--spend-points", action="store_true",
                     help="required for anything that calls PurpleAir (Gate A: owner approval first)")
     a = ap.parse_args(argv)
@@ -413,11 +508,11 @@ def main(argv=None):
         print("\nNot calling PurpleAir: --spend-points was not given.")
         return 2
     if a.test_one:
-        print(json.dumps(test_one(a.sensor, fields_key=a.fields), indent=2))
+        print(json.dumps(test_one(a.sensor, fields_key=a.fields or "full"), indent=2))
     if a.run:
         if a.budget <= 0:
             raise SystemExit("--run needs --budget POINTS")
-        print(json.dumps(run(a.run, a.fields, a.budget), indent=2))
+        print(json.dumps(run(a.run, a.fields or "atm", a.budget), indent=2))
     return 0
 
 
