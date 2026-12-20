@@ -1,0 +1,16 @@
+# Extra libraries for the research side of the repo: the validation harness
+# (pipeline/validation), its figures, the CMAQ adapter and the weather pulls.
+# The live server does not need any of these (backend/requirements.txt is its
+# list and stays the only thing Render installs).
+#
+#   pip install -r backend/requirements.txt -r pipeline/requirements-research.txt
+#
+# Tests that need one of these skip themselves when it is absent.
+matplotlib==3.11.2
+netCDF4==1.7.6
+pyproj==3.8.0
+pykrige==1.7.3
+certifi==2026.11.20
+xlrd==2.0.2
+pytest==9.1.1
+pytest-asyncio==1.4.0
