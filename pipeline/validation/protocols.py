@@ -23,6 +23,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import hashlib
+
 import numpy as np
 from sklearn.cluster import KMeans
 
@@ -51,30 +53,51 @@ def site_groups(ds, k=C.N_SITE_FOLDS, seed=0):
     return grp
 
 
+LAYOUT_MIN_MOVED = 0.10      # a new block layout moves >= 10% of target sensors away from every earlier one
+_LAYOUTS = {}
+
+
 def _partition_key(labels):
     """A partition as a tuple that ignores how k-means numbered the blocks."""
     first = {}
     return tuple(first.setdefault(v, len(first)) for v in labels)
 
 
-def block_layout_state(ds, k=C.N_BLOCKS, seed=0, max_states=1000):
-    """(random_state, labels) of block layout number `seed`: the seed-th
-    DISTINCT partition k-means (10 restarts) returns over random_state 0, 1,
-    2, ... K-means lands on the same partition from most random states (on the
-    repaired table random_state 0, 2, 3 and 4 all give one partition), so a
-    new seed alone is not a new layout and a re-check on it checks nothing.
-    Layout 0 is random_state 0, as it always was."""
+def sensors_moved(a, b, k=C.N_BLOCKS):
+    """Sensors in a different block in partition b than in a, after matching
+    b's blocks to a's (the matching that keeps the most sensors in place)."""
+    from scipy.optimize import linear_sum_assignment
+    M = np.zeros((k, k), int)
+    np.add.at(M, (np.asarray(a), np.asarray(b)), 1)
+    r, c = linear_sum_assignment(-M)
+    return int(len(a) - M[r, c].sum())
+
+
+def block_layout_state(ds, k=C.N_BLOCKS, seed=0, max_states=5000):
+    """(random_state, labels) of block layout number `seed`.
+
+    Layout 0 is k-means with 10 restarts and random_state 0, as it always was.
+    Layout j >= 1 is the first single-start k-means partition, over
+    random_state 1, 2, ..., that puts at least LAYOUT_MIN_MOVED of the target
+    sensors in a different block from EVERY earlier layout. A new seed alone is
+    not a new layout: with 10 restarts k-means returns the same partition, or
+    one a few sensors away, from almost every random_state (on the repaired
+    table 85 of 200 states give layout 0 exactly and 103 more move 1 to 4 of
+    273 sensors), and a re-check on such a layout checks nothing."""
     tx = np.where(ds.target_ok)[0]
-    seen = set()
-    for r in range(max_states):
-        labels = KMeans(k, n_init=10, random_state=r).fit_predict(ds.xy[tx])
-        key = _partition_key(labels)
-        if key in seen:
-            continue
-        seen.add(key)
-        if len(seen) == seed + 1:
-            return r, labels
-    raise RuntimeError("fewer than %d distinct block layouts in %d k-means runs" % (seed + 1, max_states))
+    xy = np.ascontiguousarray(ds.xy[tx])
+    key = (hashlib.sha1(xy.tobytes()).hexdigest(), k)
+    chosen = _LAYOUTS.setdefault(key, [(0, KMeans(k, n_init=10, random_state=0).fit_predict(xy))])
+    need = int(np.ceil(LAYOUT_MIN_MOVED * len(tx)))
+    r = chosen[-1][0] + 1 if len(chosen) > 1 else 1
+    while len(chosen) <= seed:
+        if r >= max_states:
+            raise RuntimeError("only %d block layouts %d sensors apart in %d k-means runs" % (len(chosen), need, r))
+        lab = KMeans(k, n_init=1, random_state=r).fit_predict(xy)
+        if all(sensors_moved(c, lab, k) >= need for _, c in chosen):
+            chosen.append((r, lab))
+        r += 1
+    return chosen[seed]
 
 
 def block_groups(ds, k=C.N_BLOCKS, seed=0):

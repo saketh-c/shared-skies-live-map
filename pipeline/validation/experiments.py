@@ -302,7 +302,8 @@ def run_layouts(model, names, seeds=(1, 2, 3, 4), n_boot=C.N_BOOT, out="phase4_c
         if old and any("block_layout_random_state" not in v for v in old.values()):
             blk["other_block_layouts_superseded"] = {
                 "why": "seeds 2, 3 and 4 gave the same k-means partition as seed 0, so only seed 1 "
-                       "was another layout; replaced by distinct layouts (protocols.block_layout_state)",
+                       "was another layout; replaced by layouts that each put at least 10% of the "
+                       "target sensors in other blocks than every earlier one (protocols.block_layout_state)",
                 "results": old}
         blk["other_block_layouts"] = res
         gains = [v["minus_reference_r2"]["diff"] for v in res.values()]

@@ -23,8 +23,12 @@ def test_every_block_layout_is_a_different_partition():
         return sorted(tuple(np.where(f.test_sensors)[0]) for f in protocols.build(ds, "block_b25", seed=seed))
     layouts = [part(s) for s in range(5)]
     assert all(layouts[i] != layouts[j] for i in range(5) for j in range(i))
-    from sklearn.cluster import KMeans                                  # layout 0 is unchanged
     tx = np.where(ds.target_ok)[0]
+    labs = [protocols.block_groups(ds, seed=s)[tx] for s in range(5)]
+    need = int(np.ceil(protocols.LAYOUT_MIN_MOVED * len(tx)))
+    assert all(protocols.sensors_moved(labs[i], labs[j]) >= need for i in range(5) for j in range(i))
+    assert protocols.sensors_moved(labs[0], labs[0][::-1][::-1]) == 0
+    from sklearn.cluster import KMeans                                  # layout 0 is unchanged
     km = KMeans(C.N_BLOCKS, n_init=10, random_state=0).fit_predict(ds.xy[tx])
     assert protocols.block_layout_state(ds, seed=0)[0] == 0
     assert protocols._partition_key(protocols.block_groups(ds, seed=0)[tx]) == protocols._partition_key(km)
