@@ -54,3 +54,20 @@ def test_paired_humidity_compares_the_same_sensor_and_day():
     assert abs(out["all"]["nasa_power_minus_open_meteo"] - expect) < 1e-9
     r = "dfw_%g_km" % C.CITIES["DFW"][2]
     assert out[r]["sensor_days"] == 8 and abs(out[r]["nasa_power_minus_open_meteo"] - 6.0) < 1e-9
+
+
+def test_nearest_sensor_by_row_weights_busy_sensors_and_uses_that_days_reporters():
+    """Three sensors on a line 0, 10 and 30 km apart. Sensor 0 reports on
+    three days, sensor 1 on one and sensor 2 on two."""
+    from types import SimpleNamespace
+    DK = np.array([[-1.0, 10.0, 30.0], [10.0, -1.0, 20.0], [30.0, 20.0, -1.0]])
+    M = np.array([[1, 1, 0], [1, 0, 1], [1, 0, 1]], float)      # days x sensors
+    di, si = np.nonzero(M)
+    ds = SimpleNamespace(DK=DK, M=M, si=si, di=di, pool_ok=np.ones(3, bool), target_ok=np.ones(3, bool))
+    r = D.nearest_sensor_by_row(ds)
+    assert r["texas_target_rows"] == 6
+    # rows: s0 x3 (10 km each), s1 x1 (10), s2 x2 (20) -> median 10
+    assert r["texas_target_rows_to_any_screened_sensor"] == 10.0
+    # same day: day0 s0-s1 10/10; day1 s0-s2 30/30; day2 s0-s2 30/30 -> median 30
+    assert r["texas_target_rows_to_screened_sensor_reporting_that_day"] == 30.0
+    assert r["texas_target_rows_with_no_other_sensor_reporting_that_day"] == 0

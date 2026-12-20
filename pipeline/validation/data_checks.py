@@ -135,12 +135,35 @@ def nearest_sensor(ds):
     tgt, pool = ds.target_ok, ds.pool_ok
     tx = ds.in_tx
     f = lambda rows, cols: float(np.median(D[np.ix_(rows, cols)].min(axis=1)))
-    return {"texas_target_to_any_screened_sensor": f(tgt, pool),
-            "texas_target_to_texas_target": f(tgt, tgt),
-            "any_screened_to_any_screened": f(pool, pool),
-            "texas_sensor_to_any_sensor_in_the_table": f(tx, np.ones(ds.S, bool)),
-            "any_sensor_to_any_sensor_in_the_table": f(np.ones(ds.S, bool), np.ones(ds.S, bool)),
-            "sensors_in_the_table": int(ds.S), "screened": int(pool.sum()), "texas_targets": int(tgt.sum())}
+    out = {"texas_target_to_any_screened_sensor": f(tgt, pool),
+           "texas_target_to_texas_target": f(tgt, tgt),
+           "any_screened_to_any_screened": f(pool, pool),
+           "texas_sensor_to_any_sensor_in_the_table": f(tx, np.ones(ds.S, bool)),
+           "any_sensor_to_any_sensor_in_the_table": f(np.ones(ds.S, bool), np.ones(ds.S, bool)),
+           "sensors_in_the_table": int(ds.S), "screened": int(pool.sum()), "texas_targets": int(tgt.sum())}
+    out.update(nearest_sensor_by_row(ds))
+    return out
+
+
+def nearest_sensor_by_row(ds):
+    """The same median taken over the Texas target rows (sensor-days) instead
+    of over sensors, so busy sensors count more: to the nearest screened
+    sensor, and to the nearest screened sensor that reported that same day
+    (the neighbour a leave-one-sensor-out fold actually keeps)."""
+    D = np.where(ds.DK >= 0, ds.DK, np.inf)
+    rows = np.where(ds.target_ok[ds.si])[0]
+    si, di = ds.si[rows], ds.di[rows]
+    static = D[:, ds.pool_ok].min(axis=1)[si]
+    same = np.full(len(rows), np.inf)
+    for d in np.unique(di):
+        k = np.where(di == d)[0]
+        rep = np.where(ds.M[d] > 0)[0]          # screened sensors with a reading that day
+        if len(rep):
+            same[k] = D[np.ix_(si[k], rep)].min(axis=1)
+    return {"texas_target_rows": int(len(rows)),
+            "texas_target_rows_to_any_screened_sensor": float(np.median(static)),
+            "texas_target_rows_to_screened_sensor_reporting_that_day": float(np.median(same)),
+            "texas_target_rows_with_no_other_sensor_reporting_that_day": int(np.isinf(same).sum())}
 
 
 def oddities(ds, frame):
