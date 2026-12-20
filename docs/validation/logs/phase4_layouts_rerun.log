@@ -1,0 +1,46 @@
+    block_b50              block0     train 195322  test  61559  3s
+    block_b50              block1     train 201415  test  29358  6s
+    block_b50              block2     train 254362  test   2519  10s
+    block_b50              block3     train 223823  test  28487  13s
+    block_b50              block4     train 251280  test   5601  17s
+    block_b50              block5     train 252333  test   4548  20s
+    block_b50              block6     train 247807  test   9074  24s
+    block_b50              block7     train 178219  test  75447  26s
+    block_b50              block8     train 254514  test   2367  30s
+    block_b50              block9     train 191119  test  37921  32s
+  idw_input              block layout 1: dR2 +0.0231 [+0.0190, +0.0269]
+    block_b50              block0     train 255364  test   1517  3s
+    block_b50              block1     train 191645  test  65236  6s
+    block_b50              block2     train 187357  test  10811  9s
+    block_b50              block3     train 254362  test   2519  12s
+    block_b50              block4     train 250523  test   6358  16s
+    block_b50              block5     train 185722  test  71159  19s
+    block_b50              block6     train 251902  test   4979  22s
+    block_b50              block7     train 253892  test   2989  26s
+    block_b50              block8     train 181384  test  64636  29s
+    block_b50              block9     train 225633  test  26677  32s
+  idw_input              block layout 2: dR2 +0.0234 [+0.0193, +0.0273]
+    block_b50              block0     train 200381  test  27164  3s
+    block_b50              block1     train 154757  test  99900  5s
+    block_b50              block2     train 254362  test   2519  9s
+    block_b50              block3     train 193586  test  62850  12s
+    block_b50              block4     train 253786  test   3095  18s
+    block_b50              block5     train 250523  test   6358  24s
+    block_b50              block6     train 248351  test   8095  28s
+    block_b50              block7     train 254514  test   2367  31s
+    block_b50              block8     train 191431  test  42027  35s
+    block_b50              block9     train 254375  test   2506  40s
+  idw_input              block layout 3: dR2 +0.0280 [+0.0233, +0.0324]
+    block_b50              block0     train 214332  test  15413  4s
+    block_b50              block1     train 178219  test  75447  6s
+    block_b50              block2     train 251995  test   4886  10s
+    block_b50              block3     train 193586  test  62850  14s
+    block_b50              block4     train 251280  test   5601  18s
+    block_b50              block5     train 250523  test   6358  22s
+    block_b50              block6     train 225633  test  26677  26s
+    block_b50              block7     train 206302  test  23108  29s
+    block_b50              block8     train 193089  test  28446  32s
+    block_b50              block9     train 248351  test   8095  36s
+  idw_input              block layout 4: dR2 +0.0220 [+0.0184, +0.0255]
+wrote docs/validation/results/phase4_configurations.json
+$PY -m pipeline.validation.experiments layouts --model rf80 --names idw_input  998.61s user 19.99s system 697% cpu 2:26.10 total

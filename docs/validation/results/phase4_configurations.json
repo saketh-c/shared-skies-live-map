@@ -13862,15 +13862,16 @@
    },
    "other_block_layouts": {
     "1": {
-     "r2": 0.6185969367134985,
-     "reference_r2": 0.5980750313577905,
+     "block_layout_random_state": 2,
+     "r2": 0.6150865872975495,
+     "reference_r2": 0.5920319152083449,
      "minus_reference_r2": {
-      "a": 0.6185969367134985,
-      "b": 0.5980750313577905,
-      "diff": 0.02052190535570797,
+      "a": 0.6150865872975495,
+      "b": 0.5920319152083449,
+      "diff": 0.023054672089204642,
       "ci95": [
-       0.016827199138778816,
-       0.023781040244468213
+       0.019007090790884237,
+       0.02688900965280583
       ],
       "excludes_zero": true
      },
@@ -13878,31 +13879,33 @@
      "folds_compared": 10
     },
     "2": {
-     "r2": 0.6163173695782633,
-     "reference_r2": 0.5953263224568486,
+     "block_layout_random_state": 336,
+     "r2": 0.6194028742131374,
+     "reference_r2": 0.5959637458503282,
      "minus_reference_r2": {
-      "a": 0.6163173695782633,
-      "b": 0.5953263224568486,
-      "diff": 0.020991047121414752,
+      "a": 0.6194028742131374,
+      "b": 0.5959637458503282,
+      "diff": 0.02343912836280926,
       "ci95": [
-       0.017704815087885337,
-       0.024200119496827814
+       0.019323687003765803,
+       0.027340944193949984
       ],
       "excludes_zero": true
      },
-     "folds_with_lower_rmse_than_reference": 8,
+     "folds_with_lower_rmse_than_reference": 9,
      "folds_compared": 10
     },
     "3": {
-     "r2": 0.6163173695782633,
-     "reference_r2": 0.5953263224568486,
+     "block_layout_random_state": 456,
+     "r2": 0.6157097680064569,
+     "reference_r2": 0.5876762528564545,
      "minus_reference_r2": {
-      "a": 0.6163173695782633,
-      "b": 0.5953263224568486,
-      "diff": 0.020991047121414752,
+      "a": 0.6157097680064569,
+      "b": 0.5876762528564545,
+      "diff": 0.028033515150002408,
       "ci95": [
-       0.017438531670226354,
-       0.024344955799007393
+       0.02330107147617733,
+       0.03243021672536471
       ],
       "excludes_zero": true
      },
@@ -13910,20 +13913,90 @@
      "folds_compared": 10
     },
     "4": {
-     "r2": 0.6163173695782633,
-     "reference_r2": 0.5953263224568486,
+     "block_layout_random_state": 557,
+     "r2": 0.6169508349059281,
+     "reference_r2": 0.5949532389425651,
      "minus_reference_r2": {
-      "a": 0.6163173695782633,
-      "b": 0.5953263224568486,
-      "diff": 0.020991047121414752,
+      "a": 0.6169508349059281,
+      "b": 0.5949532389425651,
+      "diff": 0.021997595963362926,
       "ci95": [
-       0.01769724974243715,
-       0.024502816458508138
+       0.018443287631609476,
+       0.0255380139487687
       ],
       "excludes_zero": true
      },
-     "folds_with_lower_rmse_than_reference": 8,
+     "folds_with_lower_rmse_than_reference": 10,
      "folds_compared": 10
+    }
+   },
+   "other_block_layouts_superseded": {
+    "why": "seeds 2, 3 and 4 gave the same k-means partition as seed 0, so only seed 1 was another layout; replaced by layouts that each put at least 10% of the target sensors in other blocks than every earlier one (protocols.block_layout_state)",
+    "results": {
+     "1": {
+      "r2": 0.6185969367134985,
+      "reference_r2": 0.5980750313577905,
+      "minus_reference_r2": {
+       "a": 0.6185969367134985,
+       "b": 0.5980750313577905,
+       "diff": 0.02052190535570797,
+       "ci95": [
+        0.016827199138778816,
+        0.023781040244468213
+       ],
+       "excludes_zero": true
+      },
+      "folds_with_lower_rmse_than_reference": 9,
+      "folds_compared": 10
+     },
+     "2": {
+      "r2": 0.6163173695782633,
+      "reference_r2": 0.5953263224568486,
+      "minus_reference_r2": {
+       "a": 0.6163173695782633,
+       "b": 0.5953263224568486,
+       "diff": 0.020991047121414752,
+       "ci95": [
+        0.017704815087885337,
+        0.024200119496827814
+       ],
+       "excludes_zero": true
+      },
+      "folds_with_lower_rmse_than_reference": 8,
+      "folds_compared": 10
+     },
+     "3": {
+      "r2": 0.6163173695782633,
+      "reference_r2": 0.5953263224568486,
+      "minus_reference_r2": {
+       "a": 0.6163173695782633,
+       "b": 0.5953263224568486,
+       "diff": 0.020991047121414752,
+       "ci95": [
+        0.017438531670226354,
+        0.024344955799007393
+       ],
+       "excludes_zero": true
+      },
+      "folds_with_lower_rmse_than_reference": 8,
+      "folds_compared": 10
+     },
+     "4": {
+      "r2": 0.6163173695782633,
+      "reference_r2": 0.5953263224568486,
+      "minus_reference_r2": {
+       "a": 0.6163173695782633,
+       "b": 0.5953263224568486,
+       "diff": 0.020991047121414752,
+       "ci95": [
+        0.01769724974243715,
+        0.024502816458508138
+       ],
+       "excludes_zero": true
+      },
+      "folds_with_lower_rmse_than_reference": 8,
+      "folds_compared": 10
+     }
     }
    }
   }
