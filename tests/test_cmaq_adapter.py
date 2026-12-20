@@ -72,6 +72,9 @@ def test_units():
     for u in ("ug m-3          ", "ug/m3", "UG/M**3", "micrograms/m**3", "µg/m³"):
         assert unit_factor(u) == (1.0, True)
     assert unit_factor("kg m-3") == (1e9, True)
+    for u in ("kg m**-3", "kg m^-3", "kg/m^3", "kg/m**3", "KG M-3"):      # CAMS and ADS spellings
+        assert unit_factor(u) == (1e9, True)
+    assert unit_factor("ng/m3") == (1e-3, True) and unit_factor("ng m-3") == (1e-3, True)
     assert unit_factor("mg/m3") == (1e3, True)
     assert unit_factor("ppbV") == (1.0, False)
 
@@ -310,10 +313,76 @@ def test_clear_errors(tmp_path):
     write_ioapi(f, hours=range(2), var="O3", units="ppmV")
     with pytest.raises(GridError, match="no PM2.5 variable"):
         GridSeries(f)
-    g = GridSeries(f, var="O3")
+    with pytest.raises(GridError, match="units 'ppmV'"):      # refused unless asked for
+        GridSeries(f, var="O3")
+    g = GridSeries(f, var="O3", allow_unknown_units=True)
     assert not g.units_known and "not converted" in g.report()["units_out"]
     f2 = tmp_path / "synthetic_unknown_projection.nc"
     write_ioapi(f2, hours=range(2), attrs=dict(LCC, GDTYP=4))
     with pytest.raises(GridError, match="GDTYP=4"):
         GridSeries(f2)
     assert GridSeries(f2, crs="+proj=lcc +lat_1=33 +lat_2=45 +lon_0=-97 +lat_0=40 +a=6370000 +b=6370000").grid.nx == 40
+
+
+def _cf_lcc(path, grid_mapping_attrs, times, time_units="hours since 2025-06-01 00:00:00", units="ug m-3", ndim=3):
+    with netCDF4.Dataset(path, "w") as nc:
+        nc.setncattr("title", SYNTHETIC)
+        nc.createDimension("y", 5)
+        nc.createDimension("x", 6)
+        xv, yv = nc.createVariable("x", "f8", ("x",)), nc.createVariable("y", "f8", ("y",))
+        xv.units = yv.units = "m"
+        xv[:], yv[:] = -30000.0 + 1000.0 * np.arange(6), -820000.0 + 1000.0 * np.arange(5)
+        gm = nc.createVariable("lambert", "i4")
+        for k, v in grid_mapping_attrs.items():
+            gm.setncattr(k, v)
+        if ndim == 3:
+            nc.createDimension("time", None)
+            t = nc.createVariable("time", "f8", ("time",))
+            t.units = time_units
+            t[:] = np.asarray(times, float)
+            v = nc.createVariable("PM25", "f4", ("time", "y", "x"))
+            for i in range(len(times)):
+                v[i] = 7.0
+        else:
+            v = nc.createVariable("PM25", "f4", ("y", "x"))
+            v[:] = 7.0
+        v.units, v.grid_mapping, v.long_name = units, "lambert", SYNTHETIC
+
+
+LCC_CF = {"grid_mapping_name": "lambert_conformal_conic", "standard_parallel": [33.0, 45.0],
+          "longitude_of_central_meridian": -97.0, "latitude_of_projection_origin": 40.0}
+
+
+def test_a_projection_without_an_earth_shape_is_refused(tmp_path):
+    f = tmp_path / "synthetic_cf_lcc_no_earth.nc"
+    _cf_lcc(f, LCC_CF, range(24))
+    with pytest.raises(GridError, match="no earth shape"):
+        GridSeries(f)
+    g = GridSeries(f, crs="+proj=lcc +lat_1=33 +lat_2=45 +lon_0=-97 +lat_0=40 +R=6370000")
+    assert g.grid.nx == 6
+    f2 = tmp_path / "synthetic_cf_lcc_sphere.nc"
+    _cf_lcc(f2, dict(LCC_CF, earth_radius=6370000.0), range(24))
+    x, y = pyproj.Transformer.from_crs(4326, GridSeries(f2).grid.crs, always_xy=True).transform(-97.0, 33.0)
+    assert (x, y) == pytest.approx(lcc_by_hand(33.0, -97.0), abs=0.5)        # read on the sphere
+
+
+def test_monthly_steps_and_a_missing_time_axis_are_refused(tmp_path):
+    f = tmp_path / "synthetic_monthly.nc"
+    _cf_lcc(f, dict(LCC_CF, earth_radius=6370000.0), [0, 31, 59, 90], time_units="days since 2025-01-01")
+    with pytest.raises(GridError, match="steps of 7.. hours"):
+        GridSeries(f)
+    f2 = tmp_path / "synthetic_no_time.nc"
+    _cf_lcc(f2, dict(LCC_CF, earth_radius=6370000.0), [], ndim=2)
+    with pytest.raises(GridError, match="no time axis"):
+        GridSeries(f2)
+    f3 = tmp_path / "synthetic_daily.nc"
+    _cf_lcc(f3, dict(LCC_CF, earth_radius=6370000.0), [0, 1, 2], time_units="days since 2025-01-01")
+    assert GridSeries(f3).is_daily
+
+
+def test_files_with_different_units_are_refused(tmp_path):
+    a, b = tmp_path / "synthetic_a.nc", tmp_path / "synthetic_b.nc"
+    _cf_lcc(a, dict(LCC_CF, earth_radius=6370000.0), range(24))
+    _cf_lcc(b, dict(LCC_CF, earth_radius=6370000.0), range(24, 48), units="kg m-3")
+    with pytest.raises(GridError, match="has units"):
+        GridSeries([a, b])

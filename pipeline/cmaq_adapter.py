@@ -64,12 +64,11 @@ import pandas as pd
 IOAPI_SPHERE_M = 6370000.0
 PM_NAMES = ["PM25_TOT", "PM25", "PM2_5", "PM2P5", "pm25", "pm2_5", "PM25_AVG", "PM25_FRM", "PM25_TOT_AVG",
             "PM2.5", "pm25_tot", "DS_PM_pred", "GWRPM25"]
-UNIT_FACTORS = {  # to ug/m3
-    "ugm-3": 1.0, "ug/m3": 1.0, "ugm**-3": 1.0, "ug/m**3": 1.0, "ugm^-3": 1.0, "ug/m^3": 1.0,
-    "microgramsm-3": 1.0, "micrograms/m3": 1.0, "micrograms/m**3": 1.0, "microgram/m3": 1.0,
-    "µg/m3": 1.0, "µgm-3": 1.0, "μg/m3": 1.0, "μgm-3": 1.0, "µg/m³": 1.0, "μg/m³": 1.0,
-    "ug/m³": 1.0, "ugm3": 1.0,
-    "kgm-3": 1e9, "kg/m3": 1e9, "kg/m**3": 1e9, "gm-3": 1e6, "g/m3": 1e6, "mgm-3": 1e3, "mg/m3": 1e3,
+UNIT_FACTORS = {  # to ug/m3, keyed by the normalised spelling (see unit_factor)
+    "ugm-3": 1.0, "ug/m3": 1.0, "ugm3": 1.0, "microgramsm-3": 1.0, "micrograms/m3": 1.0,
+    "microgramm-3": 1.0, "microgram/m3": 1.0,
+    "kgm-3": 1e9, "kg/m3": 1e9, "gm-3": 1e6, "g/m3": 1e6, "mgm-3": 1e3, "mg/m3": 1e3,
+    "ngm-3": 1e-3, "ng/m3": 1e-3,
 }
 
 
@@ -78,11 +77,20 @@ class GridError(ValueError):
 
 
 def unit_factor(units: str):
-    """(factor to ug/m3, recognised?). Spaces and case are ignored."""
+    """(factor to ug/m3, recognised?). Spaces and case are ignored, and the
+    usual spellings of a power are one: m-3, m**-3, m^-3, m⁻³; /m3, /m**3,
+    /m^3, /m³; µ, μ and u for micro."""
     key = re.sub(r"\s+", "", str(units or "")).lower()
+    key = key.replace("µ", "u").replace("μ", "u").replace("⁻³", "-3").replace("³", "3")
+    key = key.replace("**", "").replace("^", "")
     if key in UNIT_FACTORS:
         return UNIT_FACTORS[key], True
     return 1.0, False
+
+
+EARTH_SHAPE_ATTRS = ("earth_radius", "semi_major_axis", "semi_minor_axis", "inverse_flattening",
+                     "reference_ellipsoid_name", "horizontal_datum_name", "geographic_crs_name",
+                     "crs_wkt", "spatial_ref")
 
 
 # ── grids ────────────────────────────────────────────────────────────────────
@@ -239,6 +247,12 @@ def grid_from_file(nc, var, crs=None):
         if crs is None and gm and gm.split(":")[0].strip() in nc.variables:
             from pyproj import CRS
             g = nc.variables[gm.split(":")[0].strip()]
+            if not any(k in g.ncattrs() for k in EARTH_SHAPE_ATTRS):
+                # pyproj would quietly read such a projection on the WGS84 ellipsoid;
+                # WRF/CMAQ grids are on a 6,370,000 m sphere: ~1.5 km apart at Dallas.
+                raise GridError("grid_mapping %r of %r states no earth shape (no earth_radius, "
+                                "semi_major_axis or datum). Pass crs= with the sphere or ellipsoid the "
+                                "model used, for example '+R=6370000' for WRF/CMAQ" % (gm, var))
             crs_use = CRS.from_cf({k: g.getncattr(k) for k in g.ncattrs()})
             src = "CF grid_mapping variable %r" % gm
         elif crs is not None:
@@ -285,8 +299,12 @@ def times_from_file(nc, var):
         t = base + pd.to_timedelta(hms // 10000, unit="h") + pd.to_timedelta((hms // 100) % 100, unit="m") \
             + pd.to_timedelta(hms % 100, unit="s")
         return pd.DatetimeIndex(t), "IOAPI TFLAG (UTC)"
+    if nc.variables[var].ndim < 3:
+        raise GridError("%r has no time axis (dimensions %s): this adapter compares daily or hourly "
+                        "fields; a single period mean (monthly, annual) needs its own comparison"
+                        % (var, nc.variables[var].dimensions))
     tdim = nc.variables[var].dimensions[0]
-    if tdim in nc.variables and hasattr(nc.variables[tdim], "units"):
+    if tdim in nc.variables and " since " in str(getattr(nc.variables[tdim], "units", "")):
         import netCDF4
         tv = nc.variables[tdim]
         raw = netCDF4.num2date(tv[:], tv.units, getattr(tv, "calendar", "standard"),
@@ -307,7 +325,7 @@ def times_from_file(nc, var):
 class GridSeries:
     """One variable on one grid across one or more files."""
 
-    def __init__(self, paths, var=None, crs=None, layer=0, time_label="start"):
+    def __init__(self, paths, var=None, crs=None, layer=0, time_label="start", allow_unknown_units=False):
         import netCDF4
         if isinstance(paths, (str, os.PathLike)):
             paths = sorted(_glob.glob(str(paths))) or [str(paths)]
@@ -338,17 +356,27 @@ class GridSeries:
                     self.n_layers = v.shape[1] if self.has_layer else 1
                 elif (g.nx, g.ny) != (self.grid.nx, self.grid.ny):
                     raise GridError("%s is on a different grid from the first file" % os.path.basename(p))
+                elif str(getattr(v, "units", "")).strip() != self.units_in:
+                    raise GridError("%s has units %r, the first file %r" % (
+                        os.path.basename(p), str(getattr(v, "units", "")).strip(), self.units_in))
                 t, self.time_source = times_from_file(nc, self.var)
                 idx.extend((ti, fi, k) for k, ti in enumerate(t))
         if self.has_layer and not 0 <= layer < self.n_layers:
             raise GridError("layer %d does not exist (%d layers)" % (layer, self.n_layers))
         self.factor, self.units_known = unit_factor(self.units_in)
+        if not self.units_known and not allow_unknown_units:
+            raise GridError("units %r of %r are not a mass concentration this adapter knows; pass "
+                            "allow_unknown_units=True to read the numbers as they are" % (self.units_in, self.var))
         ix = pd.DataFrame(idx, columns=["time", "file", "step"]).sort_values("time")
         self.duplicate_steps = int(ix.duplicated("time").sum())
         ix = ix.drop_duplicates("time", keep="last").reset_index(drop=True)   # a later file wins an overlap
         self.index = ix
         d = ix["time"].diff().dropna()
         self.step_hours = float(d.median() / pd.Timedelta(hours=1)) if len(d) else 24.0
+        if self.step_hours > 25.0:
+            raise GridError("steps of %.0f hours (%s): this adapter compares daily or hourly fields; a "
+                            "monthly or annual product would be labelled with the first day of each "
+                            "period" % (self.step_hours, self.time_source))
         self.is_daily = self.step_hours >= 23.5
         self._daily_cache = {}
 
