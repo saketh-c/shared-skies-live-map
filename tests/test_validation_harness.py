@@ -435,9 +435,13 @@ def test_cached_predictions_are_dropped_when_anything_they_depend_on_changes(mon
 
 def test_model_descriptions_tell_the_candidates_apart():
     from pipeline.validation import models
-    names = ["rf80", "rf300", "lgbm", "lgbm_l2", "lgbm_rowstop", "xgb", "xgb_l2", "cat", "blend4", "blend4_l2"]
+    names = ["rf80", "rf300", "lgbm", "lgbm_l2", "lgbm_rowstop", "xgb", "xgb_l2", "cat", "blend4", "blend4_l2",
+             "blend4_rowstop"]
     seen = {n: models.describe(n) for n in names}
     assert len(set(seen.values())) == len(names)
+    deployed = json.loads(seen["blend4_rowstop"])["blend"]          # the recipe models/ was trained with
+    assert deployed["rf"]["rf"]["n_estimators"] == 300
+    assert all(deployed[b]["stop"] == "rows" for b in ("lgbm", "xgb", "cat"))   # rows: never refitted (Booster.fit)
     feats = ["temperature", "nbr_pm25_50km"]
     assert models.describe("rf80+resid", feats) != models.describe("rf80", feats)
     assert models.describe("rf80") == models.describe("rf80")

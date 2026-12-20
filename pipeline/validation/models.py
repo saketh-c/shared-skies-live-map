@@ -13,6 +13,9 @@ train_ensemble) unless the name says otherwise.
     xgb, cat             XGBoost (pseudo-Huber) and CatBoost, early stopping on held-out sensors
     blend4               rf300 + lgbm + xgb + cat, convex weights fitted on inner
                          held-out-sensor predictions inside the training fold
+    blend4_rowstop       the deployed recipe: blend4 with the three boosters stopped on
+                         the last 10% of rows and not refitted, as models/ensemble.joblib
+                         was trained (defect D6 included on purpose)
     <name>+resid         any model fitted to (PM2.5 - 50 km neighbour mean) instead of PM2.5
 """
 from __future__ import annotations
@@ -189,6 +192,8 @@ SPECS = {
     "cat_rowstop": lambda: Booster("cat", stop="rows"),
     "blend4": lambda: Blend({"rf": "rf300", "lgbm": "lgbm", "xgb": "xgb", "cat": "cat"}),
     "blend4_l2": lambda: Blend({"rf": "rf300", "lgbm": "lgbm_l2", "xgb": "xgb_l2", "cat": "cat"}),
+    "blend4_rowstop": lambda: Blend({"rf": "rf300", "lgbm": "lgbm_rowstop", "xgb": "xgb_rowstop",
+                                     "cat": "cat_rowstop"}),
 }
 
 
