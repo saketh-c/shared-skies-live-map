@@ -1,0 +1,34 @@
+{
+  "written_by": "python -m pipeline.validation.satellite_latency",
+  "git_commit_at_run": "f7ed9e4c76651f34e5043d4bcb9832c758043795",
+  "uncommitted_source_files_at_run": 0,
+  "harness_source_sha256": "5daa05a9dcd05564",
+  "retrieved_utc": "2026-12-20T20:22:05+00:00",
+  "query": "https://cmr.earthdata.nasa.gov/search/granules.umm_json?short_name=MCD19A2&version=061&page_size=2000&bounding_box=-106.65%2C25.84%2C-93.51%2C36.5&temporal=2025-12-01T00%3A00%3A00Z%2C2026-11-30T23%3A59%3A59Z",
+  "product": "MCD19A2 v061 (MAIAC aerosol optical depth, 1 km, daily)",
+  "period": [
+    "2025-12-01",
+    "2026-11-30"
+  ],
+  "granules_listed": 1825,
+  "granules_used": 1825,
+  "hours_after_day_start": {
+    "n": 1825,
+    "median": 62.468876944444446,
+    "p10": 39.612231611111106,
+    "p90": 137.40911905555558,
+    "min": 33.94996972222222,
+    "max": 240.3986586111111,
+    "share_within_24h": 0.0
+  },
+  "hours_after_day_end": {
+    "n": 1825,
+    "median": 38.468876944444446,
+    "p10": 15.61223161111111,
+    "p90": 113.40911905555556,
+    "min": 9.949969722222221,
+    "max": 216.3986586111111,
+    "share_within_24h": 0.39123287671232876
+  },
+  "definition": "archive Insert time (CMR ProviderDates) minus 00:00 UTC of the data day (start) or minus 24:00 UTC of it (end)"
+}
