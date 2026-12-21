@@ -1,0 +1,130 @@
+{
+ "written_by": "python -m alerts.sensors",
+ "sensor_list_fetched_at_utc": "2026-12-21T03:33:54+00:00",
+ "sensor_list_call": {
+  "endpoint": "GET /v1/sensors",
+  "fields": [
+   "latitude",
+   "longitude",
+   "location_type",
+   "model",
+   "date_created",
+   "last_seen"
+  ],
+  "location_type": 0,
+  "max_age": 0,
+  "box": {
+   "nwlng": -97.62710300022873,
+   "nwlat": 33.44044999966533,
+   "selng": -96.06553699972767,
+   "selat": 32.04208700030397
+  },
+  "sensors_returned": 291
+ },
+ "counties": {
+  "085": "Collin",
+  "113": "Dallas",
+  "121": "Denton",
+  "139": "Ellis",
+  "251": "Johnson",
+  "257": "Kaufman",
+  "397": "Rockwall",
+  "439": "Tarrant"
+ },
+ "outdoor_sensors_in_training_counties": 284,
+ "outdoor_sensors_in_dallas_county": 50,
+ "by_county": {
+  "Dallas": 50,
+  "Denton": 135,
+  "Collin": 29,
+  "Tarrant": 34,
+  "Ellis": 31,
+  "Kaufman": 3,
+  "Rockwall": 1,
+  "Johnson": 1
+ },
+ "single_channel_skipped": 0,
+ "models": {
+  "PA-II": 123,
+  "PA-II-SD": 119,
+  "PA-II-FLEX": 34,
+  "PA-II-ZEN": 7,
+  "UNKNOWN": 1
+ },
+ "history": {
+  "endpoint": "GET /v1/sensors/:sensor_index/history",
+  "average_minutes": 60,
+  "fields": [
+   "pm2.5_cf_1_a",
+   "pm2.5_cf_1_b",
+   "humidity"
+  ],
+  "date_range_local": [
+   "2024-01-01",
+   "2026-11-30"
+  ],
+  "range_utc": [
+   "2024-01-01T06:00:00+00:00",
+   "2026-12-01T06:00:00+00:00"
+  ],
+  "max_days_per_request": 180,
+  "sensors_with_data_in_range": 161,
+  "of_them_in_dallas_county": 34,
+  "requests": 551,
+  "rows_upper_bound": 2074124,
+  "points_upper_bound": {
+   "low": 6223474,
+   "high": 8297598,
+   "points_per_row": [
+    3,
+    4
+   ],
+   "points_per_request": 2
+  },
+  "minutes_at_one_request_per_second_at_least": 10,
+  "dallas_county_only": {
+   "requests": 115,
+   "rows_upper_bound": 424896,
+   "points_upper_bound": {
+    "low": 1274918,
+    "high": 1699814,
+    "points_per_row": [
+     3,
+     4
+    ],
+    "points_per_request": 2
+   }
+  },
+  "rows_note": "upper bound: one row for every hour of each sensor's lifetime inside the range; a sensor that was offline for part of it returns fewer rows and costs less",
+  "shorter_options": {
+   "from_2025-01-01": {
+    "sensors": 124,
+    "requests": 364,
+    "rows_upper_bound": 1347961,
+    "points_upper_bound": {
+     "low": 4044611,
+     "high": 5392572,
+     "points_per_row": [
+      3,
+      4
+     ],
+     "points_per_request": 2
+    }
+   },
+   "from_2025-07-01": {
+    "sensors": 113,
+    "requests": 276,
+    "rows_upper_bound": 1022714,
+    "points_upper_bound": {
+     "low": 3068694,
+     "high": 4091408,
+     "points_per_row": [
+      3,
+      4
+     ],
+     "points_per_request": 2
+    }
+   }
+  }
+ }
+}
