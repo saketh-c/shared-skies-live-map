@@ -41,7 +41,7 @@ GRID = {"num_leaves": (15, 31, 63), "learning_rate": (0.03, 0.05), "min_child_sa
 MAX_ROUNDS = 3000
 EARLY_STOP = 100
 BASE_PARAMS = {"objective": "binary", "metric": "average_precision", "verbosity": -1, "seed": C.SEED,
-               "deterministic": True, "force_row_wise": True, "num_threads": 4,
+               "deterministic": True, "force_row_wise": True, "num_threads": 8,
                "feature_fraction": 0.9, "bagging_fraction": 0.9, "bagging_freq": 1}
 
 
