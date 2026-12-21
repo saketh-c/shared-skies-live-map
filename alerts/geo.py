@@ -100,7 +100,7 @@ def zctas_near(bbox) -> dict:
     return _query(*ZCTA_LAYER, {"where": "1=1", "geometry": f"{xmin},{ymin},{xmax},{ymax}",
                                 "geometryType": "esriGeometryEnvelope", "inSR": 4326,
                                 "spatialRel": "esriSpatialRelIntersects",
-                                "outFields": "ZCTA5,GEOID,AREALAND,POP100"},
+                                "outFields": "ZCTA5,GEOID,AREALAND,AREAWATER,INTPTLAT,INTPTLON,POP100"},
                   C.GEO / "zcta_2020_dallas_box.geojson")
 
 
