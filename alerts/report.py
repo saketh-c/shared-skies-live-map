@@ -122,6 +122,10 @@ def build() -> str:
       f"{sp['validation'][1]}; test {sp['test'][0]} to {sp['test'][1]}. Each part has events: "
       + "; ".join(f"{k} {ds['splits'][k]['level1_events_all_sensors']:,}" for k in ("train", "validation", "test"))
       + " level-1 events (all sensors).")
+    w(f"- Training area: **{q['outdoor_sensors_in_training_counties']}** outdoor PurpleAir sensors registered in "
+      f"the eight North Texas counties (**{q['outdoor_sensors_in_dallas_county']}** in Dallas County), assigned to "
+      f"counties by point in polygon against the 2020 Census TIGER boundaries; **{hq['sensors_with_data_in_range']}** "
+      f"had data in the date range (**{hq['of_them_in_dallas_county']}** in Dallas County).")
     w(f"- Held-out sensors: **{pct(ds['held_out_share'])}** of sensors (**{ds['held_out_count']}** of "
       f"{ds['sensors_with_valid_hours']}), chosen by sensor with seed {C.SEED}; never training targets, still used "
       f"as neighbors. Test sensors: {ev['test_sensors']} ({ev['test_sensors_held_out']} held out).")
