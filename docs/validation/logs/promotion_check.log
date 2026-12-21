@@ -1,0 +1,151 @@
+=== 2026-12-20 21:00:11 promotion_check at 21f6824e34132b1fa62378e18a723996a9b17e82 (uncommitted source files: 0); no pytest log yet, so criterion 4 is false in this run
+tests: None (NOT this commit)
+rf80_v4 backtest P1 test, Texas monitors: shipped MAE deployed 2.077 candidate 2.079 diff +0.002 (monitors -0.007 to +0.012, days +0.000 to +0.004)
+rf80_v4 backtest P2 test, Texas monitors: shipped MAE deployed 2.363 candidate 2.361 diff -0.002 (monitors -0.013 to +0.009, days -0.004 to +0.000)
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/private/tmp/claude-501/s/113780609178/scratchpad/wt/pipeline/validation/promotion_check.py", line 411, in <module>
+    main()
+  File "/private/tmp/claude-501/s/113780609178/scratchpad/wt/pipeline/validation/promotion_check.py", line 366, in main
+    r["distance_vs_deployed"] = distance_pair(ds, cand["model"])
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/claude-501/s/113780609178/scratchpad/wt/pipeline/validation/promotion_check.py", line 177, in distance_pair
+    c = analysis.compare_tables(da, pa, ds_cand, pb, day, n_boot, seed)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/private/tmp/claude-501/s/113780609178/scratchpad/wt/pipeline/validation/analysis.py", line 163, in compare_tables
+    m = a.merge(b, on=["sensor_id", "date"], suffixes=("_a", "_b"))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/pandas/core/frame.py", line 10832, in merge
+    return merge(
+           ^^^^^^
+  File "/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/pandas/core/reshape/merge.py", line 170, in merge
+    op = _MergeOperation(
+         ^^^^^^^^^^^^^^^^
+  File "/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/pandas/core/reshape/merge.py", line 807, in __init__
+    self._maybe_coerce_merge_keys()
+  File "/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/pandas/core/reshape/merge.py", line 1508, in _maybe_coerce_merge_keys
+    raise ValueError(msg)
+ValueError: You are trying to merge on object and int64 columns for key 'sensor_id'. If you wish to proceed you should use pd.concat
+[features] AOD+met data found — 30 features (full v4).
+======================================================================
+LOADING AND ENGINEERING FEATURES
+======================================================================
+
+Loading p2_processed_v2.xls...
+  Raw rows: 412507, columns: 41
+Using v2 wind_speed (m/s) + precipitation already in dataset; skipping historical_weather.csv merge.
+  Wind speed: mean=5.76 m/s, non-zero=412301/412507
+  Precipitation: mean=2.22
+Engineering temporal features...
+Engineering feature interactions...
+Engineering spatial context features...
+  dist_to_nearest_sensor: median=3.6 km, max=164.3 km
+  dist_to_coast:          median=311.7 km
+  dist_to_urban:          median=38.8 km
+Sensor QC...
+  dropped 40 sensors / 11,509 rows (467 → 427 sensors, 412,507 → 400,998 rows)
+Engineering same-day MULTI-RADIUS neighbor PM features (this takes a minute)...
+  25km neighbor coverage: 83.3%   corr with pm25 = 0.757
+  50km neighbor coverage: 91.5%   corr with pm25 = 0.774
+  100km neighbor coverage: 96.2%   corr with pm25 = 0.784
+  HMS smoke merged: 142,595/400,998 rows with smoke (35.6%); tiers={0: np.int64(258403), 1: np.int64(128695), 2: np.int64(13126), 3: np.int64(774)}
+  aod merged: 85.8% coverage (rest median-filled)
+  cams_pm25 merged: 85.8% coverage (rest median-filled)
+  dust merged: 85.8% coverage (rest median-filled)
+  shortwave merged: 100.0% coverage
+  et0 merged: 100.0% coverage
+  cloud_cover merged: 100.0% coverage
+
+  Final rows: 400998
+  Features: 30
+  PM2.5 range: 0.00 – 183.20 µg/m³
+  Sensors: 427
+  TX membership: 310 in-Texas sensors (training targets), 117 out-of-Texas sensors kept as neighbors only (114,959 rows excluded from targets)
+ -m pipeline.validation.promotion_check --prediction-log   9.25s user 1.79s system 110% cpu 10.000 total
+exit 1
+
+=== 2026-12-20 21:02:32 promotion_check at d5ff9aa1e6f4e12f50170c2499bb2cdaa173ed60 (uncommitted source files: 0); no pytest log yet, so criterion 4 is false in this run
+tests: None (NOT this commit)
+rf80_v4 backtest P1 test, Texas monitors: shipped MAE deployed 2.077 candidate 2.079 diff +0.002 (monitors -0.007 to +0.012, days +0.000 to +0.004)
+rf80_v4 backtest P2 test, Texas monitors: shipped MAE deployed 2.363 candidate 2.361 diff -0.002 (monitors -0.013 to +0.009, days -0.004 to +0.000)
+[features] AOD+met data found — 30 features (full v4).
+======================================================================
+LOADING AND ENGINEERING FEATURES
+======================================================================
+
+Loading p2_processed_v2.xls...
+  Raw rows: 412507, columns: 41
+Using v2 wind_speed (m/s) + precipitation already in dataset; skipping historical_weather.csv merge.
+  Wind speed: mean=5.76 m/s, non-zero=412301/412507
+  Precipitation: mean=2.22
+Engineering temporal features...
+Engineering feature interactions...
+Engineering spatial context features...
+  dist_to_nearest_sensor: median=3.6 km, max=164.3 km
+  dist_to_coast:          median=311.7 km
+  dist_to_urban:          median=38.8 km
+Sensor QC...
+  dropped 40 sensors / 11,509 rows (467 → 427 sensors, 412,507 → 400,998 rows)
+Engineering same-day MULTI-RADIUS neighbor PM features (this takes a minute)...
+  25km neighbor coverage: 83.3%   corr with pm25 = 0.757
+  50km neighbor coverage: 91.5%   corr with pm25 = 0.774
+  100km neighbor coverage: 96.2%   corr with pm25 = 0.784
+  HMS smoke merged: 142,595/400,998 rows with smoke (35.6%); tiers={0: np.int64(258403), 1: np.int64(128695), 2: np.int64(13126), 3: np.int64(774)}
+  aod merged: 85.8% coverage (rest median-filled)
+  cams_pm25 merged: 85.8% coverage (rest median-filled)
+  dust merged: 85.8% coverage (rest median-filled)
+  shortwave merged: 100.0% coverage
+  et0 merged: 100.0% coverage
+  cloud_cover merged: 100.0% coverage
+
+  Final rows: 400998
+  Features: 30
+  PM2.5 range: 0.00 – 183.20 µg/m³
+  Sensors: 427
+  TX membership: 310 in-Texas sensors (training targets), 117 out-of-Texas sensors kept as neighbors only (114,959 rows excluded from targets)
+rf80_v4 distance block_b25: R2 deployed 0.650 candidate 0.666 diff +0.0152 (+0.0092 to +0.0214) on 242778 common rows
+rf80_v4 distance block_b50: R2 deployed 0.594 candidate 0.601 diff +0.0063 (+0.0016 to +0.0110) on 242778 common rows
+rf80_idw_v4 backtest P1 test, Texas monitors: shipped MAE deployed 2.077 candidate 2.050 diff -0.027 (monitors -0.048 to -0.007, days -0.031 to -0.024)
+rf80_idw_v4 backtest P2 test, Texas monitors: shipped MAE deployed 2.363 candidate 2.332 diff -0.031 (monitors -0.052 to -0.010, days -0.035 to -0.027)
+[features] AOD+met data found — 30 features (full v4).
+======================================================================
+LOADING AND ENGINEERING FEATURES
+======================================================================
+
+Loading p2_processed_v2.xls...
+  Raw rows: 412507, columns: 41
+Using v2 wind_speed (m/s) + precipitation already in dataset; skipping historical_weather.csv merge.
+  Wind speed: mean=5.76 m/s, non-zero=412301/412507
+  Precipitation: mean=2.22
+Engineering temporal features...
+Engineering feature interactions...
+Engineering spatial context features...
+  dist_to_nearest_sensor: median=3.6 km, max=164.3 km
+  dist_to_coast:          median=311.7 km
+  dist_to_urban:          median=38.8 km
+Sensor QC...
+  dropped 40 sensors / 11,509 rows (467 → 427 sensors, 412,507 → 400,998 rows)
+Engineering same-day MULTI-RADIUS neighbor PM features (this takes a minute)...
+  25km neighbor coverage: 83.3%   corr with pm25 = 0.757
+  50km neighbor coverage: 91.5%   corr with pm25 = 0.774
+  100km neighbor coverage: 96.2%   corr with pm25 = 0.784
+  HMS smoke merged: 142,595/400,998 rows with smoke (35.6%); tiers={0: np.int64(258403), 1: np.int64(128695), 2: np.int64(13126), 3: np.int64(774)}
+  aod merged: 85.8% coverage (rest median-filled)
+  cams_pm25 merged: 85.8% coverage (rest median-filled)
+  dust merged: 85.8% coverage (rest median-filled)
+  shortwave merged: 100.0% coverage
+  et0 merged: 100.0% coverage
+  cloud_cover merged: 100.0% coverage
+
+  Final rows: 400998
+  Features: 30
+  PM2.5 range: 0.00 – 183.20 µg/m³
+  Sensors: 427
+  TX membership: 310 in-Texas sensors (training targets), 117 out-of-Texas sensors kept as neighbors only (114,959 rows excluded from targets)
+rf80_idw_v4 distance block_b25: R2 deployed 0.650 candidate 0.673 diff +0.0225 (+0.0159 to +0.0284) on 242778 common rows
+rf80_idw_v4 distance block_b50: R2 deployed 0.594 candidate 0.622 diff +0.0278 (+0.0226 to +0.0335) on 242778 common rows
+memory peak MB: no_bundle 109, deployed 470, rf80_v4 262, rf80_idw_v4 259
+wrote docs/validation/results/promotion_check.json
+ -m pipeline.validation.promotion_check --prediction-log   28.70s user 6.31s system 131% cpu 26.708 total
+exit 0
