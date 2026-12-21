@@ -41,6 +41,11 @@ HISTORY_MAX_DAYS_PER_CALL = 180   # PurpleAir API reference, Get Sensor History,
 AB_ABS_DIFF = 5.0              # µg/m³
 AB_REL_DIFF = 0.61             # |A-B| / mean(A,B)
 CORR_SLOPE, CORR_RH, CORR_INTERCEPT = 0.524, -0.0862, 5.75
+# Range rule, added to the spec's rules (DIFFERENCES_FROM_SPEC.md): drop an hour if either
+# channel's hourly cf_1 is above this. Plantower's PMS5003 manual gives the sensor's maximum
+# PM2.5 range as at least 1,000 µg/m³. Some sensors in the history were stuck at thousands of
+# µg/m³ with both channels agreeing, which the A/B rule cannot catch.
+PA_CF1_MAX = 1000.0            # µg/m³
 
 # ── AQI levels ───────────────────────────────────────────────────────────────
 LEVEL1 = 35.5                  # orange, Unhealthy for Sensitive Groups

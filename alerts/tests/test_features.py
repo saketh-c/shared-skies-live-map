@@ -40,6 +40,23 @@ def test_cleaning_matches_the_scalar_rules_and_drops_bad_hours():
     assert r["pm"][0] == pytest.approx(0.524 * 10 - 0.0862 * 50 + 5.75)
 
 
+def test_range_rule_drops_stuck_hours_and_counts_them_apart_from_the_other_rules():
+    a = np.array([2479.0, 1000.0, 1000.1, 5.0, np.nan, 2500.0, 900.0])
+    b = np.array([2470.0, 990.0, 1000.1, 3000.0, 2000.0, 10.0, 1300.0])
+    r = F.clean_and_correct(a, b, np.full(7, 50.0), np.full(7, 30.0))
+    # 0: stuck and agreeing; 1: at the limit (kept); 2: just above; 3 and 5: the A/B rule already
+    # drops them; 4: a channel missing; 6: 900 vs 1300 agree (36% of the mean) but B is above
+    assert list(r["above_range"]) == [True, False, True, False, False, False, True]
+    assert list(r["disagree"]) == [False, False, False, True, False, True, False]
+    assert list(r["missing"]) == [False, False, False, False, True, False, False]
+    assert list(np.isfinite(r["pm"])) == [False, True, False, False, False, False, False]
+    assert not r["rh_fallback"].any()
+    flags = np.stack([r["missing"], r["disagree"], r["above_range"]])
+    assert (flags.sum(axis=0) <= 1).all()         # one reason per dropped hour, so the counts add up
+    for i in range(len(a)):                         # the same decision as the scalar rules in alerts.aqi
+        assert bool(np.isfinite(r["pm"][i])) == bool(np.isfinite(aqi.pa_cf1(a[i], b[i])))
+
+
 def test_rh_fallback_only_when_the_sensor_humidity_is_missing_or_invalid():
     a = b = np.full(4, 20.0)
     hum = np.array([40.0, np.nan, 0.0, 130.0])

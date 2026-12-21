@@ -33,6 +33,31 @@ def test_ab_rule_none_counts_as_missing():
     assert not bool(aqi.ab_agree(np.array([None], dtype=float), np.array([3.0])))
 
 
+# ── Range rule (added to the spec's rules; DIFFERENCES_FROM_SPEC.md) ─────────
+@pytest.mark.parametrize("a,b,keep", [
+    (1000.0, 1000.0, True),    # at the limit: not above it, kept
+    (1000.0, 995.0, True),
+    (1000.1, 1000.1, False),   # just above, both channels: they agree, still dropped
+    (2479.0, 2470.0, False),   # a stuck sensor: |A-B| = 9 but only 0.4%, so the A/B rule keeps it
+    (900.0, 1300.0, False),    # one channel above: |A-B| = 400 is 36% of the mean, A/B rule keeps it
+])
+def test_range_rule(a, b, keep):
+    assert bool(aqi.ab_agree(a, b))            # every case here passes the A/B rule
+    assert bool(aqi.in_range(a, b)) is keep
+    v = aqi.pa_cf1(a, b)
+    if keep:
+        assert v == pytest.approx((a + b) / 2)
+    else:
+        assert np.isnan(v)
+    pm, _ = aqi.corrected_pm25(a, b, 50.0, 50.0)
+    assert bool(np.isfinite(pm)) is keep
+
+
+def test_range_rule_limit_is_the_documented_1000():
+    from alerts import config as C
+    assert C.PA_CF1_MAX == 1000.0
+
+
 # ── Correction ───────────────────────────────────────────────────────────────
 def test_correction_hand_worked():
     # A = 20, B = 22 -> PA_cf1 = 21; RH = 50:

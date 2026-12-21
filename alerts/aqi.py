@@ -1,8 +1,10 @@
 """PM2.5 cleaning, the EPA PurpleAir correction, the NowCast and the AQI.
 
-These are the exact rules the report states (spec 1.3):
+These are the exact rules the report states (spec 1.3), plus one range rule:
   * drop an hour if either channel is missing;
   * drop an hour if |A - B| > 5 µg/m³ AND |A - B| / mean(A, B) > 61%;
+  * drop an hour if either channel is above 1,000 µg/m³ (config.PA_CF1_MAX; not
+    in the spec, see DIFFERENCES_FROM_SPEC.md);
   * PA_cf1 = mean(A, B); RH = the sensor's humidity, else Open-Meteo's;
   * PM2.5 = 0.524 * PA_cf1 - 0.0862 * RH + 5.75, clipped at 0
     (EPA U.S.-wide correction, Barkjohn et al. 2021);
@@ -47,11 +49,20 @@ def ab_agree(a, b):
     return present & ~disagree
 
 
-def pa_cf1(a, b):
-    """mean(A, B) where the hour passes the A/B rule, NaN elsewhere."""
+def in_range(a, b):
+    """True where neither channel is above config.PA_CF1_MAX (1,000 µg/m³), elementwise.
+    A missing channel is not above the range (the A/B rule drops that hour anyway)."""
     a = np.asarray(a, dtype=float)
     b = np.asarray(b, dtype=float)
-    return np.where(ab_agree(a, b), (a + b) / 2.0, np.nan)
+    with np.errstate(invalid="ignore"):
+        return ~((a > C.PA_CF1_MAX) | (b > C.PA_CF1_MAX))
+
+
+def pa_cf1(a, b):
+    """mean(A, B) where the hour passes the A/B rule and the range rule, NaN elsewhere."""
+    a = np.asarray(a, dtype=float)
+    b = np.asarray(b, dtype=float)
+    return np.where(ab_agree(a, b) & in_range(a, b), (a + b) / 2.0, np.nan)
 
 
 def epa_correction(pa_cf1_value, rh):

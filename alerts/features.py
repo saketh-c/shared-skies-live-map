@@ -57,14 +57,18 @@ def valid_rh(h):
     return np.where((h > 0) & (h <= 100), h, np.nan)
 
 
-def clean_and_correct(a, b, humidity, fallback_rh):
+def clean_and_correct(a, b, humidity, fallback_rh, cf1_max: float | None = C.PA_CF1_MAX):
     """Arrays of channel A and B cf_1 PM2.5, sensor humidity and the Open-Meteo
-    RH fallback (any equal shapes) -> dict of arrays:
+    RH fallback (any equal shapes) -> dict of arrays (cf1_max=None turns the range
+    rule off; only the dataset summary does that, to count what the rule changes):
       pm: corrected PM2.5 (NaN when the hour is dropped), clipped at 0
-      missing: either channel missing; disagree: the A/B rule failed
+      missing: either channel missing; disagree: both present but the A/B rule failed
+      above_range: the A/B rule passed but a channel is above C.PA_CF1_MAX
       rh_used: the RH that went into the correction; rh_fallback: True if Open-Meteo's
     The hour is dropped if either channel is missing, or if |A-B| > 5 AND
-    |A-B| / mean(A, B) > 61%. Then PM25 = 0.524*PA_cf1 - 0.0862*RH + 5.75."""
+    |A-B| / mean(A, B) > 61%, or (the range rule, added to the spec's rules) if
+    either channel is above 1,000 µg/m³. Then PM25 = 0.524*PA_cf1 - 0.0862*RH + 5.75.
+    The three drop flags never overlap, so their counts add up."""
     a = np.asarray(a, dtype=float)
     b = np.asarray(b, dtype=float)
     missing = ~(np.isfinite(a) & np.isfinite(b))
@@ -73,14 +77,17 @@ def clean_and_correct(a, b, humidity, fallback_rh):
         mean = (a + b) / 2.0
         rel = np.where(mean > 0, diff / mean, np.where(diff > 0, np.inf, 0.0))
         disagree = ~missing & (diff > C.AB_ABS_DIFF) & (rel > C.AB_REL_DIFF)
+        above_range = (~missing & ~disagree & ((a > cf1_max) | (b > cf1_max)) if cf1_max is not None
+                       else np.zeros(missing.shape, dtype=bool))
+    channels_ok = ~missing & ~disagree & ~above_range
     rh_s = valid_rh(humidity)
     rh_f = np.asarray(fallback_rh, dtype=float)
     use_fb = ~np.isfinite(rh_s)
     rh = np.where(use_fb, rh_f, rh_s)
-    ok = ~missing & ~disagree & np.isfinite(rh)
+    ok = channels_ok & np.isfinite(rh)
     pm = np.where(ok, np.maximum(C.CORR_SLOPE * mean + C.CORR_RH * rh + C.CORR_INTERCEPT, 0.0), np.nan)
-    return {"pm": pm, "missing": missing, "disagree": disagree, "rh_used": rh,
-            "rh_fallback": use_fb & ~missing & ~disagree, "rh_sensor": rh_s}
+    return {"pm": pm, "missing": missing, "disagree": disagree, "above_range": above_range, "rh_used": rh,
+            "rh_fallback": use_fb & channels_ok, "rh_sensor": rh_s}
 
 
 # ── NowCast (spec 1.3) ───────────────────────────────────────────────────────
