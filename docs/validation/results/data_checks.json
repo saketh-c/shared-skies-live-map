@@ -1,8 +1,8 @@
 {
   "written_by": "python -m pipeline.validation.data_checks",
-  "git_commit_at_run": "b7f4e298504a8d66710c5aa92d097e11e6f05db6",
+  "git_commit_at_run": "1f525ed4ca0078eb3a072f6cd2cab90b441c40f0",
   "uncommitted_source_files_at_run": 0,
-  "harness_source_sha256": "7687e7492b2b90ae",
+  "harness_source_sha256": "64ee50f31eec1e3e",
   "weather_source": {
     "dfw_centre_lat_lon": [
       32.8,
@@ -373,7 +373,9 @@
       "texas_target_rows": 285798,
       "texas_target_rows_to_any_screened_sensor": 3.773620538626062,
       "texas_target_rows_to_screened_sensor_reporting_that_day": 5.121800033679225,
-      "texas_target_rows_with_no_other_sensor_reporting_that_day": 0
+      "texas_target_rows_with_no_other_sensor_reporting_that_day": 0,
+      "every_sensor_before_sensor_qc_as_the_trainer_prints_it": 3.600846408379703,
+      "sensors_before_sensor_qc": 467
     },
     "repaired_table_v4": {
       "texas_target_to_any_screened_sensor": 4.426435364325799,
@@ -387,7 +389,9 @@
       "texas_target_rows": 256881,
       "texas_target_rows_to_any_screened_sensor": 4.67414021273893,
       "texas_target_rows_to_screened_sensor_reporting_that_day": 6.200833543678228,
-      "texas_target_rows_with_no_other_sensor_reporting_that_day": 0
+      "texas_target_rows_with_no_other_sensor_reporting_that_day": 0,
+      "every_sensor_before_sensor_qc_as_the_trainer_prints_it": 3.666341341564957,
+      "sensors_before_sensor_qc": 487
     }
   },
   "v4_oddities": {
