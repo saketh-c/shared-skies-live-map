@@ -1,6 +1,6 @@
 {
  "written_by": "python -m alerts.zips",
- "built_at_utc": "2026-12-21T03:46:31+00:00",
+ "built_at_utc": "2026-12-21T06:22:46+00:00",
  "sources": {
   "zcta": "Census TIGERweb, 2020 Census ZIP Code Tabulation Areas",
   "county": "Census TIGERweb, 2020 Census counties (Dallas County, 48113)",
@@ -11,16 +11,40 @@
   "distance_note_km": 2.0,
   "active_days": 30,
   "min_overlap_km2": 0.005,
-  "nearest_measured_from": "the ZCTA's Census internal point"
+  "nearest_measured_from": "the ZCTA's Census internal point",
+  "excluded_if_every_hour_failed_cleaning": "in the last 30 days of the history (local 2026-11-01 to 2026-11-30)"
  },
  "counts": {
   "zips": 95,
-  "zips_with_sensor_inside_or_within_buffer": 30,
-  "zips_using_nearest": 65,
-  "zips_with_distance_note": 65,
-  "active_sensors_considered": 69,
-  "sensors_used": 35,
-  "slivers_dropped": []
+  "zips_with_sensor_inside_or_within_buffer": 24,
+  "zips_using_nearest": 71,
+  "zips_with_distance_note": 71,
+  "active_sensors_considered": 62,
+  "sensors_used": 33,
+  "slivers_dropped": [],
+  "excluded_failed_cleaning": {
+   "113648": {
+    "hours_reported": 713
+   },
+   "123409": {
+    "hours_reported": 719
+   },
+   "127103": {
+    "hours_reported": 720
+   },
+   "128645": {
+    "hours_reported": 720
+   },
+   "232657": {
+    "hours_reported": 720
+   },
+   "255463": {
+    "hours_reported": 720
+   },
+   "266465": {
+    "hours_reported": 720
+   }
+  }
  },
  "sensors": {
   "16271": {
@@ -68,16 +92,6 @@
    "lon": -96.97727,
    "county": "Dallas"
   },
-  "123409": {
-   "lat": 32.68695,
-   "lon": -96.73787,
-   "county": "Dallas"
-  },
-  "128645": {
-   "lat": 32.83656,
-   "lon": -96.81042,
-   "county": "Dallas"
-  },
   "142154": {
    "lat": 32.45638,
    "lon": -97.00684,
@@ -113,15 +127,15 @@
    "lon": -96.51433,
    "county": "Collin"
   },
+  "242357": {
+   "lat": 32.7311,
+   "lon": -96.3225,
+   "county": "Kaufman"
+  },
   "243539": {
    "lat": 32.48889,
    "lon": -96.93958,
    "county": "Ellis"
-  },
-  "266465": {
-   "lat": 32.99583,
-   "lon": -96.72514,
-   "county": "Collin"
   },
   "280456": {
    "lat": 32.6153,
@@ -780,15 +794,12 @@
    "label_es": "el código postal 75080",
    "named": false,
    "sensors": [
-    266465,
     196421
    ],
-   "sensors_inside": [
-    266465
-   ],
+   "sensors_inside": [],
    "nearest": {
-    "sensor_index": 266465,
-    "km": 2.71
+    "sensor_index": 196421,
+    "km": 3.18
    },
    "uses_nearest": false,
    "distance_note": false,
@@ -1024,8 +1035,8 @@
    "sensors": [],
    "sensors_inside": [],
    "nearest": {
-    "sensor_index": 123409,
-    "km": 19.92
+    "sensor_index": 87485,
+    "km": 26.57
    },
    "uses_nearest": true,
    "distance_note": true,
@@ -1049,8 +1060,8 @@
    "sensors": [],
    "sensors_inside": [],
    "nearest": {
-    "sensor_index": 123409,
-    "km": 8.12
+    "sensor_index": 87485,
+    "km": 16.67
    },
    "uses_nearest": true,
    "distance_note": true,
@@ -1099,8 +1110,8 @@
    "sensors": [],
    "sensors_inside": [],
    "nearest": {
-    "sensor_index": 123409,
-    "km": 6.7
+    "sensor_index": 87485,
+    "km": 24.03
    },
    "uses_nearest": true,
    "distance_note": true,
@@ -1124,8 +1135,8 @@
    "sensors": [],
    "sensors_inside": [],
    "nearest": {
-    "sensor_index": 123409,
-    "km": 13.43
+    "sensor_index": 87485,
+    "km": 15.62
    },
    "uses_nearest": true,
    "distance_note": true,
@@ -1226,8 +1237,8 @@
    "sensors": [],
    "sensors_inside": [],
    "nearest": {
-    "sensor_index": 123409,
-    "km": 20.6
+    "sensor_index": 242357,
+    "km": 24.79
    },
    "uses_nearest": true,
    "distance_note": true,
@@ -1251,8 +1262,8 @@
    "sensors": [],
    "sensors_inside": [],
    "nearest": {
-    "sensor_index": 123409,
-    "km": 10.86
+    "sensor_index": 87485,
+    "km": 23.74
    },
    "uses_nearest": true,
    "distance_note": true,
@@ -1276,8 +1287,8 @@
    "sensors": [],
    "sensors_inside": [],
    "nearest": {
-    "sensor_index": 123409,
-    "km": 11.72
+    "sensor_index": 144032,
+    "km": 17.05
    },
    "uses_nearest": true,
    "distance_note": true,
@@ -1351,8 +1362,8 @@
    "sensors": [],
    "sensors_inside": [],
    "nearest": {
-    "sensor_index": 128645,
-    "km": 5.46
+    "sensor_index": 144032,
+    "km": 13.28
    },
    "uses_nearest": true,
    "distance_note": true,
@@ -1376,8 +1387,8 @@
    "sensors": [],
    "sensors_inside": [],
    "nearest": {
-    "sensor_index": 128645,
-    "km": 6.49
+    "sensor_index": 144032,
+    "km": 14.27
    },
    "uses_nearest": true,
    "distance_note": true,
@@ -1401,8 +1412,8 @@
    "sensors": [],
    "sensors_inside": [],
    "nearest": {
-    "sensor_index": 123409,
-    "km": 8.75
+    "sensor_index": 280474,
+    "km": 14.66
    },
    "uses_nearest": true,
    "distance_note": true,
@@ -1426,8 +1437,8 @@
    "sensors": [],
    "sensors_inside": [],
    "nearest": {
-    "sensor_index": 128645,
-    "km": 4.32
+    "sensor_index": 144032,
+    "km": 11.56
    },
    "uses_nearest": true,
    "distance_note": true,
@@ -1448,18 +1459,14 @@
    "label": "ZIP 75205",
    "label_es": "el código postal 75205",
    "named": false,
-   "sensors": [
-    128645
-   ],
-   "sensors_inside": [
-    128645
-   ],
+   "sensors": [],
+   "sensors_inside": [],
    "nearest": {
-    "sensor_index": 128645,
-    "km": 1.24
+    "sensor_index": 144032,
+    "km": 10.62
    },
-   "uses_nearest": false,
-   "distance_note": false,
+   "uses_nearest": true,
+   "distance_note": true,
    "share_in_dallas_county": 1.0,
    "population_2020": 26299,
    "bbox": [
@@ -1480,8 +1487,8 @@
    "sensors": [],
    "sensors_inside": [],
    "nearest": {
-    "sensor_index": 128645,
-    "km": 3.71
+    "sensor_index": 144032,
+    "km": 8.53
    },
    "uses_nearest": true,
    "distance_note": true,
@@ -1505,8 +1512,8 @@
    "sensors": [],
    "sensors_inside": [],
    "nearest": {
-    "sensor_index": 128645,
-    "km": 5.52
+    "sensor_index": 280474,
+    "km": 13.3
    },
    "uses_nearest": true,
    "distance_note": true,
@@ -1530,8 +1537,8 @@
    "sensors": [],
    "sensors_inside": [],
    "nearest": {
-    "sensor_index": 128645,
-    "km": 9.51
+    "sensor_index": 280474,
+    "km": 11.07
    },
    "uses_nearest": true,
    "distance_note": true,
@@ -1552,16 +1559,14 @@
    "label": "ZIP 75209",
    "label_es": "el código postal 75209",
    "named": false,
-   "sensors": [
-    128645
-   ],
+   "sensors": [],
    "sensors_inside": [],
    "nearest": {
-    "sensor_index": 128645,
-    "km": 1.92
+    "sensor_index": 144032,
+    "km": 13.0
    },
-   "uses_nearest": false,
-   "distance_note": false,
+   "uses_nearest": true,
+   "distance_note": true,
    "share_in_dallas_county": 1.0,
    "population_2020": 14740,
    "bbox": [
@@ -1582,8 +1587,8 @@
    "sensors": [],
    "sensors_inside": [],
    "nearest": {
-    "sensor_index": 128645,
-    "km": 9.36
+    "sensor_index": 144032,
+    "km": 11.48
    },
    "uses_nearest": true,
    "distance_note": true,
@@ -1682,8 +1687,8 @@
    "sensors": [],
    "sensors_inside": [],
    "nearest": {
-    "sensor_index": 123409,
-    "km": 7.65
+    "sensor_index": 144032,
+    "km": 13.9
    },
    "uses_nearest": true,
    "distance_note": true,
@@ -1704,16 +1709,14 @@
    "label": "ZIP 75216",
    "label_es": "el código postal 75216",
    "named": false,
-   "sensors": [
-    123409
-   ],
+   "sensors": [],
    "sensors_inside": [],
    "nearest": {
-    "sensor_index": 123409,
-    "km": 4.87
+    "sensor_index": 280474,
+    "km": 17.27
    },
-   "uses_nearest": false,
-   "distance_note": false,
+   "uses_nearest": true,
+   "distance_note": true,
    "share_in_dallas_county": 1.0,
    "population_2020": 55759,
    "bbox": [
@@ -1731,16 +1734,14 @@
    "label": "ZIP 75217",
    "label_es": "el código postal 75217",
    "named": false,
-   "sensors": [
-    123409
-   ],
+   "sensors": [],
    "sensors_inside": [],
    "nearest": {
-    "sensor_index": 123409,
-    "km": 5.95
+    "sensor_index": 144032,
+    "km": 16.56
    },
-   "uses_nearest": false,
-   "distance_note": false,
+   "uses_nearest": true,
+   "distance_note": true,
    "share_in_dallas_county": 1.0,
    "population_2020": 85330,
    "bbox": [
@@ -1787,16 +1788,14 @@
    "label": "ZIP 75219",
    "label_es": "el código postal 75219",
    "named": false,
-   "sensors": [
-    128645
-   ],
+   "sensors": [],
    "sensors_inside": [],
    "nearest": {
-    "sensor_index": 128645,
-    "km": 2.86
+    "sensor_index": 144032,
+    "km": 13.04
    },
-   "uses_nearest": false,
-   "distance_note": false,
+   "uses_nearest": true,
+   "distance_note": true,
    "share_in_dallas_county": 1.0,
    "population_2020": 27885,
    "bbox": [
@@ -1817,8 +1816,8 @@
    "sensors": [],
    "sensors_inside": [],
    "nearest": {
-    "sensor_index": 128645,
-    "km": 7.09
+    "sensor_index": 280474,
+    "km": 14.62
    },
    "uses_nearest": true,
    "distance_note": true,
@@ -1842,8 +1841,8 @@
    "sensors": [],
    "sensors_inside": [],
    "nearest": {
-    "sensor_index": 128645,
-    "km": 7.79
+    "sensor_index": 144032,
+    "km": 9.4
    },
    "uses_nearest": true,
    "distance_note": true,
@@ -1867,8 +1866,8 @@
    "sensors": [],
    "sensors_inside": [],
    "nearest": {
-    "sensor_index": 123409,
-    "km": 9.8
+    "sensor_index": 280474,
+    "km": 12.24
    },
    "uses_nearest": true,
    "distance_note": true,
@@ -1892,8 +1891,8 @@
    "sensors": [],
    "sensors_inside": [],
    "nearest": {
-    "sensor_index": 128645,
-    "km": 3.67
+    "sensor_index": 144032,
+    "km": 9.65
    },
    "uses_nearest": true,
    "distance_note": true,
@@ -1917,8 +1916,8 @@
    "sensors": [],
    "sensors_inside": [],
    "nearest": {
-    "sensor_index": 128645,
-    "km": 6.73
+    "sensor_index": 144032,
+    "km": 12.07
    },
    "uses_nearest": true,
    "distance_note": true,
@@ -1942,8 +1941,8 @@
    "sensors": [],
    "sensors_inside": [],
    "nearest": {
-    "sensor_index": 123409,
-    "km": 10.08
+    "sensor_index": 144032,
+    "km": 10.52
    },
    "uses_nearest": true,
    "distance_note": true,
@@ -1994,8 +1993,8 @@
    "sensors": [],
    "sensors_inside": [],
    "nearest": {
-    "sensor_index": 128645,
-    "km": 8.28
+    "sensor_index": 196421,
+    "km": 12.63
    },
    "uses_nearest": true,
    "distance_note": true,
@@ -2019,8 +2018,8 @@
    "sensors": [],
    "sensors_inside": [],
    "nearest": {
-    "sensor_index": 128645,
-    "km": 7.52
+    "sensor_index": 196421,
+    "km": 8.47
    },
    "uses_nearest": true,
    "distance_note": true,
@@ -2069,8 +2068,8 @@
    "sensors": [],
    "sensors_inside": [],
    "nearest": {
-    "sensor_index": 123409,
-    "km": 10.0
+    "sensor_index": 280474,
+    "km": 15.5
    },
    "uses_nearest": true,
    "distance_note": true,
@@ -2144,8 +2143,8 @@
    "sensors": [],
    "sensors_inside": [],
    "nearest": {
-    "sensor_index": 128645,
-    "km": 3.64
+    "sensor_index": 280474,
+    "km": 13.24
    },
    "uses_nearest": true,
    "distance_note": true,
@@ -2194,8 +2193,8 @@
    "sensors": [],
    "sensors_inside": [],
    "nearest": {
-    "sensor_index": 123409,
-    "km": 12.81
+    "sensor_index": 280474,
+    "km": 12.95
    },
    "uses_nearest": true,
    "distance_note": true,
@@ -2268,18 +2267,14 @@
    "label": "ZIP 75241",
    "label_es": "el código postal 75241",
    "named": false,
-   "sensors": [
-    123409
-   ],
-   "sensors_inside": [
-    123409
-   ],
+   "sensors": [],
+   "sensors_inside": [],
    "nearest": {
-    "sensor_index": 123409,
-    "km": 2.98
+    "sensor_index": 280474,
+    "km": 21.12
    },
-   "uses_nearest": false,
-   "distance_note": false,
+   "uses_nearest": true,
+   "distance_note": true,
    "share_in_dallas_county": 1.0,
    "population_2020": 32944,
    "bbox": [
@@ -2350,8 +2345,8 @@
    "sensors": [],
    "sensors_inside": [],
    "nearest": {
-    "sensor_index": 128645,
-    "km": 6.03
+    "sensor_index": 144032,
+    "km": 11.07
    },
    "uses_nearest": true,
    "distance_note": true,
@@ -2375,8 +2370,8 @@
    "sensors": [],
    "sensors_inside": [],
    "nearest": {
-    "sensor_index": 128645,
-    "km": 6.59
+    "sensor_index": 280474,
+    "km": 10.05
    },
    "uses_nearest": true,
    "distance_note": true,
@@ -2509,8 +2504,8 @@
    "sensors": [],
    "sensors_inside": [],
    "nearest": {
-    "sensor_index": 123409,
-    "km": 12.1
+    "sensor_index": 90785,
+    "km": 20.97
    },
    "uses_nearest": true,
    "distance_note": true,
@@ -2559,8 +2554,8 @@
    "sensors": [],
    "sensors_inside": [],
    "nearest": {
-    "sensor_index": 128645,
-    "km": 6.2
+    "sensor_index": 144032,
+    "km": 13.94
    },
    "uses_nearest": true,
    "distance_note": true,
@@ -2611,8 +2606,8 @@
    "sensors": [],
    "sensors_inside": [],
    "nearest": {
-    "sensor_index": 128645,
-    "km": 3.93
+    "sensor_index": 280474,
+    "km": 12.52
    },
    "uses_nearest": true,
    "distance_note": true,

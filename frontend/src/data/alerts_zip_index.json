@@ -1,0 +1,2705 @@
+{
+ "written_by": "python -m alerts.zips",
+ "built_at_utc": "2026-12-21T06:22:46+00:00",
+ "sources": {
+  "zcta": "Census TIGERweb, 2020 Census ZIP Code Tabulation Areas",
+  "county": "Census TIGERweb, 2020 Census counties (Dallas County, 48113)",
+  "sensors": "alerts/static/sensors.json (sensor list fetched 2026-12-21T03:33:54+00:00)"
+ },
+ "rules": {
+  "zip_buffer_km": 1.5,
+  "distance_note_km": 2.0,
+  "active_days": 30,
+  "min_overlap_km2": 0.005,
+  "nearest_measured_from": "the ZCTA's Census internal point",
+  "excluded_if_every_hour_failed_cleaning": "in the last 30 days of the history (local 2026-11-01 to 2026-11-30)"
+ },
+ "counts": {
+  "zips": 95,
+  "zips_with_sensor_inside_or_within_buffer": 24,
+  "zips_using_nearest": 71,
+  "zips_with_distance_note": 71,
+  "active_sensors_considered": 62,
+  "sensors_used": 33,
+  "slivers_dropped": [],
+  "excluded_failed_cleaning": {
+   "113648": {
+    "hours_reported": 713
+   },
+   "123409": {
+    "hours_reported": 719
+   },
+   "127103": {
+    "hours_reported": 720
+   },
+   "128645": {
+    "hours_reported": 720
+   },
+   "232657": {
+    "hours_reported": 720
+   },
+   "255463": {
+    "hours_reported": 720
+   },
+   "266465": {
+    "hours_reported": 720
+   }
+  }
+ },
+ "sensors": {
+  "16271": {
+   "lat": 32.882,
+   "lon": -97.08413,
+   "county": "Tarrant"
+  },
+  "53365": {
+   "lat": 33.05041,
+   "lon": -96.937,
+   "county": "Denton"
+  },
+  "87485": {
+   "lat": 32.51629,
+   "lon": -96.90497,
+   "county": "Ellis"
+  },
+  "87721": {
+   "lat": 32.96388,
+   "lon": -96.63465,
+   "county": "Dallas"
+  },
+  "90785": {
+   "lat": 32.81998,
+   "lon": -96.46654,
+   "county": "Rockwall"
+  },
+  "95481": {
+   "lat": 32.49578,
+   "lon": -96.96049,
+   "county": "Ellis"
+  },
+  "99593": {
+   "lat": 32.45916,
+   "lon": -96.97078,
+   "county": "Ellis"
+  },
+  "109562": {
+   "lat": 32.50269,
+   "lon": -96.99841,
+   "county": "Ellis"
+  },
+  "120681": {
+   "lat": 32.97801,
+   "lon": -96.97727,
+   "county": "Dallas"
+  },
+  "142154": {
+   "lat": 32.45638,
+   "lon": -97.00684,
+   "county": "Ellis"
+  },
+  "144032": {
+   "lat": 32.8614,
+   "lon": -96.68724,
+   "county": "Dallas"
+  },
+  "147038": {
+   "lat": 33.00878,
+   "lon": -96.80816,
+   "county": "Collin"
+  },
+  "196421": {
+   "lat": 32.97744,
+   "lon": -96.77611,
+   "county": "Dallas"
+  },
+  "232993": {
+   "lat": 33.01776,
+   "lon": -97.00562,
+   "county": "Denton"
+  },
+  "233009": {
+   "lat": 33.03159,
+   "lon": -96.9707,
+   "county": "Denton"
+  },
+  "241905": {
+   "lat": 33.01271,
+   "lon": -96.51433,
+   "county": "Collin"
+  },
+  "242357": {
+   "lat": 32.7311,
+   "lon": -96.3225,
+   "county": "Kaufman"
+  },
+  "243539": {
+   "lat": 32.48889,
+   "lon": -96.93958,
+   "county": "Ellis"
+  },
+  "280456": {
+   "lat": 32.6153,
+   "lon": -97.06244,
+   "county": "Tarrant"
+  },
+  "280468": {
+   "lat": 32.63575,
+   "lon": -97.04373,
+   "county": "Tarrant"
+  },
+  "280470": {
+   "lat": 32.70023,
+   "lon": -97.00805,
+   "county": "Dallas"
+  },
+  "280474": {
+   "lat": 32.75654,
+   "lon": -96.95801,
+   "county": "Dallas"
+  },
+  "280478": {
+   "lat": 32.75621,
+   "lon": -96.96507,
+   "county": "Dallas"
+  },
+  "280556": {
+   "lat": 32.66743,
+   "lon": -97.01456,
+   "county": "Dallas"
+  },
+  "288896": {
+   "lat": 32.5349,
+   "lon": -96.9811,
+   "county": "Ellis"
+  },
+  "288908": {
+   "lat": 32.50983,
+   "lon": -96.94387,
+   "county": "Ellis"
+  },
+  "293119": {
+   "lat": 32.78581,
+   "lon": -97.07011,
+   "county": "Tarrant"
+  },
+  "293295": {
+   "lat": 32.88202,
+   "lon": -97.08647,
+   "county": "Tarrant"
+  },
+  "293297": {
+   "lat": 32.96672,
+   "lon": -97.12982,
+   "county": "Tarrant"
+  },
+  "313133": {
+   "lat": 32.94572,
+   "lon": -97.07679,
+   "county": "Tarrant"
+  },
+  "313827": {
+   "lat": 32.92896,
+   "lon": -96.66786,
+   "county": "Dallas"
+  },
+  "322487": {
+   "lat": 32.76792,
+   "lon": -97.03661,
+   "county": "Tarrant"
+  },
+  "327123": {
+   "lat": 32.98777,
+   "lon": -96.64845,
+   "county": "Collin"
+  }
+ },
+ "zips": {
+  "75001": {
+   "label": "ZIP 75001",
+   "label_es": "el código postal 75001",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 196421,
+    "km": 6.03
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 16528,
+   "bbox": [
+    32.9334,
+    -96.856,
+    32.9874,
+    -96.8211
+   ],
+   "center": [
+    32.96,
+    -96.8372
+   ]
+  },
+  "75006": {
+   "label": "ZIP 75006",
+   "label_es": "el código postal 75006",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 120681,
+    "km": 7.51
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 47811,
+   "bbox": [
+    32.9138,
+    -96.9444,
+    32.9886,
+    -96.8385
+   ],
+   "center": [
+    32.9619,
+    -96.8993
+   ]
+  },
+  "75007": {
+   "label": "ZIP 75007",
+   "label_es": "el código postal 75007",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 53365,
+    "km": 6.3
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 0.083,
+   "population_2020": 53960,
+   "bbox": [
+    32.9808,
+    -96.9485,
+    33.0275,
+    -96.8391
+   ],
+   "center": [
+    33.0052,
+    -96.8963
+   ]
+  },
+  "75019": {
+   "label": "ZIP 75019",
+   "label_es": "el código postal 75019",
+   "named": false,
+   "sensors": [
+    120681
+   ],
+   "sensors_inside": [
+    120681
+   ],
+   "nearest": {
+    "sensor_index": 120681,
+    "km": 2.03
+   },
+   "uses_nearest": false,
+   "distance_note": false,
+   "share_in_dallas_county": 0.981,
+   "population_2020": 44897,
+   "bbox": [
+    32.9237,
+    -97.0317,
+    32.9935,
+    -96.9327
+   ],
+   "center": [
+    32.9613,
+    -96.9858
+   ]
+  },
+  "75038": {
+   "label": "ZIP 75038",
+   "label_es": "el código postal 75038",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 16271,
+    "km": 9.87
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 32928,
+   "bbox": [
+    32.8551,
+    -97.0213,
+    32.8956,
+    -96.9437
+   ],
+   "center": [
+    32.8724,
+    -96.9792
+   ]
+  },
+  "75039": {
+   "label": "ZIP 75039",
+   "label_es": "el código postal 75039",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 120681,
+    "km": 11.0
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 24569,
+   "bbox": [
+    32.8405,
+    -96.9753,
+    32.919,
+    -96.9062
+   ],
+   "center": [
+    32.885,
+    -96.9373
+   ]
+  },
+  "75040": {
+   "label": "ZIP 75040",
+   "label_es": "el código postal 75040",
+   "named": false,
+   "sensors": [
+    87721
+   ],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 87721,
+    "km": 4.13
+   },
+   "uses_nearest": false,
+   "distance_note": false,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 64035,
+   "bbox": [
+    32.8939,
+    -96.6624,
+    32.969,
+    -96.5752
+   ],
+   "center": [
+    32.9289,
+    -96.6198
+   ]
+  },
+  "75041": {
+   "label": "ZIP 75041",
+   "label_es": "el código postal 75041",
+   "named": false,
+   "sensors": [
+    144032
+   ],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 144032,
+    "km": 3.94
+   },
+   "uses_nearest": false,
+   "distance_note": false,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 32219,
+   "bbox": [
+    32.856,
+    -96.6939,
+    32.8962,
+    -96.6022
+   ],
+   "center": [
+    32.8802,
+    -96.6516
+   ]
+  },
+  "75042": {
+   "label": "ZIP 75042",
+   "label_es": "el código postal 75042",
+   "named": false,
+   "sensors": [
+    313827
+   ],
+   "sensors_inside": [
+    313827
+   ],
+   "nearest": {
+    "sensor_index": 313827,
+    "km": 1.74
+   },
+   "uses_nearest": false,
+   "distance_note": false,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 39148,
+   "bbox": [
+    32.8943,
+    -96.7059,
+    32.9345,
+    -96.6482
+   ],
+   "center": [
+    32.9145,
+    -96.675
+   ]
+  },
+  "75043": {
+   "label": "ZIP 75043",
+   "label_es": "el código postal 75043",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 144032,
+    "km": 10.21
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 63973,
+   "bbox": [
+    32.8303,
+    -96.6488,
+    32.894,
+    -96.5185
+   ],
+   "center": [
+    32.8558,
+    -96.5782
+   ]
+  },
+  "75044": {
+   "label": "ZIP 75044",
+   "label_es": "el código postal 75044",
+   "named": false,
+   "sensors": [
+    87721,
+    313827,
+    327123
+   ],
+   "sensors_inside": [
+    87721
+   ],
+   "nearest": {
+    "sensor_index": 87721,
+    "km": 1.41
+   },
+   "uses_nearest": false,
+   "distance_note": false,
+   "share_in_dallas_county": 0.996,
+   "population_2020": 46094,
+   "bbox": [
+    32.9306,
+    -96.6828,
+    32.9855,
+    -96.6072
+   ],
+   "center": [
+    32.9646,
+    -96.6497
+   ]
+  },
+  "75048": {
+   "label": "ZIP 75048",
+   "label_es": "el código postal 75048",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 87721,
+    "km": 5.19
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 0.808,
+   "population_2020": 27818,
+   "bbox": [
+    32.9415,
+    -96.6135,
+    33.0005,
+    -96.5504
+   ],
+   "center": [
+    32.969,
+    -96.5795
+   ]
+  },
+  "75050": {
+   "label": "ZIP 75050",
+   "label_es": "el código postal 75050",
+   "named": false,
+   "sensors": [
+    280474,
+    280478,
+    322487,
+    293119
+   ],
+   "sensors_inside": [
+    280474,
+    280478,
+    322487
+   ],
+   "nearest": {
+    "sensor_index": 322487,
+    "km": 2.99
+   },
+   "uses_nearest": false,
+   "distance_note": false,
+   "share_in_dallas_county": 0.789,
+   "population_2020": 43531,
+   "bbox": [
+    32.7391,
+    -97.063,
+    32.8164,
+    -96.924
+   ],
+   "center": [
+    32.7731,
+    -97.0052
+   ]
+  },
+  "75051": {
+   "label": "ZIP 75051",
+   "label_es": "el código postal 75051",
+   "named": false,
+   "sensors": [
+    280470,
+    280474,
+    280478
+   ],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 280470,
+    "km": 3.19
+   },
+   "uses_nearest": false,
+   "distance_note": false,
+   "share_in_dallas_county": 0.893,
+   "population_2020": 40243,
+   "bbox": [
+    32.6919,
+    -97.0567,
+    32.7494,
+    -96.9264
+   ],
+   "center": [
+    32.7256,
+    -96.9921
+   ]
+  },
+  "75052": {
+   "label": "ZIP 75052",
+   "label_es": "el código postal 75052",
+   "named": false,
+   "sensors": [
+    280456,
+    280468,
+    280470,
+    280556
+   ],
+   "sensors_inside": [
+    280456,
+    280468,
+    280470,
+    280556
+   ],
+   "nearest": {
+    "sensor_index": 280556,
+    "km": 1.43
+   },
+   "uses_nearest": false,
+   "distance_note": false,
+   "share_in_dallas_county": 0.579,
+   "population_2020": 96225,
+   "bbox": [
+    32.5902,
+    -97.0785,
+    32.7111,
+    -96.9708
+   ],
+   "center": [
+    32.6647,
+    -97.0295
+   ]
+  },
+  "75054": {
+   "label": "ZIP 75054",
+   "label_es": "el código postal 75054",
+   "named": false,
+   "sensors": [
+    280456,
+    280468
+   ],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 280468,
+    "km": 2.98
+   },
+   "uses_nearest": false,
+   "distance_note": false,
+   "share_in_dallas_county": 0.534,
+   "population_2020": 15646,
+   "bbox": [
+    32.5487,
+    -97.0754,
+    32.6397,
+    -96.9961
+   ],
+   "center": [
+    32.6138,
+    -97.0254
+   ]
+  },
+  "75060": {
+   "label": "ZIP 75060",
+   "label_es": "el código postal 75060",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 280474,
+    "km": 4.64
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 47955,
+   "bbox": [
+    32.7719,
+    -97.0025,
+    32.8159,
+    -96.8985
+   ],
+   "center": [
+    32.798,
+    -96.9526
+   ]
+  },
+  "75061": {
+   "label": "ZIP 75061",
+   "label_es": "el código postal 75061",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 280478,
+    "km": 7.75
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 55828,
+   "bbox": [
+    32.8128,
+    -97.0342,
+    32.8374,
+    -96.8906
+   ],
+   "center": [
+    32.8259,
+    -96.9669
+   ]
+  },
+  "75062": {
+   "label": "ZIP 75062",
+   "label_es": "el código postal 75062",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 280474,
+    "km": 10.1
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 50466,
+   "bbox": [
+    32.8305,
+    -97.0221,
+    32.8689,
+    -96.8888
+   ],
+   "center": [
+    32.8474,
+    -96.9579
+   ]
+  },
+  "75063": {
+   "label": "ZIP 75063",
+   "label_es": "el código postal 75063",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 120681,
+    "km": 7.8
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 46598,
+   "bbox": [
+    32.8371,
+    -97.0339,
+    32.955,
+    -96.9302
+   ],
+   "center": [
+    32.9106,
+    -97.0005
+   ]
+  },
+  "75067": {
+   "label": "ZIP 75067",
+   "label_es": "el código postal 75067",
+   "named": false,
+   "sensors": [
+    232993,
+    120681,
+    233009
+   ],
+   "sensors_inside": [
+    232993
+   ],
+   "nearest": {
+    "sensor_index": 232993,
+    "km": 0.65
+   },
+   "uses_nearest": false,
+   "distance_note": false,
+   "share_in_dallas_county": 0.038,
+   "population_2020": 68734,
+   "bbox": [
+    32.9804,
+    -97.0446,
+    33.063,
+    -96.939
+   ],
+   "center": [
+    33.0161,
+    -96.999
+   ]
+  },
+  "75080": {
+   "label": "ZIP 75080",
+   "label_es": "el código postal 75080",
+   "named": false,
+   "sensors": [
+    196421
+   ],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 196421,
+    "km": 3.18
+   },
+   "uses_nearest": false,
+   "distance_note": false,
+   "share_in_dallas_county": 0.709,
+   "population_2020": 53633,
+   "bbox": [
+    32.9383,
+    -96.769,
+    33.0039,
+    -96.707
+   ],
+   "center": [
+    32.9761,
+    -96.7421
+   ]
+  },
+  "75081": {
+   "label": "ZIP 75081",
+   "label_es": "el código postal 75081",
+   "named": false,
+   "sensors": [
+    313827
+   ],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 313827,
+    "km": 4.35
+   },
+   "uses_nearest": false,
+   "distance_note": false,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 37766,
+   "bbox": [
+    32.9231,
+    -96.7484,
+    32.9796,
+    -96.6825
+   ],
+   "center": [
+    32.9496,
+    -96.7074
+   ]
+  },
+  "75082": {
+   "label": "ZIP 75082",
+   "label_es": "el código postal 75082",
+   "named": false,
+   "sensors": [
+    327123
+   ],
+   "sensors_inside": [
+    327123
+   ],
+   "nearest": {
+    "sensor_index": 327123,
+    "km": 1.87
+   },
+   "uses_nearest": false,
+   "distance_note": false,
+   "share_in_dallas_county": 0.153,
+   "population_2020": 28063,
+   "bbox": [
+    32.9732,
+    -96.7162,
+    33.0051,
+    -96.6129
+   ],
+   "center": [
+    32.9946,
+    -96.6668
+   ]
+  },
+  "75088": {
+   "label": "ZIP 75088",
+   "label_es": "el código postal 75088",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 90785,
+    "km": 10.62
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 0.722,
+   "population_2020": 26899,
+   "bbox": [
+    32.867,
+    -96.5934,
+    32.925,
+    -96.4889
+   ],
+   "center": [
+    32.8916,
+    -96.5418
+   ]
+  },
+  "75089": {
+   "label": "ZIP 75089",
+   "label_es": "el código postal 75089",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 241905,
+    "km": 8.81
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 0.862,
+   "population_2020": 34608,
+   "bbox": [
+    32.9075,
+    -96.5934,
+    32.9657,
+    -96.4968
+   ],
+   "center": [
+    32.9376,
+    -96.5442
+   ]
+  },
+  "75098": {
+   "label": "ZIP 75098",
+   "label_es": "el código postal 75098",
+   "named": false,
+   "sensors": [
+    241905
+   ],
+   "sensors_inside": [
+    241905
+   ],
+   "nearest": {
+    "sensor_index": 241905,
+    "km": 1.93
+   },
+   "uses_nearest": false,
+   "distance_note": false,
+   "share_in_dallas_county": 0.086,
+   "population_2020": 67212,
+   "bbox": [
+    32.9443,
+    -96.5956,
+    33.0798,
+    -96.4755
+   ],
+   "center": [
+    33.0145,
+    -96.5348
+   ]
+  },
+  "75104": {
+   "label": "ZIP 75104",
+   "label_es": "el código postal 75104",
+   "named": false,
+   "sensors": [
+    288896
+   ],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 288896,
+    "km": 5.61
+   },
+   "uses_nearest": false,
+   "distance_note": false,
+   "share_in_dallas_county": 0.942,
+   "population_2020": 49749,
+   "bbox": [
+    32.536,
+    -97.0387,
+    32.6433,
+    -96.8996
+   ],
+   "center": [
+    32.5848,
+    -96.9723
+   ]
+  },
+  "75115": {
+   "label": "ZIP 75115",
+   "label_es": "el código postal 75115",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 87485,
+    "km": 10.0
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 56164,
+   "bbox": [
+    32.565,
+    -96.9084,
+    32.6475,
+    -96.8222
+   ],
+   "center": [
+    32.5994,
+    -96.8641
+   ]
+  },
+  "75116": {
+   "label": "ZIP 75116",
+   "label_es": "el código postal 75116",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 280556,
+    "km": 9.63
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 20656,
+   "bbox": [
+    32.6451,
+    -96.9432,
+    32.6765,
+    -96.8914
+   ],
+   "center": [
+    32.6607,
+    -96.9119
+   ]
+  },
+  "75125": {
+   "label": "ZIP 75125",
+   "label_es": "el código postal 75125",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 87485,
+    "km": 26.57
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 0.286,
+   "population_2020": 7545,
+   "bbox": [
+    32.4642,
+    -96.7264,
+    32.6177,
+    -96.5005
+   ],
+   "center": [
+    32.5367,
+    -96.6217
+   ]
+  },
+  "75134": {
+   "label": "ZIP 75134",
+   "label_es": "el código postal 75134",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 87485,
+    "km": 16.67
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 20194,
+   "bbox": [
+    32.6038,
+    -96.8233,
+    32.6493,
+    -96.7024
+   ],
+   "center": [
+    32.6228,
+    -96.7795
+   ]
+  },
+  "75137": {
+   "label": "ZIP 75137",
+   "label_es": "el código postal 75137",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 280556,
+    "km": 10.13
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 20023,
+   "bbox": [
+    32.6187,
+    -96.9433,
+    32.6475,
+    -96.8832
+   ],
+   "center": [
+    32.6348,
+    -96.9134
+   ]
+  },
+  "75141": {
+   "label": "ZIP 75141",
+   "label_es": "el código postal 75141",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 87485,
+    "km": 24.03
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 5173,
+   "bbox": [
+    32.6083,
+    -96.7454,
+    32.6764,
+    -96.6222
+   ],
+   "center": [
+    32.6395,
+    -96.6938
+   ]
+  },
+  "75146": {
+   "label": "ZIP 75146",
+   "label_es": "el código postal 75146",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 87485,
+    "km": 15.62
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 0.994,
+   "population_2020": 23837,
+   "bbox": [
+    32.5403,
+    -96.8227,
+    32.6188,
+    -96.6659
+   ],
+   "center": [
+    32.5665,
+    -96.7489
+   ]
+  },
+  "75149": {
+   "label": "ZIP 75149",
+   "label_es": "el código postal 75149",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 144032,
+    "km": 11.69
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 60317,
+   "bbox": [
+    32.7346,
+    -96.6851,
+    32.7997,
+    -96.5641
+   ],
+   "center": [
+    32.7734,
+    -96.6188
+   ]
+  },
+  "75150": {
+   "label": "ZIP 75150",
+   "label_es": "el código postal 75150",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 144032,
+    "km": 7.45
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 64654,
+   "bbox": [
+    32.7901,
+    -96.6764,
+    32.8493,
+    -96.5929
+   ],
+   "center": [
+    32.8139,
+    -96.6311
+   ]
+  },
+  "75154": {
+   "label": "ZIP 75154",
+   "label_es": "el código postal 75154",
+   "named": false,
+   "sensors": [
+    87485
+   ],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 87485,
+    "km": 9.04
+   },
+   "uses_nearest": false,
+   "distance_note": false,
+   "share_in_dallas_county": 0.125,
+   "population_2020": 45894,
+   "bbox": [
+    32.4681,
+    -96.9207,
+    32.5682,
+    -96.7047
+   ],
+   "center": [
+    32.5235,
+    -96.8086
+   ]
+  },
+  "75159": {
+   "label": "ZIP 75159",
+   "label_es": "el código postal 75159",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 242357,
+    "km": 24.79
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 0.635,
+   "population_2020": 22127,
+   "bbox": [
+    32.4969,
+    -96.6455,
+    32.7002,
+    -96.4719
+   ],
+   "center": [
+    32.6043,
+    -96.5406
+   ]
+  },
+  "75172": {
+   "label": "ZIP 75172",
+   "label_es": "el código postal 75172",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 87485,
+    "km": 23.74
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 5519,
+   "bbox": [
+    32.5562,
+    -96.7108,
+    32.6397,
+    -96.6423
+   ],
+   "center": [
+    32.6053,
+    -96.6741
+   ]
+  },
+  "75180": {
+   "label": "ZIP 75180",
+   "label_es": "el código postal 75180",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 144032,
+    "km": 17.05
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 26860,
+   "bbox": [
+    32.6904,
+    -96.6391,
+    32.7487,
+    -96.5859
+   ],
+   "center": [
+    32.7194,
+    -96.6186
+   ]
+  },
+  "75181": {
+   "label": "ZIP 75181",
+   "label_es": "el código postal 75181",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 90785,
+    "km": 13.18
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 27027,
+   "bbox": [
+    32.6835,
+    -96.6101,
+    32.765,
+    -96.5197
+   ],
+   "center": [
+    32.7271,
+    -96.5541
+   ]
+  },
+  "75182": {
+   "label": "ZIP 75182",
+   "label_es": "el código postal 75182",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 90785,
+    "km": 8.28
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 7806,
+   "bbox": [
+    32.7544,
+    -96.6045,
+    32.8347,
+    -96.5189
+   ],
+   "center": [
+    32.8005,
+    -96.5521
+   ]
+  },
+  "75201": {
+   "label": "ZIP 75201",
+   "label_es": "el código postal 75201",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 144032,
+    "km": 13.28
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 17740,
+   "bbox": [
+    32.7735,
+    -96.815,
+    32.8037,
+    -96.7848
+   ],
+   "center": [
+    32.7883,
+    -96.7996
+   ]
+  },
+  "75202": {
+   "label": "ZIP 75202",
+   "label_es": "el código postal 75202",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 144032,
+    "km": 14.27
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 2529,
+   "bbox": [
+    32.768,
+    -96.8117,
+    32.7894,
+    -96.7953
+   ],
+   "center": [
+    32.7785,
+    -96.8037
+   ]
+  },
+  "75203": {
+   "label": "ZIP 75203",
+   "label_es": "el código postal 75203",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 280474,
+    "km": 14.66
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 14710,
+   "bbox": [
+    32.7193,
+    -96.8253,
+    32.767,
+    -96.7775
+   ],
+   "center": [
+    32.7443,
+    -96.8019
+   ]
+  },
+  "75204": {
+   "label": "ZIP 75204",
+   "label_es": "el código postal 75204",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 144032,
+    "km": 11.56
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 34012,
+   "bbox": [
+    32.7841,
+    -96.8053,
+    32.8194,
+    -96.7693
+   ],
+   "center": [
+    32.8022,
+    -96.7889
+   ]
+  },
+  "75205": {
+   "label": "ZIP 75205",
+   "label_es": "el código postal 75205",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 144032,
+    "km": 10.62
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 26299,
+   "bbox": [
+    32.8156,
+    -96.8164,
+    32.8512,
+    -96.7716
+   ],
+   "center": [
+    32.8371,
+    -96.7972
+   ]
+  },
+  "75206": {
+   "label": "ZIP 75206",
+   "label_es": "el código postal 75206",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 144032,
+    "km": 8.53
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 40386,
+   "bbox": [
+    32.8021,
+    -96.7896,
+    32.8656,
+    -96.7538
+   ],
+   "center": [
+    32.8313,
+    -96.7712
+   ]
+  },
+  "75207": {
+   "label": "ZIP 75207",
+   "label_es": "el código postal 75207",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 280474,
+    "km": 13.3
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 7116,
+   "bbox": [
+    32.7533,
+    -96.8536,
+    32.8123,
+    -96.7877
+   ],
+   "center": [
+    32.7877,
+    -96.8207
+   ]
+  },
+  "75208": {
+   "label": "ZIP 75208",
+   "label_es": "el código postal 75208",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 280474,
+    "km": 11.07
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 29446,
+   "bbox": [
+    32.7253,
+    -96.8578,
+    32.78,
+    -96.8125
+   ],
+   "center": [
+    32.7546,
+    -96.8396
+   ]
+  },
+  "75209": {
+   "label": "ZIP 75209",
+   "label_es": "el código postal 75209",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 144032,
+    "km": 13.0
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 14740,
+   "bbox": [
+    32.8215,
+    -96.8536,
+    32.8669,
+    -96.8113
+   ],
+   "center": [
+    32.8483,
+    -96.8255
+   ]
+  },
+  "75210": {
+   "label": "ZIP 75210",
+   "label_es": "el código postal 75210",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 144032,
+    "km": 11.48
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 8736,
+   "bbox": [
+    32.7553,
+    -96.7698,
+    32.7838,
+    -96.7281
+   ],
+   "center": [
+    32.7713,
+    -96.7471
+   ]
+  },
+  "75211": {
+   "label": "ZIP 75211",
+   "label_es": "el código postal 75211",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 280474,
+    "km": 5.2
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 70695,
+   "bbox": [
+    32.7055,
+    -96.9661,
+    32.768,
+    -96.8567
+   ],
+   "center": [
+    32.7368,
+    -96.9075
+   ]
+  },
+  "75212": {
+   "label": "West Dallas",
+   "label_es": "West Dallas",
+   "named": true,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 280474,
+    "km": 7.93
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 27329,
+   "bbox": [
+    32.7656,
+    -96.9275,
+    32.7982,
+    -96.8224
+   ],
+   "center": [
+    32.7823,
+    -96.8788
+   ]
+  },
+  "75214": {
+   "label": "ZIP 75214",
+   "label_es": "el código postal 75214",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 144032,
+    "km": 6.33
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 35664,
+   "bbox": [
+    32.7934,
+    -96.7716,
+    32.8596,
+    -96.7198
+   ],
+   "center": [
+    32.829,
+    -96.7429
+   ]
+  },
+  "75215": {
+   "label": "ZIP 75215",
+   "label_es": "el código postal 75215",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 144032,
+    "km": 13.9
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 18806,
+   "bbox": [
+    32.7235,
+    -96.8008,
+    32.7789,
+    -96.7272
+   ],
+   "center": [
+    32.7529,
+    -96.761
+   ]
+  },
+  "75216": {
+   "label": "ZIP 75216",
+   "label_es": "el código postal 75216",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 280474,
+    "km": 17.27
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 55759,
+   "bbox": [
+    32.679,
+    -96.8242,
+    32.7499,
+    -96.7131
+   ],
+   "center": [
+    32.7113,
+    -96.7812
+   ]
+  },
+  "75217": {
+   "label": "ZIP 75217",
+   "label_es": "el código postal 75217",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 144032,
+    "km": 16.56
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 85330,
+   "bbox": [
+    32.6375,
+    -96.7381,
+    32.766,
+    -96.6356
+   ],
+   "center": [
+    32.7126,
+    -96.682
+   ]
+  },
+  "75218": {
+   "label": "ZIP 75218",
+   "label_es": "el código postal 75218",
+   "named": false,
+   "sensors": [
+    144032
+   ],
+   "sensors_inside": [
+    144032
+   ],
+   "nearest": {
+    "sensor_index": 144032,
+    "km": 2.83
+   },
+   "uses_nearest": false,
+   "distance_note": false,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 23136,
+   "bbox": [
+    32.8044,
+    -96.7264,
+    32.871,
+    -96.6681
+   ],
+   "center": [
+    32.8403,
+    -96.704
+   ]
+  },
+  "75219": {
+   "label": "ZIP 75219",
+   "label_es": "el código postal 75219",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 144032,
+    "km": 13.04
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 27885,
+   "bbox": [
+    32.7842,
+    -96.83,
+    32.8268,
+    -96.7983
+   ],
+   "center": [
+    32.8109,
+    -96.8132
+   ]
+  },
+  "75220": {
+   "label": "ZIP 75220",
+   "label_es": "el código postal 75220",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 280474,
+    "km": 14.62
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 39627,
+   "bbox": [
+    32.8364,
+    -96.9321,
+    32.8886,
+    -96.8097
+   ],
+   "center": [
+    32.8685,
+    -96.8761
+   ]
+  },
+  "75223": {
+   "label": "ZIP 75223",
+   "label_es": "el código postal 75223",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 144032,
+    "km": 9.4
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 13898,
+   "bbox": [
+    32.7777,
+    -96.7698,
+    32.8098,
+    -96.7289
+   ],
+   "center": [
+    32.7926,
+    -96.7456
+   ]
+  },
+  "75224": {
+   "label": "ZIP 75224",
+   "label_es": "el código postal 75224",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 280474,
+    "km": 12.24
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 33766,
+   "bbox": [
+    32.6871,
+    -96.8658,
+    32.7343,
+    -96.8216
+   ],
+   "center": [
+    32.7114,
+    -96.8386
+   ]
+  },
+  "75225": {
+   "label": "ZIP 75225",
+   "label_es": "el código postal 75225",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 144032,
+    "km": 9.65
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 22635,
+   "bbox": [
+    32.8502,
+    -96.8132,
+    32.8802,
+    -96.7703
+   ],
+   "center": [
+    32.8649,
+    -96.7904
+   ]
+  },
+  "75226": {
+   "label": "ZIP 75226",
+   "label_es": "el código postal 75226",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 144032,
+    "km": 12.07
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 4535,
+   "bbox": [
+    32.7723,
+    -96.791,
+    32.7957,
+    -96.7614
+   ],
+   "center": [
+    32.7831,
+    -96.7766
+   ]
+  },
+  "75227": {
+   "label": "ZIP 75227",
+   "label_es": "el código postal 75227",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 144032,
+    "km": 10.52
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 59103,
+   "bbox": [
+    32.7487,
+    -96.7342,
+    32.7936,
+    -96.639
+   ],
+   "center": [
+    32.7668,
+    -96.6869
+   ]
+  },
+  "75228": {
+   "label": "ZIP 75228",
+   "label_es": "el código postal 75228",
+   "named": false,
+   "sensors": [
+    144032
+   ],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 144032,
+    "km": 4.12
+   },
+   "uses_nearest": false,
+   "distance_note": false,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 68219,
+   "bbox": [
+    32.789,
+    -96.7319,
+    32.8681,
+    -96.6349
+   ],
+   "center": [
+    32.8249,
+    -96.6794
+   ]
+  },
+  "75229": {
+   "label": "ZIP 75229",
+   "label_es": "el código postal 75229",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 196421,
+    "km": 12.63
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 33168,
+   "bbox": [
+    32.8739,
+    -96.9319,
+    32.9097,
+    -96.8085
+   ],
+   "center": [
+    32.8936,
+    -96.8673
+   ]
+  },
+  "75230": {
+   "label": "ZIP 75230",
+   "label_es": "el código postal 75230",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 196421,
+    "km": 8.47
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 27810,
+   "bbox": [
+    32.879,
+    -96.8188,
+    32.9255,
+    -96.7688
+   ],
+   "center": [
+    32.9027,
+    -96.7934
+   ]
+  },
+  "75231": {
+   "label": "ZIP 75231",
+   "label_es": "el código postal 75231",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 144032,
+    "km": 5.8
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 40754,
+   "bbox": [
+    32.8518,
+    -96.7726,
+    32.8987,
+    -96.7219
+   ],
+   "center": [
+    32.8735,
+    -96.7476
+   ]
+  },
+  "75232": {
+   "label": "ZIP 75232",
+   "label_es": "el código postal 75232",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 280474,
+    "km": 15.5
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 30061,
+   "bbox": [
+    32.624,
+    -96.8572,
+    32.6914,
+    -96.8188
+   ],
+   "center": [
+    32.659,
+    -96.8396
+   ]
+  },
+  "75233": {
+   "label": "ZIP 75233",
+   "label_es": "el código postal 75233",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 280474,
+    "km": 9.95
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 15104,
+   "bbox": [
+    32.6893,
+    -96.8915,
+    32.7253,
+    -96.8571
+   ],
+   "center": [
+    32.7039,
+    -96.8719
+   ]
+  },
+  "75234": {
+   "label": "ZIP 75234",
+   "label_es": "el código postal 75234",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 120681,
+    "km": 10.21
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 33216,
+   "bbox": [
+    32.8956,
+    -96.9375,
+    32.9534,
+    -96.8558
+   ],
+   "center": [
+    32.9249,
+    -96.8881
+   ]
+  },
+  "75235": {
+   "label": "ZIP 75235",
+   "label_es": "el código postal 75235",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 280474,
+    "km": 13.24
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 19153,
+   "bbox": [
+    32.8057,
+    -96.8739,
+    32.8601,
+    -96.818
+   ],
+   "center": [
+    32.8326,
+    -96.8491
+   ]
+  },
+  "75236": {
+   "label": "ZIP 75236",
+   "label_es": "el código postal 75236",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 280470,
+    "km": 6.88
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 18385,
+   "bbox": [
+    32.6521,
+    -96.9901,
+    32.7205,
+    -96.8809
+   ],
+   "center": [
+    32.6888,
+    -96.9357
+   ]
+  },
+  "75237": {
+   "label": "ZIP 75237",
+   "label_es": "el código postal 75237",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 280474,
+    "km": 12.95
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 19057,
+   "bbox": [
+    32.6331,
+    -96.8916,
+    32.6913,
+    -96.8571
+   ],
+   "center": [
+    32.6649,
+    -96.8724
+   ]
+  },
+  "75238": {
+   "label": "ZIP 75238",
+   "label_es": "el código postal 75238",
+   "named": false,
+   "sensors": [
+    144032
+   ],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 144032,
+    "km": 2.71
+   },
+   "uses_nearest": false,
+   "distance_note": false,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 32801,
+   "bbox": [
+    32.8552,
+    -96.7341,
+    32.9041,
+    -96.6743
+   ],
+   "center": [
+    32.8785,
+    -96.7079
+   ]
+  },
+  "75240": {
+   "label": "ZIP 75240",
+   "label_es": "el código postal 75240",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 196421,
+    "km": 5.48
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 25839,
+   "bbox": [
+    32.9215,
+    -96.8255,
+    32.9408,
+    -96.7519
+   ],
+   "center": [
+    32.9302,
+    -96.7927
+   ]
+  },
+  "75241": {
+   "label": "ZIP 75241",
+   "label_es": "el código postal 75241",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 280474,
+    "km": 21.12
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 32944,
+   "bbox": [
+    32.6186,
+    -96.8233,
+    32.7175,
+    -96.6898
+   ],
+   "center": [
+    32.6667,
+    -96.7589
+   ]
+  },
+  "75243": {
+   "label": "ZIP 75243",
+   "label_es": "el código postal 75243",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 313827,
+    "km": 6.68
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 62273,
+   "bbox": [
+    32.889,
+    -96.7718,
+    32.94,
+    -96.6978
+   ],
+   "center": [
+    32.9126,
+    -96.7366
+   ]
+  },
+  "75244": {
+   "label": "ZIP 75244",
+   "label_es": "el código postal 75244",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 196421,
+    "km": 8.08
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 12576,
+   "bbox": [
+    32.9083,
+    -96.8562,
+    32.9512,
+    -96.8146
+   ],
+   "center": [
+    32.9254,
+    -96.8363
+   ]
+  },
+  "75246": {
+   "label": "ZIP 75246",
+   "label_es": "el código postal 75246",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 144032,
+    "km": 11.07
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 2458,
+   "bbox": [
+    32.7864,
+    -96.7829,
+    32.8003,
+    -96.7642
+   ],
+   "center": [
+    32.7925,
+    -96.7728
+   ]
+  },
+  "75247": {
+   "label": "ZIP 75247",
+   "label_es": "el código postal 75247",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 280474,
+    "km": 10.05
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 830,
+   "bbox": [
+    32.7897,
+    -96.9062,
+    32.8421,
+    -96.8344
+   ],
+   "center": [
+    32.8153,
+    -96.8763
+   ]
+  },
+  "75248": {
+   "label": "ZIP 75248",
+   "label_es": "el código postal 75248",
+   "named": false,
+   "sensors": [
+    196421
+   ],
+   "sensors_inside": [
+    196421
+   ],
+   "nearest": {
+    "sensor_index": 196421,
+    "km": 2.16
+   },
+   "uses_nearest": false,
+   "distance_note": false,
+   "share_in_dallas_county": 0.994,
+   "population_2020": 38210,
+   "bbox": [
+    32.9498,
+    -96.8302,
+    32.9879,
+    -96.7682
+   ],
+   "center": [
+    32.9697,
+    -96.7973
+   ]
+  },
+  "75249": {
+   "label": "ZIP 75249",
+   "label_es": "el código postal 75249",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 280556,
+    "km": 5.83
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 15291,
+   "bbox": [
+    32.6208,
+    -96.9985,
+    32.6661,
+    -96.9428
+   ],
+   "center": [
+    32.6361,
+    -96.9646
+   ]
+  },
+  "75251": {
+   "label": "ZIP 75251",
+   "label_es": "el código postal 75251",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 196421,
+    "km": 6.45
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 3840,
+   "bbox": [
+    32.9097,
+    -96.7863,
+    32.9279,
+    -96.7643
+   ],
+   "center": [
+    32.9194,
+    -96.7748
+   ]
+  },
+  "75252": {
+   "label": "ZIP 75252",
+   "label_es": "el código postal 75252",
+   "named": false,
+   "sensors": [
+    147038,
+    196421
+   ],
+   "sensors_inside": [
+    147038
+   ],
+   "nearest": {
+    "sensor_index": 147038,
+    "km": 2.27
+   },
+   "uses_nearest": false,
+   "distance_note": false,
+   "share_in_dallas_county": 0.078,
+   "population_2020": 27458,
+   "bbox": [
+    32.9773,
+    -96.8172,
+    33.0134,
+    -96.7551
+   ],
+   "center": [
+    32.9968,
+    -96.7885
+   ]
+  },
+  "75253": {
+   "label": "ZIP 75253",
+   "label_es": "el código postal 75253",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 90785,
+    "km": 20.97
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 25867,
+   "bbox": [
+    32.6366,
+    -96.6707,
+    32.7044,
+    -96.5553
+   ],
+   "center": [
+    32.6744,
+    -96.6092
+   ]
+  },
+  "75254": {
+   "label": "ZIP 75254",
+   "label_es": "el código postal 75254",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 196421,
+    "km": 4.56
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 24664,
+   "bbox": [
+    32.9358,
+    -96.8302,
+    32.9604,
+    -96.769
+   ],
+   "center": [
+    32.9406,
+    -96.7976
+   ]
+  },
+  "75270": {
+   "label": "ZIP 75270",
+   "label_es": "el código postal 75270",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 144032,
+    "km": 13.94
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 0,
+   "bbox": [
+    32.7808,
+    -96.8026,
+    32.7817,
+    -96.8012
+   ],
+   "center": [
+    32.7813,
+    -96.8019
+   ]
+  },
+  "75287": {
+   "label": "ZIP 75287",
+   "label_es": "el código postal 75287",
+   "named": false,
+   "sensors": [
+    147038
+   ],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 147038,
+    "km": 3.31
+   },
+   "uses_nearest": false,
+   "distance_note": false,
+   "share_in_dallas_county": 0.003,
+   "population_2020": 53181,
+   "bbox": [
+    32.987,
+    -96.8748,
+    33.0165,
+    -96.8118
+   ],
+   "center": [
+    32.9993,
+    -96.8417
+   ]
+  },
+  "75390": {
+   "label": "ZIP 75390",
+   "label_es": "el código postal 75390",
+   "named": false,
+   "sensors": [],
+   "sensors_inside": [],
+   "nearest": {
+    "sensor_index": 280474,
+    "km": 12.52
+   },
+   "uses_nearest": true,
+   "distance_note": true,
+   "share_in_dallas_county": 1.0,
+   "population_2020": 0,
+   "bbox": [
+    32.8118,
+    -96.8455,
+    32.816,
+    -96.8395
+   ],
+   "center": [
+    32.814,
+    -96.8428
+   ]
+  },
+  "76051": {
+   "label": "ZIP 76051",
+   "label_es": "el código postal 76051",
+   "named": false,
+   "sensors": [
+    16271,
+    293295,
+    313133,
+    293297
+   ],
+   "sensors_inside": [
+    16271,
+    293295,
+    313133
+   ],
+   "nearest": {
+    "sensor_index": 313133,
+    "km": 0.51
+   },
+   "uses_nearest": false,
+   "distance_note": false,
+   "share_in_dallas_county": 0.014,
+   "population_2020": 49969,
+   "bbox": [
+    32.8811,
+    -97.1298,
+    32.9879,
+    -97.0204
+   ],
+   "center": [
+    32.942,
+    -97.0799
+   ]
+  },
+  "76065": {
+   "label": "ZIP 76065",
+   "label_es": "el código postal 76065",
+   "named": false,
+   "sensors": [
+    87485,
+    95481,
+    99593,
+    109562,
+    142154,
+    243539,
+    288896,
+    288908
+   ],
+   "sensors_inside": [
+    87485,
+    95481,
+    99593,
+    109562,
+    142154,
+    243539,
+    288896,
+    288908
+   ],
+   "nearest": {
+    "sensor_index": 142154,
+    "km": 2.0
+   },
+   "uses_nearest": false,
+   "distance_note": false,
+   "share_in_dallas_county": 0.002,
+   "population_2020": 42827,
+   "bbox": [
+    32.351,
+    -97.0862,
+    32.5536,
+    -96.8906
+   ],
+   "center": [
+    32.4682,
+    -96.9907
+   ]
+  }
+ }
+}
