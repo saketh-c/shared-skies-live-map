@@ -48,13 +48,16 @@ def cell_key(ix: tuple[int, int]) -> str:
     return f"{ix[0]}_{ix[1]}"
 
 
-def _get(url: str, params: dict) -> dict:
+def _get(url: str, params: dict, delays=(5, 15, 30, 60, 120), timeout: float = 120) -> dict:
+    """GET with one try, then one more after each of `delays` seconds while the answer is a
+    network error, 429 or 5xx. The archive download keeps the long defaults; the hourly job's
+    current_for_cells passes shorter ones."""
     last = None
-    for delay in (0, 5, 15, 30, 60, 120):
+    for delay in (0, *delays):
         if delay:
             time.sleep(delay)
         try:
-            r = requests.get(url, params=params, headers={"User-Agent": USER_AGENT}, timeout=120)
+            r = requests.get(url, params=params, headers={"User-Agent": USER_AGENT}, timeout=timeout)
         except requests.RequestException as e:
             last = type(e).__name__
             continue
@@ -101,9 +104,10 @@ def archive_for_cells(cells, start: str, end: str, pause_s: float = 1.0) -> pd.D
     return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
 
 
-def current_for_cells(cells, past_hours: int = 13) -> pd.DataFrame:
+def current_for_cells(cells, past_hours: int = 13, delays=(5,), timeout: float = 30) -> pd.DataFrame:
     """Recent hourly weather for the hourly job: the past `past_hours` hours for
-    every cell, in one multi-location forecast request."""
+    every cell, in one multi-location forecast request. It is tried twice at most
+    (30 s each, 5 s apart), so an Open-Meteo outage costs the job about a minute."""
     cells = sorted(set(cells))
     if not cells:
         return pd.DataFrame()
@@ -111,7 +115,7 @@ def current_for_cells(cells, past_hours: int = 13) -> pd.DataFrame:
     lons = [cell_centre(ix)[1] for ix in cells]
     payload = _get(FORECAST, {"latitude": ",".join(map(str, lats)), "longitude": ",".join(map(str, lons)),
                               "hourly": ",".join(VARIABLES), "past_hours": past_hours, "forecast_hours": 1,
-                              "timezone": "GMT"})
+                              "timezone": "GMT"}, delays=delays, timeout=timeout)
     items = payload if isinstance(payload, list) else [payload]
     frames = []
     for ix, p in zip(cells, items):

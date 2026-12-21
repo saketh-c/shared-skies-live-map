@@ -10,6 +10,8 @@ numpy==2.4.6
 shap==0.54.1
 matplotlib==3.11.2
 requests==2.34.2
+# Installed with requests; pinned because alerts.purpleair reads urllib3's timeout error.
+urllib3==2.8.1
 anthropic==2.23.0
 cryptography==51.0.1
 textstat==0.7.13

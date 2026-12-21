@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Iterable, Optional
 
 import requests
+import urllib3
 
 from . import config as C
 
@@ -58,20 +59,42 @@ def _get(url: str, params: dict, timeout: float = 60.0) -> requests.Response:
                         headers={"X-API-Key": _key(), "User-Agent": USER_AGENT})
 
 
-def _retrying_get(url: str, params: dict) -> dict:
-    """GET with backoff on 429, 5xx and network errors. Raises OutOfPoints on
-    402 and PurpleAirError on any other 4xx (the message never holds the key)."""
+def _timed_out(e: requests.RequestException) -> bool:
+    """True if the request timed out: no connection or no answer within the timeout (a
+    requests.Timeout), or an answer whose body stopped arriving for longer than the timeout, which
+    requests raises as a ConnectionError holding urllib3's ReadTimeoutError. A refused connection
+    or a name that does not resolve is not a timeout."""
+    if isinstance(e, requests.Timeout):
+        return True
+    return any(isinstance(a, urllib3.exceptions.TimeoutError)
+               and not isinstance(a, urllib3.exceptions.NewConnectionError) for a in e.args)
+
+
+def _retrying_get(url: str, params: dict, delays: Iterable[float] = RETRY_DELAYS,
+                  timeout: float = 60.0, retry_timeouts: bool = True) -> dict:
+    """GET with backoff on 429, 5xx and network errors: one try, then one more after each of
+    `delays` seconds, each with this `timeout`. With retry_timeouts=False a request that timed out
+    (_timed_out: no answer, or a body that stopped arriving) is not tried again (a server that did
+    not answer within the timeout seldom answers the next try sooner, and each try would cost the
+    whole timeout again). Raises OutOfPoints on 402, and PurpleAirError on any other 4xx, on a 200
+    whose body is not JSON, after a timeout that is not retried, and when the retries run out (the
+    message never holds the key)."""
     last = None
-    for delay in (0,) + RETRY_DELAYS:
+    for delay in (0, *delays):
         if delay:
             time.sleep(delay)
         try:
-            r = _get(url, params)
+            r = _get(url, params, timeout=timeout)
         except requests.RequestException as e:
             last = f"network error: {type(e).__name__}"
+            if not retry_timeouts and _timed_out(e):
+                raise PurpleAirError(f"{last}, not retried") from None
             continue
         if r.status_code == 200:
-            return r.json()
+            try:
+                return r.json()
+            except ValueError:                  # a proxy's or maintenance page, for example
+                raise PurpleAirError("HTTP 200 with a body that is not JSON") from None
         if r.status_code == 402:
             raise OutOfPoints("PurpleAir says the account is out of points (HTTP 402)")
         if r.status_code == 429 or r.status_code >= 500:
@@ -139,9 +162,13 @@ _last_call = [0.0]
 
 def history(sensor_index: int, start: int, end: int, average: int = C.HISTORY_AVERAGE_MIN,
             fields: Iterable[str] = C.HISTORY_FIELDS, ledger: Optional[Ledger] = None,
-            use_cache: bool = True) -> dict:
+            use_cache: bool = True, retry_delays: Iterable[float] = RETRY_DELAYS,
+            timeout: float = 60.0, retry_timeouts: bool = True) -> dict:
     """One Get Sensor History request for [start, end) (UNIX seconds, UTC).
-    A cached response is returned without a request. Only a 200 is cached."""
+    A cached response is returned without a request. Only a 200 is cached.
+    retry_delays, timeout and retry_timeouts go to _retrying_get: the history
+    download keeps the long defaults, the hourly job passes shorter ones and does
+    not retry a request that timed out."""
     fields = tuple(fields)
     path = history_cache_path(sensor_index, start, end, average, fields)
     if use_cache and path.exists():
@@ -152,7 +179,8 @@ def history(sensor_index: int, start: int, end: int, average: int = C.HISTORY_AV
     params = {"start_timestamp": int(start), "end_timestamp": int(end),
               "average": int(average), "fields": ",".join(fields)}
     try:
-        payload = _retrying_get(f"{API}/sensors/{int(sensor_index)}/history", params)
+        payload = _retrying_get(f"{API}/sensors/{int(sensor_index)}/history", params,
+                                delays=retry_delays, timeout=timeout, retry_timeouts=retry_timeouts)
     finally:
         _last_call[0] = time.monotonic()
     if ledger is not None:
