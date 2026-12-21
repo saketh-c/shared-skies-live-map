@@ -7,6 +7,7 @@ read from the environment only and never printed.
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent            # alerts/
@@ -77,15 +78,34 @@ def env(name: str, default: str = "") -> str:
     return os.environ.get(name, default).strip()
 
 
+TRUE_WORDS = ("1", "true", "yes", "on")
+FALSE_WORDS = ("0", "false", "no", "off")
+_flags_reported: set[str] = set()
+
+
 def env_flag(name: str, default: bool) -> bool:
-    v = os.environ.get(name)
-    if v is None or not v.strip():
-        return default
-    return v.strip().lower() in ("1", "true", "yes", "on")
+    """A yes-or-no setting from the environment. Only explicit values count, in any letter case
+    and with spaces around them ignored: "1", "true", "yes" and "on" mean True; "0", "false", "no"
+    and "off" mean False. Anything else gives `default`: unset, empty, and also values such as "t",
+    "y", "enabled" or a typo, so a safety flag stays on its safe side when its value is unclear.
+    A value that is set but not recognised is reported once on stderr by the variable's name
+    (the value itself is never printed)."""
+    value = (os.environ.get(name) or "").strip().lower()
+    if value in TRUE_WORDS:
+        return True
+    if value in FALSE_WORDS:
+        return False
+    if value and name not in _flags_reported:
+        _flags_reported.add(name)
+        print(f"[alerts] {name} is set, but not to 1, true, yes, on, 0, false, no or off; "
+              f"using its default ({'true' if default else 'false'})", file=sys.stderr, flush=True)
+    return default
 
 
 def dry_run() -> bool:
-    """ALERTS_DRY_RUN defaults to true: print emails instead of sending them."""
+    """ALERTS_DRY_RUN defaults to true: print emails instead of sending them. Only an explicit
+    "0", "false", "no" or "off" turns dry run off; unset, empty or any other value (a typo too)
+    keeps it on."""
     return env_flag("ALERTS_DRY_RUN", True)
 
 
@@ -106,7 +126,9 @@ SENSOR_HOURLY_KEEP_DAYS = 7
 
 
 def send_to_subscribers() -> bool:
-    """False (default): with dry run off, email goes only to ALERTS_TEST_INBOX."""
+    """ALERTS_SEND_TO_SUBSCRIBERS defaults to false: with dry run off, email goes only to
+    ALERTS_TEST_INBOX. Only an explicit "1", "true", "yes" or "on" turns it on; unset, empty or
+    any other value (a typo too) keeps it off."""
     return env_flag("ALERTS_SEND_TO_SUBSCRIBERS", False)
 
 
