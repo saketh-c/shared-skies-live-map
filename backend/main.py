@@ -222,3 +222,12 @@ app.include_router(predictions.router)
 app.include_router(placement.router)
 app.include_router(hms_feed.router)
 app.include_router(geocode.router)
+
+# Shared Skies Alerts (alerts/api.py): sign-up, confirm, unsubscribe, status and replay, all under
+# /api/alerts/ (none of its paths matches the wildcard /api/{city}/... routes). Guarded so a
+# problem in the alerts package can never keep the map API from starting.
+try:
+    from alerts.api import router as alerts_router
+    app.include_router(alerts_router)
+except Exception as e:
+    print(f"WARNING: Shared Skies Alerts API not mounted ({type(e).__name__}: {e})")

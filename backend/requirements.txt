@@ -25,3 +25,6 @@ networkx==3.6.1
 # shapely 2.x manylinux wheel bundles GEOS so no apt deps needed on Render.
 pyshp==2.3.1
 shapely==2.1.2
+# Shared Skies Alerts API (alerts/api.py): Fernet email encryption and the Postgres driver.
+cryptography==51.0.1
+psycopg[binary]==3.3.10
