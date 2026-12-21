@@ -19,6 +19,9 @@ import numpy as np
 
 from . import config as C
 
+# How the early alert behind a warned-earlier miss was itself scored (see score_sensor).
+EARLY_ALERT_KINDS = ("false_alarm", "during_event", "followed_by_onset", "not_scored")
+
 
 def find_events(nowcast: np.ndarray, threshold: float = C.LEVEL1,
                 merge_gap: int = C.EVENT_MERGE_GAP_H) -> list[dict]:
@@ -65,22 +68,21 @@ def score_sensor(events: list[dict], alerts: np.ndarray, window: int = C.HORIZON
 
     Only events with onset in [t_lo, t_hi) count, and only alerts issued in
     [t_lo, t_hi) whose next `window` hours are inside the data (< n_rows) count
-    toward false alarms. Returns per-event and per-alert records."""
+    toward false alarms. Returns per-event and per-alert records.
+
+    A miss is `warned_earlier` when an alert came 4 or 5 hours before onset: its
+    6-hour cooldown blocked any alert inside the window. Such a miss also gets
+    `early_alert`, which says how the latest of those early alerts was scored:
+      "false_alarm"        counted as a false alarm
+      "during_event"       it came during an earlier event at the same sensor, so it
+                           is neither a false alarm nor in the false-alarm share
+      "followed_by_onset"  another event at the same sensor began 1 to `window` hours
+                           after it, so it was a hit for that event
+      "not_scored"         issued before t_lo, so it is not among the scored alerts
+    Every other event has early_alert None."""
     alerts = np.asarray(alerts, dtype=np.int64)
     t_hi = t_hi if t_hi is not None else (n_rows if n_rows is not None else 10**12)
     n_rows = n_rows if n_rows is not None else t_hi
-    ev_out = []
-    for e in events:
-        if not (t_lo <= e["onset"] < t_hi):
-            continue
-        inwin = alerts[(alerts >= e["onset"] - window) & (alerts <= e["onset"])]
-        hit = inwin.size > 0
-        # A miss can come from an alert just before the window: one issued 4 or 5
-        # hours before onset starts the 6-hour cooldown and blocks a second alert.
-        early = alerts[(alerts >= e["onset"] - (C.COOLDOWN_H - 1)) & (alerts < e["onset"] - window)]
-        ev_out.append({"onset": e["onset"], "end": e["end"], "peak": e["peak"], "hit": bool(hit),
-                       "lead": int(e["onset"] - inwin.min()) if hit else None,
-                       "warned_earlier": bool(not hit and early.size > 0)})
     onsets = np.array([e["onset"] for e in events], dtype=np.int64)
     al_out = []
     for a in alerts:
@@ -92,20 +94,49 @@ def score_sensor(events: list[dict], alerts: np.ndarray, window: int = C.HORIZON
             continue
         followed = bool(((onsets >= a + 1) & (onsets <= a + window)).any())
         al_out.append({"t": int(a), "during_event": False, "false_alarm": not followed})
+    scored = {r["t"]: r for r in al_out}
+    ev_out = []
+    for e in events:
+        if not (t_lo <= e["onset"] < t_hi):
+            continue
+        inwin = alerts[(alerts >= e["onset"] - window) & (alerts <= e["onset"])]
+        hit = inwin.size > 0
+        # A miss can come from an alert just before the window: one issued 4 or 5
+        # hours before onset starts the 6-hour cooldown and blocks a second alert.
+        early = alerts[(alerts >= e["onset"] - (C.COOLDOWN_H - 1)) & (alerts < e["onset"] - window)]
+        warned = bool(not hit and early.size > 0)
+        ev_out.append({"onset": e["onset"], "end": e["end"], "peak": e["peak"], "hit": bool(hit),
+                       "lead": int(e["onset"] - inwin.min()) if hit else None,
+                       "warned_earlier": warned,
+                       "early_alert": _scored_as(scored.get(int(early.max()))) if warned else None})
     return {"events": ev_out, "alerts": al_out}
 
 
+def _scored_as(record: dict | None) -> str:
+    """How an alert was scored, from its alert record (None: it was not scored)."""
+    if record is None:
+        return "not_scored"
+    if record["during_event"]:
+        return "during_event"
+    return "false_alarm" if record["false_alarm"] else "followed_by_onset"
+
+
 def summarise(events: list[dict], alerts: list[dict]) -> dict:
-    """Hit rate, median lead over hits and false-alarm share from pooled records."""
+    """Hit rate, median lead over hits and false-alarm share from pooled records.
+    misses_warned_earlier_<kind> splits misses_warned_earlier by how the early
+    alert was scored (EARLY_ALERT_KINDS, see score_sensor); the four add up to it."""
     n_ev = len(events)
     hits = [e for e in events if e["hit"]]
     outside = [a for a in alerts if not a["during_event"]]
     fa = [a for a in outside if a["false_alarm"]]
     leads = [e["lead"] for e in hits]
+    early = [e.get("early_alert") for e in events if e.get("warned_earlier")]
     return {
         "events": n_ev,
         "hits": len(hits),
-        "misses_warned_earlier": sum(1 for e in events if e.get("warned_earlier")),
+        "hits_lead_ge_1h": sum(1 for v in leads if v >= 1),
+        "misses_warned_earlier": len(early),
+        **{f"misses_warned_earlier_{k}": early.count(k) for k in EARLY_ALERT_KINDS},
         "hit_rate": (len(hits) / n_ev) if n_ev else None,
         "median_lead_h": float(np.median(leads)) if leads else None,
         "alerts": len(alerts),

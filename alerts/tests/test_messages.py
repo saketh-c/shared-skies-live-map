@@ -1904,6 +1904,21 @@ def test_model_wrote_is_false_only_without_a_reply():
     assert not MT.model_wrote({"reasons": ["no_api_key"]})
 
 
+def test_the_report_counts_only_the_messages_the_model_wrote(tmp_path):
+    """The summary the runner writes is what alerts/report.py reads."""
+    from alerts import report as R
+    client = ScriptedClient({1: BAD_FORECAST, 3: APITimeoutError("x"), 5: APITimeoutError("x")})   # call 1: a forecast
+    MT.run(sample_cases(), client, n=6, seed=42, out_dir=tmp_path, quiet=True)
+    lines = R.message_test_lines(json.loads((tmp_path / MT.SUMMARY_NAME).read_text(encoding="utf-8")))
+    assert lines[0].startswith("- Message test: **3 of 4** messages that the model wrote passed every check (75%); "
+                               "failure reasons")
+    assert "digits 1, too_long 1, banned 1" in lines[0] and "api_error" not in lines[0]
+    assert lines[1] == ("  - API errors: **2** of the 6 requests failed before the model wrote anything "
+                        "(APITimeoutError 2); those alerts used the fixed template and are not in the pass count.")
+    assert lines[2] == ("  > Sentence: \"Of 4 alert messages Claude wrote for real test-period alerts, 3 (75%) "
+                        "passed every automatic check; a fixed template replaced the 1 that failed.\"")
+
+
 def test_main_without_a_key_exits_2_and_says_why(monkeypatch, capsys):
     def must_not_run(*args, **kwargs):
         raise AssertionError("nothing may run without a key")

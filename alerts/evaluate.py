@@ -4,7 +4,7 @@
 
 Reads alerts/data/panel.npz, alerts/data/table.parquet and the saved models.
 Writes alerts/eval/evaluation.json, the charts (reliability.png, shap_top5.png,
-results.png), alerts/replay/<event_id>.json (3 replays), and
+results.png), alerts/replay/<event_id>.json (up to 3 replays), and
 alerts/eval/message_cases.json (real test-period cases for the message test).
 
 Methods simulated hour by hour on the test period, with a 6-hour cooldown per
@@ -215,40 +215,89 @@ READABLE = {
 }
 
 
+CHART_ACCENT, CHART_MUTED = "#257de0", "#a3a3a3"            # ours; the other methods
+CHART_INK, CHART_INK2, CHART_GRID = "#191919", "#666666", "#e6e6e6"
+
+
+def _hbar(ax, y: float, value: float, height: float, color: str, radius_px: float = 6.0) -> None:
+    """A horizontal bar from 0 to `value`: square at the baseline, a rounded data end of
+    `radius_px` display pixels. Call it after the axes' limits and position are final."""
+    from matplotlib.patches import FancyBboxPatch, Rectangle
+    if not value or value <= 0:
+        return
+    inv = ax.transData.inverted()
+    (x0, y0), (x1, y1) = inv.transform((0, 0)), inv.transform((1, 1))
+    dx, dy = abs(x1 - x0), abs(y1 - y0)                        # data units per display pixel
+    rx = min(radius_px * dx, value / 2)
+    ax.add_patch(FancyBboxPatch((0, y - height / 2), value, height, boxstyle=f"round,pad=0,rounding_size={rx}",
+                                mutation_aspect=dy / dx, facecolor=color, edgecolor="none", zorder=2))
+    ax.add_patch(Rectangle((0, y - height / 2), value - rx, height, facecolor=color, edgecolor="none", zorder=2))
+
+
 def results_chart(rep: dict, path: Path) -> None:
+    """The results chart for the video: three panels side by side (hit rate with its 95% CI,
+    median lead time, and the share of events warned at least 1 hour ahead), one row per
+    method, our method in the accent color. Every number on it comes from `rep`."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     ms = [m for m in METHODS if m in rep and rep[m]["hit_rate"] is not None]
-    labels = [METHOD_LABELS[m].replace(" (ours)", "\n(ours)").replace(" only", "\nonly").replace(" alone", "\nalone")
-              .replace("Exact-value ", "Exact-value\n") for m in ms]
-    colors = ["#2f855a" if m == "ours" else "#718096" for m in ms]
-    fig, axes = plt.subplots(1, 2, figsize=(14, 6.5), dpi=150)
-    hr = [100 * rep[m]["hit_rate"] for m in ms]
-    err = []
-    for m in ms:
-        ci = (rep[m].get("ci95") or {}).get("hit_rate")
-        err.append([100 * rep[m]["hit_rate"] - 100 * ci[0], 100 * ci[1] - 100 * rep[m]["hit_rate"]] if ci else [0, 0])
-    axes[0].bar(labels, hr, color=colors, yerr=np.array(err).T, capsize=8)
-    for i, v in enumerate(hr):
-        axes[0].text(i, v + 2, f"{v:.0f}%", ha="center", fontsize=18, fontweight="bold")
-    axes[0].set_ylim(0, 115)
-    axes[0].set_ylabel("Hit rate (%)", fontsize=18)
-    axes[0].set_title("Events warned in time", fontsize=20)
-    lt = [rep[m]["median_lead_h"] or 0 for m in ms]
-    axes[1].bar(labels, lt, color=colors)
-    for i, v in enumerate(lt):
-        axes[1].text(i, v + 0.05, f"{v:g} h", ha="center", fontsize=18, fontweight="bold")
-    axes[1].set_ylim(0, max(3.4, max(lt) + 0.6))
-    axes[1].set_ylabel("Median lead time (hours)", fontsize=18)
-    axes[1].set_title("Warning before the air turns orange", fontsize=20)
-    for ax in axes:
-        ax.tick_params(axis="x", labelsize=14)
-        ax.tick_params(axis="y", labelsize=14)
-        ax.grid(axis="y", alpha=0.3)
-    fig.tight_layout()
+    n_ev = max(rep[m]["events"] for m in ms)
+    a, b = (pd.Timestamp(d) for d in C.SPLITS["test"])
+    span = f"{a:%B} to {b:%B %Y}" if a.year == b.year else f"{a:%B %Y} to {b:%B %Y}"
+    rows = np.arange(len(ms))[::-1]                            # ours on top
+    panels = [
+        ("Events warned in time", f"% of the {n_ev} events", "%", [100 * rep[m]["hit_rate"] for m in ms],
+         [((rep[m].get("ci95") or {}).get("hit_rate")) for m in ms], (0, 100)),
+        ("Median lead time", "hours before the air turned orange", " h", [rep[m]["median_lead_h"] or 0 for m in ms],
+         [None] * len(ms), (0, 3)),
+        ("Warned 1 hour or more ahead", f"% of the {n_ev} events", "%",
+         [100 * (rep[m].get("hits_lead_ge_1h") or 0) / rep[m]["events"] if rep[m]["events"] else 0 for m in ms],
+         [None] * len(ms), (0, 100)),
+    ]
+    fig, axes = plt.subplots(1, 3, figsize=(16, 5.6), dpi=150, sharey=True)
+    fig.subplots_adjust(left=0.2, right=0.98, top=0.8, bottom=0.17, wspace=0.12)
+    fig.suptitle(f"Tested on {n_ev} unhealthy-air events, {span}", fontsize=21, color=CHART_INK, y=0.97)
+    for ax, (title, unit_label, unit, vals, cis, (lo, hi)) in zip(axes, panels):
+        if unit != "%":                                        # percentages never pass 100
+            hi = max(hi, float(np.ceil(max(vals))))
+        ax.set_xlim(lo, hi * 1.22)                             # room for the value labels
+        ax.set_ylim(-0.6, len(ms) - 0.4)
+        ticks = np.linspace(lo, hi, 5) if unit == "%" else np.arange(0, hi + 0.01, 1)
+        ax.set_xticks(ticks)
+        ax.set_xticklabels([f"{t:g}" for t in ticks])
+        ax.set_title(title, fontsize=19, color=CHART_INK, pad=12)
+        ax.set_xlabel(unit_label, fontsize=14, color=CHART_INK2)
+        ax.tick_params(axis="x", labelsize=14, colors=CHART_INK2, length=0)
+        ax.tick_params(axis="y", length=0)
+        ax.grid(axis="x", color=CHART_GRID, linewidth=1, zorder=0)
+        ax.set_axisbelow(True)
+        for side in ("top", "right", "bottom"):
+            ax.spines[side].set_visible(False)
+        ax.spines["left"].set_color(CHART_INK2)
+    for ax, (title, unit_label, unit, vals, cis, _) in zip(axes, panels):
+        for y, m, v, c in zip(rows, ms, vals, cis):
+            _hbar(ax, y, v, 0.56, CHART_ACCENT if m == "ours" else CHART_MUTED)
+            end = v
+            if c:
+                c0, c1 = 100 * c[0], 100 * c[1]
+                ax.plot([c0, c1], [y, y], color=CHART_INK2, linewidth=1.5, zorder=3, solid_capstyle="butt")
+                ax.plot([c0, c0], [y - 0.12, y + 0.12], color=CHART_INK2, linewidth=1.5, zorder=3)
+                ax.plot([c1, c1], [y - 0.12, y + 0.12], color=CHART_INK2, linewidth=1.5, zorder=3)
+                end = max(v, c1)
+            text = f"{v:.0f}%" if unit == "%" else f"{v:g} h"
+            ax.text(end + (ax.get_xlim()[1] * 0.025), y, text, va="center", ha="left", fontsize=18,
+                    fontweight="bold" if m == "ours" else "normal", color=CHART_INK, zorder=4)
+    axes[0].set_yticks(rows)
+    axes[0].set_yticklabels([CHART_LABELS[m] for m in ms], fontsize=16, color=CHART_INK)
+    fig.text(0.2, 0.015, "Whiskers: 95% confidence interval (whole days resampled).", fontsize=12,
+             color=CHART_INK2, ha="left", va="bottom")
     fig.savefig(path)
     plt.close(fig)
+
+
+CHART_LABELS = {"ours": "Forecast + sensor-first\n(ours)", "forecast": "Forecast alone",
+                "current": "Current reading only", "regressor": "Exact-value regressor"}
 
 
 # ── Places (ZIP of each sensor) ──────────────────────────────────────────────
@@ -338,6 +387,11 @@ def export_replays(P, sim, trig, prob, thr, zips, zip_index, n: int = 3) -> list
         (C.REPLAY / f"{eid}.json").write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n")
         out.append({"event_id": eid, "sensor_index": sid, "zip": z, "place": place, "onset_local": doc["onset_local"],
                     "lead_h": e["lead"], "first_alert_reason": first["reason"], "peak_nowcast": e["peak"]})
+    # The API serves every file in the folder, so a replay an earlier run wrote must not linger.
+    keep = {f"{r['event_id']}.json" for r in out}
+    for p in C.REPLAY.glob("*.json"):
+        if p.name not in keep:
+            p.unlink()
     return out
 
 
@@ -348,13 +402,28 @@ MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto
 def message_cases(P, sim, trig, prob, zips, zip_index, t_lo: int, n_target: int = 200) -> dict:
     """Real test-period cases for the 200-message test: our method's alerts
     (forecast or sensor-first, with the level the NowCast reached) and the
-    improving notes that would follow them, at sensors inside the Dallas-area ZIPs."""
+    improving notes that would follow them, at sensors inside the Dallas-area ZIPs.
+    Each (kind, sensor, hour) is one case: when two alerts of one episode at a
+    sensor lead to the same improving hour, that improving note is kept once, with
+    the highest level of those alerts, and its since_local is the end of the first
+    of the two clean hours, as in the live job (run_hourly.improving_due)."""
     from .templates import level_for_nowcast
     local = pd.DatetimeIndex(P["times"]).tz_convert(C.LOCAL_TZ)
     nc = P["nowcast"]
     near15 = near_lists(P["lat"], P["lon"], C.SENSOR_FIRST_KM)
     T = len(P["times"])
-    cases = []
+    cases, seen = [], {}
+    rank = {"orange": 1, "red": 2, "purple": 3}
+
+    def add(case: dict) -> None:
+        key = (case["kind"], case["source"]["sensor_index"], case["source"]["time_utc"])
+        old = seen.get(key)
+        if old is None:
+            seen[key] = case
+            cases.append(case)
+        elif case["kind"] == "improving" and rank[case["level"]] > rank[old["level"]]:
+            old["level"] = case["level"]             # the episode's highest level, as live
+
     for s, rows in sim["ours"]["alert_rows"].items():
         z = zips[s]
         if not z:
@@ -372,9 +441,9 @@ def message_cases(P, sim, trig, prob, zips, zip_index, t_lo: int, n_target: int 
                 kind, level = "sensor_first", level_for_nowcast(ncmax) or "orange"
             recent = [None if not np.isfinite(v) else float(v) for v in nc[max(0, t - 3):t + 1, s]]
             src = {"sensor_index": int(P["ids"][s]), "time_utc": P["times"][t].strftime("%Y-%m-%dT%H:%M:%SZ")}
-            cases.append({"zip": z, "place": place, "place_es": place_es, "level": level, "kind": kind,
-                          "prob": float(prob[t, s]) if np.isfinite(prob[t, s]) else None,
-                          "nowcast_recent": recent, "since_local": None, "source": src})
+            add({"zip": z, "place": place, "place_es": place_es, "level": level, "kind": kind,
+                 "prob": float(prob[t, s]) if np.isfinite(prob[t, s]) else None,
+                 "nowcast_recent": recent, "since_local": None, "source": src})
             # the improving note: first hour after the alert when the group has stayed below 35.5 for 2 straight hours
             below = 0
             for u in range(t + 1, min(T, t + 72)):
@@ -384,16 +453,16 @@ def message_cases(P, sim, trig, prob, zips, zip_index, t_lo: int, n_target: int 
                 else:
                     below = 0
                 if below == C.IMPROVING_H:
-                    since = u - C.IMPROVING_H + 1
+                    since = u - C.IMPROVING_H + 1         # the first clean hour; live states its end
                     rec = [None if not np.isfinite(x) else float(x) for x in nc[max(0, u - 3):u + 1, s]]
-                    cases.append({"zip": z, "place": place, "place_es": place_es, "level": level,
-                                  "kind": "improving", "prob": None, "nowcast_recent": rec,
-                                  "since_local": local[since].strftime("%Y-%m-%dT%H:%M"),
-                                  "source": {"sensor_index": int(P["ids"][s]),
-                                             "time_utc": P["times"][u].strftime("%Y-%m-%dT%H:%M:%SZ")}})
+                    add({"zip": z, "place": place, "place_es": place_es, "level": level,
+                         "kind": "improving", "prob": None, "nowcast_recent": rec,
+                         "since_local": (local[since] + pd.Timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M"),
+                         "source": {"sensor_index": int(P["ids"][s]),
+                                    "time_utc": P["times"][u].strftime("%Y-%m-%dT%H:%M:%SZ")}})
                     break
     counts = Counter((c["kind"], c["level"]) for c in cases)
-    doc = {"written_by": "python -m alerts.evaluate", "cases": cases, "unique_cases": len(cases),
+    doc = {"written_by": "python -m alerts.evaluate", "cases": cases, "unique_cases": len(seen),
            "by_kind_level": {f"{k}/{l}": n for (k, l), n in sorted(counts.items())},
            "note": "every case is a real test-period alert (or the improving note after it) of our method at a "
                    "sensor inside a Dallas-area ZIP; the message test draws its 200 from these"}
@@ -418,6 +487,8 @@ def fairness(P, sim, sensors: np.ndarray, n_boot: int = 2000) -> dict:
            "split_rule": "lower half: tract income below the median; upper half: at or above it"}
     for name, group in (("lower_income_half", low), ("upper_income_half", high)):
         rep = group_report(sim, lambda r, g=group: r["sensor"] in g, methods=("ours",), n_boot=n_boot)["ours"]
+        # "sensors" is the size of the half; rep's "sensors_with_events" is how many of them had a
+        # test-period event (the report gives both, as "<events> events at <with events> of its <size> sensors")
         out[name] = {"sensors": len(group), **rep}
     return out
 

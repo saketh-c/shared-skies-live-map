@@ -1,0 +1,2446 @@
+{
+ "written_by": "python -m alerts.evaluate",
+ "cases": [
+  {
+   "zip": "76051",
+   "place": "ZIP 76051",
+   "place_es": "el código postal 76051",
+   "level": "orange",
+   "kind": "sensor_first",
+   "prob": 0.021251475796930343,
+   "nowcast_recent": [
+    4.8,
+    9.8,
+    15.1,
+    21.9
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 16271,
+    "time_utc": "2026-11-15T04:00:00Z"
+   }
+  },
+  {
+   "zip": "76051",
+   "place": "ZIP 76051",
+   "place_es": "el código postal 76051",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    21.9,
+    21.5,
+    21.6,
+    null
+   ],
+   "since_local": "2026-11-15T01:00",
+   "source": {
+    "sensor_index": 16271,
+    "time_utc": "2026-11-15T07:00:00Z"
+   }
+  },
+  {
+   "zip": "75044",
+   "place": "ZIP 75044",
+   "place_es": "el código postal 75044",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.5789473684210525,
+   "nowcast_recent": [
+    3.6,
+    3.5,
+    5.4,
+    5.4
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 87721,
+    "time_utc": "2026-11-06T00:00:00Z"
+   }
+  },
+  {
+   "zip": "75044",
+   "place": "ZIP 75044",
+   "place_es": "el código postal 75044",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    5.4,
+    5.4,
+    4.8,
+    4.4
+   ],
+   "since_local": "2026-11-05T20:00",
+   "source": {
+    "sensor_index": 87721,
+    "time_utc": "2026-11-06T02:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.5789473684210525,
+   "nowcast_recent": [
+    5.3,
+    6.4,
+    12.5,
+    28.7
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 95481,
+    "time_utc": "2026-08-26T17:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    28.7,
+    36.0,
+    26.9,
+    34.0
+   ],
+   "since_local": "2026-08-26T15:00",
+   "source": {
+    "sensor_index": 95481,
+    "time_utc": "2026-08-26T20:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.15306122448979592,
+   "nowcast_recent": [
+    35.4,
+    32.9,
+    30.6,
+    34.7
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 95481,
+    "time_utc": "2026-08-27T00:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    34.7,
+    36.1,
+    33.5,
+    33.0
+   ],
+   "since_local": "2026-08-26T22:00",
+   "source": {
+    "sensor_index": 95481,
+    "time_utc": "2026-08-27T03:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "sensor_first",
+   "prob": 0.9550561797752809,
+   "nowcast_recent": [
+    2.7,
+    2.8,
+    16.1,
+    46.0
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 95481,
+    "time_utc": "2026-11-24T16:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    16.1,
+    46.0,
+    28.6,
+    15.6
+   ],
+   "since_local": "2026-11-24T12:00",
+   "source": {
+    "sensor_index": 95481,
+    "time_utc": "2026-11-24T18:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.23333333333333334,
+   "nowcast_recent": [
+    2.7,
+    3.9,
+    11.2,
+    23.0
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 99593,
+    "time_utc": "2026-08-26T17:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    11.2,
+    23.0,
+    24.0,
+    21.3
+   ],
+   "since_local": "2026-08-26T14:00",
+   "source": {
+    "sensor_index": 99593,
+    "time_utc": "2026-08-26T19:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "sensor_first",
+   "prob": 0.9550561797752809,
+   "nowcast_recent": [
+    38.5,
+    40.2,
+    41.6,
+    44.7
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 99593,
+    "time_utc": "2026-08-26T23:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    41.4,
+    35.5,
+    24.7,
+    17.1
+   ],
+   "since_local": "2026-08-27T01:00",
+   "source": {
+    "sensor_index": 99593,
+    "time_utc": "2026-08-27T06:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.25,
+   "nowcast_recent": [
+    5.2,
+    6.5,
+    7.6,
+    8.1
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 99593,
+    "time_utc": "2026-08-29T21:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    7.6,
+    8.1,
+    8.3,
+    8.3
+   ],
+   "since_local": "2026-08-29T18:00",
+   "source": {
+    "sensor_index": 99593,
+    "time_utc": "2026-08-29T23:00:00Z"
+   }
+  },
+  {
+   "zip": "75104",
+   "place": "ZIP 75104",
+   "place_es": "el código postal 75104",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.47058823529411764,
+   "nowcast_recent": [
+    7.1,
+    9.2,
+    17.6,
+    33.0
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 109566,
+    "time_utc": "2026-08-26T17:00:00Z"
+   }
+  },
+  {
+   "zip": "75104",
+   "place": "ZIP 75104",
+   "place_es": "el código postal 75104",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    17.6,
+    33.0,
+    28.7,
+    24.6
+   ],
+   "since_local": "2026-08-26T14:00",
+   "source": {
+    "sensor_index": 109566,
+    "time_utc": "2026-08-26T19:00:00Z"
+   }
+  },
+  {
+   "zip": "75104",
+   "place": "ZIP 75104",
+   "place_es": "el código postal 75104",
+   "level": "orange",
+   "kind": "sensor_first",
+   "prob": 0.9550561797752809,
+   "nowcast_recent": [
+    30.4,
+    46.5,
+    51.0,
+    46.6
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 109566,
+    "time_utc": "2026-08-26T23:00:00Z"
+   }
+  },
+  {
+   "zip": "75104",
+   "place": "ZIP 75104",
+   "place_es": "el código postal 75104",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    36.9,
+    37.5,
+    34.2,
+    28.7
+   ],
+   "since_local": "2026-08-27T00:00",
+   "source": {
+    "sensor_index": 109566,
+    "time_utc": "2026-08-27T05:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.3620689655172414,
+   "nowcast_recent": [
+    5.2,
+    6.3,
+    16.0,
+    32.1
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 142154,
+    "time_utc": "2026-08-26T17:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    16.0,
+    32.1,
+    30.7,
+    31.1
+   ],
+   "since_local": "2026-08-26T14:00",
+   "source": {
+    "sensor_index": 142154,
+    "time_utc": "2026-08-26T19:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "sensor_first",
+   "prob": 0.9550561797752809,
+   "nowcast_recent": [
+    50.6,
+    51.2,
+    55.1,
+    55.3
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 142154,
+    "time_utc": "2026-08-26T23:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    46.0,
+    39.2,
+    26.7,
+    20.1
+   ],
+   "since_local": "2026-08-27T01:00",
+   "source": {
+    "sensor_index": 142154,
+    "time_utc": "2026-08-27T06:00:00Z"
+   }
+  },
+  {
+   "zip": "75218",
+   "place": "ZIP 75218",
+   "place_es": "el código postal 75218",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.14285714285714285,
+   "nowcast_recent": [
+    7.5,
+    7.1,
+    6.9,
+    6.6
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 144032,
+    "time_utc": "2026-11-08T15:00:00Z"
+   }
+  },
+  {
+   "zip": "75218",
+   "place": "ZIP 75218",
+   "place_es": "el código postal 75218",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    6.9,
+    6.6,
+    6.5,
+    6.5
+   ],
+   "since_local": "2026-11-08T11:00",
+   "source": {
+    "sensor_index": 144032,
+    "time_utc": "2026-11-08T17:00:00Z"
+   }
+  },
+  {
+   "zip": "75218",
+   "place": "ZIP 75218",
+   "place_es": "el código postal 75218",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.5789473684210525,
+   "nowcast_recent": [
+    5.8,
+    7.1,
+    15.6,
+    25.7
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 144032,
+    "time_utc": "2026-11-15T02:00:00Z"
+   }
+  },
+  {
+   "zip": "75218",
+   "place": "ZIP 75218",
+   "place_es": "el código postal 75218",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    36.4,
+    35.9,
+    23.7,
+    14.9
+   ],
+   "since_local": "2026-11-15T00:00",
+   "source": {
+    "sensor_index": 144032,
+    "time_utc": "2026-11-15T06:00:00Z"
+   }
+  },
+  {
+   "zip": "75081",
+   "place": "ZIP 75081",
+   "place_es": "el código postal 75081",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.14285714285714285,
+   "nowcast_recent": [
+    4.6,
+    4.6,
+    5.6,
+    20.4
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 196323,
+    "time_utc": "2026-07-10T07:00:00Z"
+   }
+  },
+  {
+   "zip": "75081",
+   "place": "ZIP 75081",
+   "place_es": "el código postal 75081",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    20.4,
+    42.7,
+    26.8,
+    15.7
+   ],
+   "since_local": "2026-07-10T05:00",
+   "source": {
+    "sensor_index": 196323,
+    "time_utc": "2026-07-10T10:00:00Z"
+   }
+  },
+  {
+   "zip": "75067",
+   "place": "ZIP 75067",
+   "place_es": "el código postal 75067",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.3620689655172414,
+   "nowcast_recent": [
+    5.3,
+    6.8,
+    13.7,
+    24.3
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 232993,
+    "time_utc": "2026-11-15T03:00:00Z"
+   }
+  },
+  {
+   "zip": "75067",
+   "place": "ZIP 75067",
+   "place_es": "el código postal 75067",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    13.7,
+    24.3,
+    30.3,
+    24.2
+   ],
+   "since_local": "2026-11-14T23:00",
+   "source": {
+    "sensor_index": 232993,
+    "time_utc": "2026-11-15T05:00:00Z"
+   }
+  },
+  {
+   "zip": "75098",
+   "place": "ZIP 75098",
+   "place_es": "el código postal 75098",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.3620689655172414,
+   "nowcast_recent": [
+    2.5,
+    2.1,
+    2.1,
+    20.0
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 241905,
+    "time_utc": "2026-11-26T23:00:00Z"
+   }
+  },
+  {
+   "zip": "75098",
+   "place": "ZIP 75098",
+   "place_es": "el código postal 75098",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    2.1,
+    20.0,
+    18.8,
+    12.3
+   ],
+   "since_local": "2026-11-26T19:00",
+   "source": {
+    "sensor_index": 241905,
+    "time_utc": "2026-11-27T01:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.47058823529411764,
+   "nowcast_recent": [
+    7.7,
+    8.6,
+    16.2,
+    30.7
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 243539,
+    "time_utc": "2026-08-26T17:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    44.4,
+    39.5,
+    31.8,
+    24.8
+   ],
+   "since_local": "2026-08-27T01:00",
+   "source": {
+    "sensor_index": 243539,
+    "time_utc": "2026-08-27T06:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "sensor_first",
+   "prob": 0.7843137254901961,
+   "nowcast_recent": [
+    40.6,
+    42.8,
+    39.4,
+    41.0
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 243539,
+    "time_utc": "2026-08-26T23:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.25,
+   "nowcast_recent": [
+    3.6,
+    3.5,
+    3.4,
+    3.5
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 243539,
+    "time_utc": "2026-10-12T18:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    3.4,
+    3.5,
+    3.5,
+    3.5
+   ],
+   "since_local": "2026-10-12T15:00",
+   "source": {
+    "sensor_index": 243539,
+    "time_utc": "2026-10-12T20:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "sensor_first",
+   "prob": 0.7843137254901961,
+   "nowcast_recent": [
+    12.7,
+    12.2,
+    13.9,
+    42.7
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 243539,
+    "time_utc": "2026-10-25T13:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    13.9,
+    42.7,
+    28.3,
+    17.5
+   ],
+   "since_local": "2026-10-25T10:00",
+   "source": {
+    "sensor_index": 243539,
+    "time_utc": "2026-10-25T15:00:00Z"
+   }
+  },
+  {
+   "zip": "75052",
+   "place": "ZIP 75052",
+   "place_es": "el código postal 75052",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.14285714285714285,
+   "nowcast_recent": [
+    7.4,
+    7.5,
+    7.5,
+    7.4
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 280456,
+    "time_utc": "2026-07-06T19:00:00Z"
+   }
+  },
+  {
+   "zip": "75052",
+   "place": "ZIP 75052",
+   "place_es": "el código postal 75052",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    7.5,
+    7.4,
+    7.2,
+    7.2
+   ],
+   "since_local": "2026-07-06T16:00",
+   "source": {
+    "sensor_index": 280456,
+    "time_utc": "2026-07-06T21:00:00Z"
+   }
+  },
+  {
+   "zip": "75052",
+   "place": "ZIP 75052",
+   "place_es": "el código postal 75052",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.15306122448979592,
+   "nowcast_recent": [
+    6.5,
+    6.6,
+    10.6,
+    21.8
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 280456,
+    "time_utc": "2026-08-26T16:00:00Z"
+   }
+  },
+  {
+   "zip": "75052",
+   "place": "ZIP 75052",
+   "place_es": "el código postal 75052",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    10.6,
+    21.8,
+    24.7,
+    20.6
+   ],
+   "since_local": "2026-08-26T13:00",
+   "source": {
+    "sensor_index": 280456,
+    "time_utc": "2026-08-26T18:00:00Z"
+   }
+  },
+  {
+   "zip": "75052",
+   "place": "ZIP 75052",
+   "place_es": "el código postal 75052",
+   "level": "orange",
+   "kind": "sensor_first",
+   "prob": 0.9550561797752809,
+   "nowcast_recent": [
+    24.0,
+    37.8,
+    58.7,
+    54.3
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 280456,
+    "time_utc": "2026-08-26T22:00:00Z"
+   }
+  },
+  {
+   "zip": "75052",
+   "place": "ZIP 75052",
+   "place_es": "el código postal 75052",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    48.2,
+    36.8,
+    32.1,
+    31.2
+   ],
+   "since_local": "2026-08-26T21:00",
+   "source": {
+    "sensor_index": 280456,
+    "time_utc": "2026-08-27T02:00:00Z"
+   }
+  },
+  {
+   "zip": "75052",
+   "place": "ZIP 75052",
+   "place_es": "el código postal 75052",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.15306122448979592,
+   "nowcast_recent": [
+    null,
+    null,
+    null,
+    12.5
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 280456,
+    "time_utc": "2026-10-18T00:00:00Z"
+   }
+  },
+  {
+   "zip": "75052",
+   "place": "ZIP 75052",
+   "place_es": "el código postal 75052",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    null,
+    12.5,
+    12.5,
+    7.3
+   ],
+   "since_local": "2026-10-17T21:00",
+   "source": {
+    "sensor_index": 280456,
+    "time_utc": "2026-10-18T02:00:00Z"
+   }
+  },
+  {
+   "zip": "75052",
+   "place": "ZIP 75052",
+   "place_es": "el código postal 75052",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.5789473684210525,
+   "nowcast_recent": [
+    20.6,
+    17.8,
+    17.6,
+    26.6
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 280468,
+    "time_utc": "2026-08-26T20:00:00Z"
+   }
+  },
+  {
+   "zip": "75052",
+   "place": "ZIP 75052",
+   "place_es": "el código postal 75052",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    48.1,
+    40.9,
+    32.2,
+    27.8
+   ],
+   "since_local": "2026-08-26T20:00",
+   "source": {
+    "sensor_index": 280468,
+    "time_utc": "2026-08-27T01:00:00Z"
+   }
+  },
+  {
+   "zip": "75052",
+   "place": "ZIP 75052",
+   "place_es": "el código postal 75052",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.3620689655172414,
+   "nowcast_recent": [
+    5.7,
+    5.4,
+    5.4,
+    16.0
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 280468,
+    "time_utc": "2026-11-18T23:00:00Z"
+   }
+  },
+  {
+   "zip": "75052",
+   "place": "ZIP 75052",
+   "place_es": "el código postal 75052",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    5.4,
+    16.0,
+    10.7,
+    8.3
+   ],
+   "since_local": "2026-11-18T19:00",
+   "source": {
+    "sensor_index": 280468,
+    "time_utc": "2026-11-19T01:00:00Z"
+   }
+  },
+  {
+   "zip": "75052",
+   "place": "ZIP 75052",
+   "place_es": "el código postal 75052",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.14285714285714285,
+   "nowcast_recent": [
+    6.2,
+    7.5,
+    11.7,
+    16.1
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 280468,
+    "time_utc": "2026-11-25T22:00:00Z"
+   }
+  },
+  {
+   "zip": "75052",
+   "place": "ZIP 75052",
+   "place_es": "el código postal 75052",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    11.7,
+    16.1,
+    20.4,
+    14.0
+   ],
+   "since_local": "2026-11-25T18:00",
+   "source": {
+    "sensor_index": 280468,
+    "time_utc": "2026-11-26T00:00:00Z"
+   }
+  },
+  {
+   "zip": "75052",
+   "place": "ZIP 75052",
+   "place_es": "el código postal 75052",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.3620689655172414,
+   "nowcast_recent": [
+    8.2,
+    7.9,
+    10.6,
+    23.7
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 280468,
+    "time_utc": "2026-11-26T21:00:00Z"
+   }
+  },
+  {
+   "zip": "75052",
+   "place": "ZIP 75052",
+   "place_es": "el código postal 75052",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    10.6,
+    23.7,
+    18.1,
+    12.8
+   ],
+   "since_local": "2026-11-26T17:00",
+   "source": {
+    "sensor_index": 280468,
+    "time_utc": "2026-11-26T23:00:00Z"
+   }
+  },
+  {
+   "zip": "75052",
+   "place": "ZIP 75052",
+   "place_es": "el código postal 75052",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.15306122448979592,
+   "nowcast_recent": [
+    16.3,
+    17.0,
+    17.6,
+    23.6
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 280470,
+    "time_utc": "2026-08-26T19:00:00Z"
+   }
+  },
+  {
+   "zip": "75052",
+   "place": "ZIP 75052",
+   "place_es": "el código postal 75052",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    17.6,
+    23.6,
+    25.9,
+    21.6
+   ],
+   "since_local": "2026-08-26T16:00",
+   "source": {
+    "sensor_index": 280470,
+    "time_utc": "2026-08-26T21:00:00Z"
+   }
+  },
+  {
+   "zip": "75052",
+   "place": "ZIP 75052",
+   "place_es": "el código postal 75052",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.23333333333333334,
+   "nowcast_recent": [
+    4.8,
+    5.3,
+    6.3,
+    15.2
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 280470,
+    "time_utc": "2026-09-12T15:00:00Z"
+   }
+  },
+  {
+   "zip": "75052",
+   "place": "ZIP 75052",
+   "place_es": "el código postal 75052",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    6.3,
+    15.2,
+    12.1,
+    10.9
+   ],
+   "since_local": "2026-09-12T12:00",
+   "source": {
+    "sensor_index": 280470,
+    "time_utc": "2026-09-12T17:00:00Z"
+   }
+  },
+  {
+   "zip": "75052",
+   "place": "ZIP 75052",
+   "place_es": "el código postal 75052",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.3620689655172414,
+   "nowcast_recent": [
+    13.1,
+    12.8,
+    12.7,
+    27.5
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 280470,
+    "time_utc": "2026-09-24T00:00:00Z"
+   }
+  },
+  {
+   "zip": "75052",
+   "place": "ZIP 75052",
+   "place_es": "el código postal 75052",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    12.7,
+    27.5,
+    19.8,
+    16.1
+   ],
+   "since_local": "2026-09-23T21:00",
+   "source": {
+    "sensor_index": 280470,
+    "time_utc": "2026-09-24T02:00:00Z"
+   }
+  },
+  {
+   "zip": "75052",
+   "place": "ZIP 75052",
+   "place_es": "el código postal 75052",
+   "level": "orange",
+   "kind": "sensor_first",
+   "prob": 0.5789473684210525,
+   "nowcast_recent": [
+    4.5,
+    4.3,
+    15.3,
+    36.5
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 280470,
+    "time_utc": "2026-11-15T05:00:00Z"
+   }
+  },
+  {
+   "zip": "75052",
+   "place": "ZIP 75052",
+   "place_es": "el código postal 75052",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    36.5,
+    40.1,
+    33.8,
+    23.1
+   ],
+   "since_local": "2026-11-15T02:00",
+   "source": {
+    "sensor_index": 280470,
+    "time_utc": "2026-11-15T08:00:00Z"
+   }
+  },
+  {
+   "zip": "75050",
+   "place": "ZIP 75050",
+   "place_es": "el código postal 75050",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.3620689655172414,
+   "nowcast_recent": [
+    17.6,
+    15.6,
+    14.7,
+    24.1
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 280474,
+    "time_utc": "2026-08-26T23:00:00Z"
+   }
+  },
+  {
+   "zip": "75050",
+   "place": "ZIP 75050",
+   "place_es": "el código postal 75050",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    14.7,
+    24.1,
+    23.4,
+    27.3
+   ],
+   "since_local": "2026-08-26T20:00",
+   "source": {
+    "sensor_index": 280474,
+    "time_utc": "2026-08-27T01:00:00Z"
+   }
+  },
+  {
+   "zip": "75050",
+   "place": "ZIP 75050",
+   "place_es": "el código postal 75050",
+   "level": "orange",
+   "kind": "sensor_first",
+   "prob": 0.9550561797752809,
+   "nowcast_recent": [
+    8.9,
+    12.1,
+    21.6,
+    41.4
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 280474,
+    "time_utc": "2026-11-15T04:00:00Z"
+   }
+  },
+  {
+   "zip": "75050",
+   "place": "ZIP 75050",
+   "place_es": "el código postal 75050",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    45.2,
+    36.8,
+    28.6,
+    21.1
+   ],
+   "since_local": "2026-11-15T02:00",
+   "source": {
+    "sensor_index": 280474,
+    "time_utc": "2026-11-15T08:00:00Z"
+   }
+  },
+  {
+   "zip": "75050",
+   "place": "ZIP 75050",
+   "place_es": "el código postal 75050",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.5789473684210525,
+   "nowcast_recent": [
+    17.7,
+    15.7,
+    14.8,
+    25.3
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 280478,
+    "time_utc": "2026-08-26T23:00:00Z"
+   }
+  },
+  {
+   "zip": "75050",
+   "place": "ZIP 75050",
+   "place_es": "el código postal 75050",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    14.8,
+    25.3,
+    24.2,
+    27.7
+   ],
+   "since_local": "2026-08-26T20:00",
+   "source": {
+    "sensor_index": 280478,
+    "time_utc": "2026-08-27T01:00:00Z"
+   }
+  },
+  {
+   "zip": "75050",
+   "place": "ZIP 75050",
+   "place_es": "el código postal 75050",
+   "level": "orange",
+   "kind": "sensor_first",
+   "prob": 0.7843137254901961,
+   "nowcast_recent": [
+    5.8,
+    10.4,
+    19.8,
+    42.7
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 280478,
+    "time_utc": "2026-11-15T04:00:00Z"
+   }
+  },
+  {
+   "zip": "75050",
+   "place": "ZIP 75050",
+   "place_es": "el código postal 75050",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    48.0,
+    39.4,
+    30.5,
+    22.6
+   ],
+   "since_local": "2026-11-15T02:00",
+   "source": {
+    "sensor_index": 280478,
+    "time_utc": "2026-11-15T08:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.3620689655172414,
+   "nowcast_recent": [
+    6.2,
+    6.9,
+    16.1,
+    26.0
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 285760,
+    "time_utc": "2026-08-26T17:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    16.1,
+    26.0,
+    24.5,
+    27.5
+   ],
+   "since_local": "2026-08-26T14:00",
+   "source": {
+    "sensor_index": 285760,
+    "time_utc": "2026-08-26T19:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "sensor_first",
+   "prob": 0.9550561797752809,
+   "nowcast_recent": [
+    53.8,
+    50.7,
+    51.1,
+    53.7
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 285760,
+    "time_utc": "2026-08-26T23:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    47.6,
+    42.3,
+    31.1,
+    22.9
+   ],
+   "since_local": "2026-08-27T01:00",
+   "source": {
+    "sensor_index": 285760,
+    "time_utc": "2026-08-27T06:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "sensor_first",
+   "prob": 0.6039603960396039,
+   "nowcast_recent": [
+    7.9,
+    15.5,
+    34.1,
+    41.8
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 288896,
+    "time_utc": "2026-08-26T18:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    34.1,
+    41.8,
+    30.8,
+    31.9
+   ],
+   "since_local": "2026-08-26T15:00",
+   "source": {
+    "sensor_index": 288896,
+    "time_utc": "2026-08-26T20:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "sensor_first",
+   "prob": 0.9550561797752809,
+   "nowcast_recent": [
+    43.6,
+    41.0,
+    38.7,
+    39.2
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 288896,
+    "time_utc": "2026-08-27T00:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    39.6,
+    42.1,
+    32.5,
+    22.8
+   ],
+   "since_local": "2026-08-27T00:00",
+   "source": {
+    "sensor_index": 288896,
+    "time_utc": "2026-08-27T05:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "sensor_first",
+   "prob": 0.5789473684210525,
+   "nowcast_recent": [
+    4.4,
+    4.4,
+    4.3,
+    39.7
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 288896,
+    "time_utc": "2026-11-14T00:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    77.8,
+    49.5,
+    28.5,
+    16.1
+   ],
+   "since_local": "2026-11-13T22:00",
+   "source": {
+    "sensor_index": 288896,
+    "time_utc": "2026-11-14T04:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.15306122448979592,
+   "nowcast_recent": [
+    10.7,
+    11.2,
+    11.2,
+    17.9
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 288908,
+    "time_utc": "2026-07-24T18:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    11.2,
+    17.9,
+    15.3,
+    13.7
+   ],
+   "since_local": "2026-07-24T15:00",
+   "source": {
+    "sensor_index": 288908,
+    "time_utc": "2026-07-24T20:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "sensor_first",
+   "prob": 0.47058823529411764,
+   "nowcast_recent": [
+    5.8,
+    5.8,
+    5.9,
+    39.1
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 288908,
+    "time_utc": "2026-08-13T00:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    5.9,
+    39.1,
+    22.9,
+    14.6
+   ],
+   "since_local": "2026-08-12T21:00",
+   "source": {
+    "sensor_index": 288908,
+    "time_utc": "2026-08-13T02:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "sensor_first",
+   "prob": 0.9550561797752809,
+   "nowcast_recent": [
+    8.5,
+    15.7,
+    34.2,
+    45.0
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 288908,
+    "time_utc": "2026-08-26T18:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    38.7,
+    38.2,
+    34.5,
+    26.6
+   ],
+   "since_local": "2026-08-27T00:00",
+   "source": {
+    "sensor_index": 288908,
+    "time_utc": "2026-08-27T05:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "sensor_first",
+   "prob": 0.6039603960396039,
+   "nowcast_recent": [
+    38.7,
+    39.6,
+    36.7,
+    36.2
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 288908,
+    "time_utc": "2026-08-27T00:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "sensor_first",
+   "prob": 0.47058823529411764,
+   "nowcast_recent": [
+    4.0,
+    4.0,
+    3.8,
+    45.1
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 288908,
+    "time_utc": "2026-10-12T23:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    3.8,
+    45.1,
+    24.7,
+    14.2
+   ],
+   "since_local": "2026-10-12T20:00",
+   "source": {
+    "sensor_index": 288908,
+    "time_utc": "2026-10-13T01:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.3620689655172414,
+   "nowcast_recent": [
+    5.6,
+    5.7,
+    5.9,
+    10.3
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 288908,
+    "time_utc": "2026-10-15T22:00:00Z"
+   }
+  },
+  {
+   "zip": "76065",
+   "place": "ZIP 76065",
+   "place_es": "el código postal 76065",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    5.9,
+    10.3,
+    10.9,
+    9.7
+   ],
+   "since_local": "2026-10-15T19:00",
+   "source": {
+    "sensor_index": 288908,
+    "time_utc": "2026-10-16T00:00:00Z"
+   }
+  },
+  {
+   "zip": "76051",
+   "place": "ZIP 76051",
+   "place_es": "el código postal 76051",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.23333333333333334,
+   "nowcast_recent": [
+    8.9,
+    9.3,
+    9.5,
+    9.6
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 293295,
+    "time_utc": "2026-07-21T16:00:00Z"
+   }
+  },
+  {
+   "zip": "76051",
+   "place": "ZIP 76051",
+   "place_es": "el código postal 76051",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    9.5,
+    9.6,
+    9.9,
+    10.1
+   ],
+   "since_local": "2026-07-21T13:00",
+   "source": {
+    "sensor_index": 293295,
+    "time_utc": "2026-07-21T18:00:00Z"
+   }
+  },
+  {
+   "zip": "76051",
+   "place": "ZIP 76051",
+   "place_es": "el código postal 76051",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.25,
+   "nowcast_recent": [
+    20.9,
+    22.3,
+    25.7,
+    30.6
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 293295,
+    "time_utc": "2026-11-01T14:00:00Z"
+   }
+  },
+  {
+   "zip": "76051",
+   "place": "ZIP 76051",
+   "place_es": "el código postal 76051",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    25.7,
+    30.6,
+    35.4,
+    34.4
+   ],
+   "since_local": "2026-11-01T10:00",
+   "source": {
+    "sensor_index": 293295,
+    "time_utc": "2026-11-01T16:00:00Z"
+   }
+  },
+  {
+   "zip": "76051",
+   "place": "ZIP 76051",
+   "place_es": "el código postal 76051",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.5789473684210525,
+   "nowcast_recent": [
+    6.0,
+    7.1,
+    15.6,
+    26.3
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 293295,
+    "time_utc": "2026-11-15T03:00:00Z"
+   }
+  },
+  {
+   "zip": "76051",
+   "place": "ZIP 76051",
+   "place_es": "el código postal 76051",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    41.5,
+    42.7,
+    35.0,
+    24.6
+   ],
+   "since_local": "2026-11-15T01:00",
+   "source": {
+    "sensor_index": 293295,
+    "time_utc": "2026-11-15T07:00:00Z"
+   }
+  },
+  {
+   "zip": "75216",
+   "place": "ZIP 75216",
+   "place_es": "el código postal 75216",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.14285714285714285,
+   "nowcast_recent": [
+    19.9,
+    19.9,
+    22.9,
+    28.0
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 305450,
+    "time_utc": "2026-08-03T11:00:00Z"
+   }
+  },
+  {
+   "zip": "75216",
+   "place": "ZIP 75216",
+   "place_es": "el código postal 75216",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    22.9,
+    28.0,
+    26.3,
+    24.6
+   ],
+   "since_local": "2026-08-03T08:00",
+   "source": {
+    "sensor_index": 305450,
+    "time_utc": "2026-08-03T13:00:00Z"
+   }
+  },
+  {
+   "zip": "75212",
+   "place": "West Dallas",
+   "place_es": "West Dallas",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.23333333333333334,
+   "nowcast_recent": [
+    6.5,
+    6.6,
+    6.5,
+    17.8
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 305974,
+    "time_utc": "2026-07-04T19:00:00Z"
+   }
+  },
+  {
+   "zip": "75212",
+   "place": "West Dallas",
+   "place_es": "West Dallas",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    6.5,
+    17.8,
+    19.8,
+    13.4
+   ],
+   "since_local": "2026-07-04T16:00",
+   "source": {
+    "sensor_index": 305974,
+    "time_utc": "2026-07-04T21:00:00Z"
+   }
+  },
+  {
+   "zip": "75212",
+   "place": "West Dallas",
+   "place_es": "West Dallas",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 1.0,
+   "nowcast_recent": [
+    7.1,
+    7.0,
+    6.9,
+    15.6
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 305974,
+    "time_utc": "2026-07-29T01:00:00Z"
+   }
+  },
+  {
+   "zip": "75212",
+   "place": "West Dallas",
+   "place_es": "West Dallas",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    6.9,
+    15.6,
+    12.8,
+    9.7
+   ],
+   "since_local": "2026-07-28T22:00",
+   "source": {
+    "sensor_index": 305974,
+    "time_utc": "2026-07-29T03:00:00Z"
+   }
+  },
+  {
+   "zip": "76051",
+   "place": "ZIP 76051",
+   "place_es": "el código postal 76051",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.18181818181818182,
+   "nowcast_recent": [
+    7.6,
+    7.8,
+    8.4,
+    24.7
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 313133,
+    "time_utc": "2026-09-09T00:00:00Z"
+   }
+  },
+  {
+   "zip": "76051",
+   "place": "ZIP 76051",
+   "place_es": "el código postal 76051",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    8.4,
+    24.7,
+    17.2,
+    13.7
+   ],
+   "since_local": "2026-09-08T21:00",
+   "source": {
+    "sensor_index": 313133,
+    "time_utc": "2026-09-09T02:00:00Z"
+   }
+  },
+  {
+   "zip": "76051",
+   "place": "ZIP 76051",
+   "place_es": "el código postal 76051",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.23333333333333334,
+   "nowcast_recent": [
+    3.2,
+    3.4,
+    3.6,
+    19.8
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 313133,
+    "time_utc": "2026-10-17T20:00:00Z"
+   }
+  },
+  {
+   "zip": "76051",
+   "place": "ZIP 76051",
+   "place_es": "el código postal 76051",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    3.6,
+    19.8,
+    18.8,
+    28.8
+   ],
+   "since_local": "2026-10-17T17:00",
+   "source": {
+    "sensor_index": 313133,
+    "time_utc": "2026-10-17T22:00:00Z"
+   }
+  },
+  {
+   "zip": "76051",
+   "place": "ZIP 76051",
+   "place_es": "el código postal 76051",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.25,
+   "nowcast_recent": [
+    20.6,
+    22.2,
+    26.5,
+    33.7
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 313133,
+    "time_utc": "2026-11-01T14:00:00Z"
+   }
+  },
+  {
+   "zip": "76051",
+   "place": "ZIP 76051",
+   "place_es": "el código postal 76051",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    26.5,
+    33.7,
+    34.9,
+    33.4
+   ],
+   "since_local": "2026-11-01T10:00",
+   "source": {
+    "sensor_index": 313133,
+    "time_utc": "2026-11-01T16:00:00Z"
+   }
+  },
+  {
+   "zip": "76051",
+   "place": "ZIP 76051",
+   "place_es": "el código postal 76051",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.3620689655172414,
+   "nowcast_recent": [
+    5.7,
+    7.2,
+    16.7,
+    27.0
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 313133,
+    "time_utc": "2026-11-15T03:00:00Z"
+   }
+  },
+  {
+   "zip": "76051",
+   "place": "ZIP 76051",
+   "place_es": "el código postal 76051",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    27.0,
+    36.6,
+    34.8,
+    26.8
+   ],
+   "since_local": "2026-11-15T00:00",
+   "source": {
+    "sensor_index": 313133,
+    "time_utc": "2026-11-15T06:00:00Z"
+   }
+  },
+  {
+   "zip": "75042",
+   "place": "ZIP 75042",
+   "place_es": "el código postal 75042",
+   "level": "orange",
+   "kind": "sensor_first",
+   "prob": 0.6039603960396039,
+   "nowcast_recent": [
+    12.1,
+    12.8,
+    20.8,
+    37.7
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 313827,
+    "time_utc": "2026-11-27T13:00:00Z"
+   }
+  },
+  {
+   "zip": "75042",
+   "place": "ZIP 75042",
+   "place_es": "el código postal 75042",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    20.8,
+    37.7,
+    27.9,
+    19.5
+   ],
+   "since_local": "2026-11-27T09:00",
+   "source": {
+    "sensor_index": 313827,
+    "time_utc": "2026-11-27T15:00:00Z"
+   }
+  },
+  {
+   "zip": "75028",
+   "place": "ZIP 75028",
+   "place_es": "el código postal 75028",
+   "level": "red",
+   "kind": "sensor_first",
+   "prob": 0.5789473684210525,
+   "nowcast_recent": [
+    5.9,
+    6.1,
+    12.1,
+    70.1
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 320922,
+    "time_utc": "2026-09-15T20:00:00Z"
+   }
+  },
+  {
+   "zip": "75028",
+   "place": "ZIP 75028",
+   "place_es": "el código postal 75028",
+   "level": "red",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    70.1,
+    38.2,
+    22.2,
+    14.0
+   ],
+   "since_local": "2026-09-15T18:00",
+   "source": {
+    "sensor_index": 320922,
+    "time_utc": "2026-09-15T23:00:00Z"
+   }
+  },
+  {
+   "zip": "75028",
+   "place": "ZIP 75028",
+   "place_es": "el código postal 75028",
+   "level": "orange",
+   "kind": "sensor_first",
+   "prob": 0.9550561797752809,
+   "nowcast_recent": [
+    5.6,
+    5.4,
+    16.0,
+    46.4
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 320922,
+    "time_utc": "2026-10-13T23:00:00Z"
+   }
+  },
+  {
+   "zip": "75028",
+   "place": "ZIP 75028",
+   "place_es": "el código postal 75028",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    16.0,
+    46.4,
+    25.4,
+    14.6
+   ],
+   "since_local": "2026-10-13T20:00",
+   "source": {
+    "sensor_index": 320922,
+    "time_utc": "2026-10-14T01:00:00Z"
+   }
+  },
+  {
+   "zip": "75028",
+   "place": "ZIP 75028",
+   "place_es": "el código postal 75028",
+   "level": "orange",
+   "kind": "sensor_first",
+   "prob": 0.6039603960396039,
+   "nowcast_recent": [
+    8.6,
+    8.0,
+    28.4,
+    39.4
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 320922,
+    "time_utc": "2026-11-02T23:00:00Z"
+   }
+  },
+  {
+   "zip": "75028",
+   "place": "ZIP 75028",
+   "place_es": "el código postal 75028",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    28.4,
+    39.4,
+    23.5,
+    15.6
+   ],
+   "since_local": "2026-11-02T19:00",
+   "source": {
+    "sensor_index": 320922,
+    "time_utc": "2026-11-03T01:00:00Z"
+   }
+  },
+  {
+   "zip": "75028",
+   "place": "ZIP 75028",
+   "place_es": "el código postal 75028",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.47058823529411764,
+   "nowcast_recent": [
+    6.3,
+    10.0,
+    22.4,
+    28.6
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 320922,
+    "time_utc": "2026-11-15T02:00:00Z"
+   }
+  },
+  {
+   "zip": "75028",
+   "place": "ZIP 75028",
+   "place_es": "el código postal 75028",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    35.5,
+    39.0,
+    32.0,
+    21.2
+   ],
+   "since_local": "2026-11-15T00:00",
+   "source": {
+    "sensor_index": 320922,
+    "time_utc": "2026-11-15T06:00:00Z"
+   }
+  },
+  {
+   "zip": "75050",
+   "place": "ZIP 75050",
+   "place_es": "el código postal 75050",
+   "level": "orange",
+   "kind": "sensor_first",
+   "prob": 0.47058823529411764,
+   "nowcast_recent": [
+    15.9,
+    16.9,
+    17.6,
+    37.9
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 322487,
+    "time_utc": "2026-10-10T14:00:00Z"
+   }
+  },
+  {
+   "zip": "75050",
+   "place": "ZIP 75050",
+   "place_es": "el código postal 75050",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    35.3,
+    41.0,
+    32.7,
+    24.4
+   ],
+   "since_local": "2026-10-10T13:00",
+   "source": {
+    "sensor_index": 322487,
+    "time_utc": "2026-10-10T18:00:00Z"
+   }
+  },
+  {
+   "zip": "75050",
+   "place": "ZIP 75050",
+   "place_es": "el código postal 75050",
+   "level": "orange",
+   "kind": "forecast",
+   "prob": 0.15306122448979592,
+   "nowcast_recent": [
+    5.7,
+    7.1,
+    7.8,
+    30.3
+   ],
+   "since_local": null,
+   "source": {
+    "sensor_index": 322487,
+    "time_utc": "2026-11-15T04:00:00Z"
+   }
+  },
+  {
+   "zip": "75050",
+   "place": "ZIP 75050",
+   "place_es": "el código postal 75050",
+   "level": "orange",
+   "kind": "improving",
+   "prob": null,
+   "nowcast_recent": [
+    43.6,
+    35.5,
+    27.6,
+    19.4
+   ],
+   "since_local": "2026-11-15T03:00",
+   "source": {
+    "sensor_index": 322487,
+    "time_utc": "2026-11-15T09:00:00Z"
+   }
+  }
+ ],
+ "unique_cases": 128,
+ "by_kind_level": {
+  "forecast/orange": 41,
+  "improving/orange": 62,
+  "improving/red": 1,
+  "sensor_first/orange": 23,
+  "sensor_first/red": 1
+ },
+ "note": "every case is a real test-period alert (or the improving note after it) of our method at a sensor inside a Dallas-area ZIP; the message test draws its 200 from these"
+}

@@ -59,4 +59,5 @@ def make_panel(n_sensors: int = 6, seed: int = 0, episodes_per_year: int = 14) -
             "cells": ["x"] * n_sensors, "county": ["113"] * (n_sensors - 2) + ["439", "085"],
             "a": a, "b": b, "humidity": hum, "pm": pm, "nowcast": F.nowcast_wide(pm),
             "rh_sensor": cc["rh_sensor"], "rh_used": cc["rh_used"], "weather": wx, "missing": cc["missing"],
-            "disagree": cc["disagree"], "rh_fallback": cc["rh_fallback"], "off_grid_rows": 0}
+            "disagree": cc["disagree"], "above_range": cc["above_range"], "rh_fallback": cc["rh_fallback"],
+            "off_grid_rows": 0}

@@ -1,0 +1,164 @@
+{
+ "written_by": "python -m alerts.dataset",
+ "written_at_utc": "2026-12-21T07:36:54+00:00",
+ "hours_in_grid": 25560,
+ "grid_utc": [
+  "2024-01-01T06:00:00+00:00",
+  "2026-12-01T05:00:00+00:00"
+ ],
+ "sensors_in_panel": 157,
+ "sensors_with_any_row": 157,
+ "dallas_county_sensors_with_any_row": 33,
+ "sensors_with_valid_hours": 153,
+ "dallas_county_sensors_with_valid_hours": 31,
+ "weather_cells": 60,
+ "held_out_sensors": [
+  53365,
+  53389,
+  72071,
+  95673,
+  113857,
+  113975,
+  114119,
+  120681,
+  123409,
+  127049,
+  127059,
+  127069,
+  127075,
+  145788,
+  184053,
+  211511,
+  221467,
+  232993,
+  233007,
+  242357,
+  258493,
+  270240,
+  280468,
+  280474,
+  283882,
+  292441,
+  292455,
+  293299,
+  313133,
+  313531,
+  320922
+ ],
+ "held_out_count": 31,
+ "held_out_share": 0.2,
+ "raw_sensor_hours": 1616456,
+ "dropped_missing_channel": 3393,
+ "dropped_ab_disagree": 183550,
+ "range_rule_cf1_max": 1000.0,
+ "dropped_above_range": 35199,
+ "dropped_above_range_sensors": 8,
+ "dropped_above_range_by_sensor": {
+  "123409": {
+   "hours": 23892,
+   "county_fips": "113"
+  },
+  "113648": {
+   "hours": 6088,
+   "county_fips": "121"
+  },
+  "123453": {
+   "hours": 4824,
+   "county_fips": "113"
+  },
+  "128645": {
+   "hours": 240,
+   "county_fips": "113"
+  },
+  "99279": {
+   "hours": 151,
+   "county_fips": "121"
+  },
+  "127049": {
+   "hours": 2,
+   "county_fips": "121"
+  },
+  "12969": {
+   "hours": 1,
+   "county_fips": "121"
+  },
+  "127045": {
+   "hours": 1,
+   "county_fips": "121"
+  }
+ },
+ "rh_from_open_meteo": 76756,
+ "rows_off_the_hour_floored": 0,
+ "sensor_hours_valid": 1394314,
+ "nowcast_hours": 1397425,
+ "nowcast_hours_ge_35_5": 3012,
+ "nowcast_hours_ge_55_5": 409,
+ "hourly_pm_hours_ge_35_5": 3739,
+ "table_rows_fresh": 1417314,
+ "table_rows_labeled": 1381764,
+ "weather_missing_share": {
+  "w_temp": 0.0,
+  "w_rh": 0.0,
+  "w_wind_speed": 0.0,
+  "w_wind_dir_sin": 0.0,
+  "w_precip": 0.0,
+  "w_blh": 0.1952997007014677
+ },
+ "splits": {
+  "train": {
+   "dates_local": [
+    "2024-01-01",
+    "2025-12-31"
+   ],
+   "sensors_with_valid_hours": 128,
+   "sensor_hours_valid": 952932,
+   "nowcast_hours_ge_35_5": 1954,
+   "level1_events_all_sensors": 454,
+   "level1_events_training_sensors": 346,
+   "level2_events_all_sensors": 86,
+   "level2_events_training_sensors": 47,
+   "labeled_rows": 945819,
+   "labeled_rows_positive": 2859,
+   "labeled_rows_negative": 942960
+  },
+  "validation": {
+   "dates_local": [
+    "2026-01-01",
+    "2026-06-30"
+   ],
+   "sensors_with_valid_hours": 84,
+   "sensor_hours_valid": 232977,
+   "nowcast_hours_ge_35_5": 691,
+   "level1_events_all_sensors": 146,
+   "level1_events_training_sensors": 117,
+   "level2_events_all_sensors": 15,
+   "level2_events_training_sensors": 12,
+   "labeled_rows": 229916,
+   "labeled_rows_positive": 965,
+   "labeled_rows_negative": 228951
+  },
+  "test": {
+   "dates_local": [
+    "2026-07-01",
+    "2026-11-30"
+   ],
+   "sensors_with_valid_hours": 79,
+   "sensor_hours_valid": 208405,
+   "nowcast_hours_ge_35_5": 367,
+   "level1_events_all_sensors": 88,
+   "level1_events_training_sensors": 75,
+   "level2_events_all_sensors": 38,
+   "level2_events_training_sensors": 34,
+   "labeled_rows": 206029,
+   "labeled_rows_positive": 572,
+   "labeled_rows_negative": 205457
+  }
+ },
+ "without_range_rule": {
+  "nowcast_hours_ge_35_5": 38225,
+  "nowcast_hours_ge_55_5": 35623,
+  "nowcast_hours_ge_55_5_at_range_rule_sensors": 35268,
+  "train_level1_events_training_sensors": 373,
+  "train_level2_events_training_sensors": 74
+ }
+}

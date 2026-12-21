@@ -12,6 +12,10 @@ Writes (all gitignored except the summary):
                                   features, the labels, the split and the held-out flag
   alerts/eval/dataset_summary.json  the counts the report quotes
 
+Cleaning is the spec's (missing channel, A/B rule) plus one range rule: an hour
+is also dropped if either channel is above 1,000 µg/m³ (see features.clean_and_correct
+and DIFFERENCES_FROM_SPEC.md). The summary counts each drop reason separately.
+
 Splits are by local (America/Chicago) date of hour t. Rows whose 3-hour label
 window crosses into the next split are marked `embargo` and never used to fit,
 calibrate or pick the threshold. Held-out sensors: 20% of the sensors, chosen
@@ -120,8 +124,8 @@ def build_panel() -> dict:
     return {"times": times, "ids": np.array(ids, dtype=np.int64), "lat": lat, "lon": lon, "cells": cells,
             "county": [sens[i]["county_fips"] for i in ids], "a": a, "b": b, "humidity": hum, "pm": pm,
             "nowcast": nowcast, "rh_sensor": cc["rh_sensor"], "rh_used": cc["rh_used"], "weather": wx,
-            "missing": cc["missing"], "disagree": cc["disagree"], "rh_fallback": cc["rh_fallback"],
-            "off_grid_rows": off_grid}
+            "missing": cc["missing"], "disagree": cc["disagree"], "above_range": cc["above_range"],
+            "rh_fallback": cc["rh_fallback"], "off_grid_rows": off_grid}
 
 
 def build_table(P: dict) -> pd.DataFrame:
@@ -146,23 +150,35 @@ def build_table(P: dict) -> pd.DataFrame:
     return feats
 
 
+def onsets_in(events: list[dict], split: np.ndarray, name: str) -> list[dict]:
+    """The events whose onset hour falls in split `name`, from events found on each
+    sensor's whole series. (find_events on one split's rows alone would give an
+    event that began in the previous split a second onset at the start of this
+    one: an event still going at local midnight, or one that the 2-hour merge
+    rule joins to a run in the first hours of this split.)"""
+    return [e for e in events if split[e["onset"]] == name]
+
+
 def summarise(P: dict, table: pd.DataFrame) -> dict:
     from .events import find_events
     pm, nc = P["pm"], P["nowcast"]
     ids = P["ids"]
     has_raw = np.isfinite(P["a"]) | np.isfinite(P["b"])
+    any_row = has_raw.any(axis=0)
+    any_valid = np.isfinite(pm).any(axis=0)
     in_dallas = np.array([c == C.OPERATING_COUNTY for c in P["county"]])
     local_dates = pd.DatetimeIndex(P["times"]).tz_convert(C.LOCAL_TZ).date
     split = split_of(local_dates)
     held = set(held_out_sensors(ids))
+    trainers = ~np.isin(ids, list(held))
+    events1, events2 = find_events(nc, C.LEVEL1), find_events(nc, C.LEVEL2)   # every sensor's whole series
     per_split = {}
     for name in C.SPLITS:
         rows = split == name
         sub = table[table["split"] == name]
         lab = sub[sub["y1"].notna()]
-        ev = find_events(nc[rows], C.LEVEL1)
-        ev2 = find_events(nc[rows], C.LEVEL2)
-        trainers = ~np.isin(ids, list(held))
+        ev = onsets_in(events1, split, name)
+        ev2 = onsets_in(events2, split, name)
         per_split[name] = {
             "dates_local": list(C.SPLITS[name]),
             "sensors_with_valid_hours": int((np.isfinite(pm[rows]).sum(axis=0) > 0).sum()),
@@ -181,15 +197,27 @@ def summarise(P: dict, table: pd.DataFrame) -> dict:
         "written_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "hours_in_grid": len(P["times"]),
         "grid_utc": [P["times"][0].isoformat(), P["times"][-1].isoformat()],
-        "sensors_with_any_row": int(has_raw.any(axis=0).sum()),
-        "sensors_with_valid_hours": int(np.isfinite(pm).any(axis=0).sum()),
-        "dallas_county_sensors_with_valid_hours": int((np.isfinite(pm).any(axis=0) & in_dallas).sum()),
+        "sensors_in_panel": int(len(ids)),
+        # sensors whose history download returned at least one reading in the grid
+        "sensors_with_any_row": int(any_row.sum()),
+        "dallas_county_sensors_with_any_row": int((any_row & in_dallas).sum()),
+        "sensors_with_valid_hours": int(any_valid.sum()),
+        "dallas_county_sensors_with_valid_hours": int((any_valid & in_dallas).sum()),
+        # the 0.1 degree weather cells of the sensors with at least one valid hour
+        "weather_cells": len({cell for cell, ok in zip(P["cells"], any_valid) if ok}),
         "held_out_sensors": sorted(held),
         "held_out_count": len(held),
         "held_out_share": C.HELD_OUT_SHARE,
         "raw_sensor_hours": int(has_raw.sum()),
         "dropped_missing_channel": int((P["missing"] & has_raw).sum()),
         "dropped_ab_disagree": int(P["disagree"].sum()),
+        # the range rule (not in the spec): hours that passed the A/B rule with a channel above it
+        "range_rule_cf1_max": C.PA_CF1_MAX,
+        "dropped_above_range": int(P["above_range"].sum()),
+        "dropped_above_range_sensors": int((P["above_range"].sum(axis=0) > 0).sum()),
+        "dropped_above_range_by_sensor": {
+            str(int(ids[j])): {"hours": int(n), "county_fips": P["county"][j]}
+            for j, n in sorted(enumerate(P["above_range"].sum(axis=0)), key=lambda x: (-x[1], x[0])) if n > 0},
         "rh_from_open_meteo": int(P["rh_fallback"].sum()),
         "rows_off_the_hour_floored": int(P["off_grid_rows"]),
         "sensor_hours_valid": int(np.isfinite(pm).sum()),
@@ -202,6 +230,31 @@ def summarise(P: dict, table: pd.DataFrame) -> dict:
         "weather_missing_share": {k: float(table[k].isna().mean()) for k in
                                   ("w_temp", "w_rh", "w_wind_speed", "w_wind_dir_sin", "w_precip", "w_blh")},
         "splits": per_split,
+        "without_range_rule": without_range_rule(P, split, held),
+    }
+
+
+def without_range_rule(P: dict, split: np.ndarray, held: set) -> dict:
+    """What the spec's cleaning alone would have given: the NowCast counts and the
+    training-data event counts with the range rule turned off (only the sensors it
+    touched are recomputed). Not used anywhere else; it shows what the rule changes."""
+    from .events import find_events
+    nc0 = P["nowcast"].copy()
+    hit = np.flatnonzero(P["above_range"].any(axis=0))
+    if hit.size:
+        cc0 = F.clean_and_correct(P["a"][:, hit], P["b"][:, hit], P["humidity"][:, hit],
+                                  P["weather"]["w_rh"][:, hit], cf1_max=None)
+        nc0[:, hit] = F.nowcast_wide(cc0["pm"])
+    trainers = ~np.isin(P["ids"], list(held))
+    ev1 = onsets_in(find_events(nc0, C.LEVEL1), split, "train")
+    ev2 = onsets_in(find_events(nc0, C.LEVEL2), split, "train")
+    ge55 = (nc0 >= C.LEVEL2).sum(axis=0)
+    return {
+        "nowcast_hours_ge_35_5": int((nc0 >= C.LEVEL1).sum()),
+        "nowcast_hours_ge_55_5": int(ge55.sum()),
+        "nowcast_hours_ge_55_5_at_range_rule_sensors": int(ge55[hit].sum()),
+        "train_level1_events_training_sensors": int(sum(1 for e in ev1 if trainers[e["col"]])),
+        "train_level2_events_training_sensors": int(sum(1 for e in ev2 if trainers[e["col"]])),
     }
 
 

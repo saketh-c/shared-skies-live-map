@@ -193,7 +193,10 @@ def run(table: pd.DataFrame, models_dir: Path = C.MODELS, eval_dir: Path = C.EVA
         out["level2"].update({"decision": "second model trained",
                               **{k: v for k, v in r2.items() if k not in ("booster", "calibrator", "curve")}})
     else:
-        out["level2"]["decision"] = "sensor-first rule only (fewer than 50 level-2 events in the training data)"
+        out["level2"]["decision"] = (f"sensor-first rule only (fewer than {C.LEVEL2_MIN_EVENTS} level-2 events "
+                                     f"in the training data)")
+        for name in ("forecast_v1_level2.txt", "forecast_v1_level2_calibrator.joblib"):
+            (models_dir / name).unlink(missing_ok=True)     # an earlier run's level-2 model must not linger
 
     if with_regressor:
         rg = train_regressor(train, val, r["chosen"])
