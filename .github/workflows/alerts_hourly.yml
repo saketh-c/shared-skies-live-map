@@ -34,6 +34,18 @@ jobs:
           cache-dependency-path: alerts/requirements.txt
       - name: Install dependencies
         run: pip install -r alerts/requirements.txt
+      # The readability check on the AI-written English (textstat's Flesch-Kincaid grade) needs
+      # NLTK's CMU Pronouncing Dictionary. Without it the check cannot run, so every AI-written
+      # message fails closed to the fixed template. Alerts still go out, so a failed download
+      # must not stop the run (continue-on-error). The second line marks this step failed in the
+      # log when the dictionary is still missing, since the downloader can exit 0 after a failed
+      # download.
+      - name: Install the CMU Pronouncing Dictionary (for the readability check)
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          python -m nltk.downloader cmudict
+          python -c "import nltk; nltk.data.find('corpora/cmudict')"
       - name: Run the hourly engine
         env:
           PURPLEAIR_API_KEY: ${{ secrets.PURPLEAIR_API_KEY }}

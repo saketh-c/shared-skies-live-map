@@ -1,10 +1,23 @@
 name: Alerts tests
 
+# Besides alerts/ and the backend that mounts its API, the tests read two files elsewhere: the
+# Alerts tab's copy of the ZIP index (test_zip_index) and the hourly workflow's time limit
+# (test_run_hourly), so a change to either runs them too.
 on:
   push:
-    paths: ["alerts/**", "backend/**", ".github/workflows/alerts_tests.yml"]
+    paths:
+      - "alerts/**"
+      - "backend/**"
+      - "frontend/src/data/alerts_zip_index.json"
+      - ".github/workflows/alerts_tests.yml"
+      - ".github/workflows/alerts_hourly.yml"
   pull_request:
-    paths: ["alerts/**", "backend/**", ".github/workflows/alerts_tests.yml"]
+    paths:
+      - "alerts/**"
+      - "backend/**"
+      - "frontend/src/data/alerts_zip_index.json"
+      - ".github/workflows/alerts_tests.yml"
+      - ".github/workflows/alerts_hourly.yml"
 
 permissions:
   contents: read
@@ -17,6 +30,18 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # A throwaway Postgres, so the storage and hourly-engine tests also run on the engine
+    # production uses (each test makes and drops its own schema).
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
