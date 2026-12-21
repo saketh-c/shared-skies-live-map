@@ -3,6 +3,7 @@
   "sensors": 310,
   "pairs": 45899,
   "min_common_days": 100,
+  "max_pm": null,
   "note": "Texas sensors that pass screening; all daily readings, including those above the training cap",
   "bins": [
     {
@@ -113,5 +114,11 @@
       "p75_r": 0.2114585680156432,
       "median_km": 772.5103788602545
     }
-  ]
+  ],
+  "meta": {
+    "written_by": "python -m pipeline.validation.cli correlation",
+    "git_commit_at_run": "b7f4e298504a8d66710c5aa92d097e11e6f05db6",
+    "uncommitted_source_files_at_run": 0,
+    "harness_source_sha256": "7687e7492b2b90ae"
+  }
 }

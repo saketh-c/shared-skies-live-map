@@ -255,18 +255,18 @@
     "block_b100": {
       "rf80": {
         "r2_by_seed": {
-          "0": 0.4523516086656806,
+          "0": 0.45235160866568047,
           "1": 0.45858519660547936,
           "2": 0.45060427765044053,
           "3": 0.4536604164611465,
           "4": 0.45243372911528024
         },
-        "mean": 0.4535270456996055,
+        "mean": 0.4535270456996054,
         "min": 0.45060427765044053,
         "max": 0.45858519660547936,
-        "sd": 0.003029944091486222,
+        "sd": 0.0030299440914862323,
         "r2_minus_kriging_by_seed": [
-          -0.12844347184127403,
+          -0.12844347184127414,
           -0.12219593355662439,
           -0.13016791395474903,
           -0.12712523342212023,
@@ -702,11 +702,39 @@
     "v4_seed4"
   ],
   "layout_random_state": {
-    "0": null,
+    "0": 0,
     "1": 2,
     "2": 336,
     "3": 456,
     "4": 557
   },
-  "note": "each seed is a different k-means block partition (protocols.block_layout_state) and its own bootstrap draws; models and reference methods are otherwise identical"
+  "note": "each seed is a different k-means block partition (protocols.block_layout_state) and its own bootstrap draws; models and reference methods are otherwise identical",
+  "meta": {
+    "written_by": "python -m pipeline.validation.cli seeds",
+    "git_commit_at_run": "b7f4e298504a8d66710c5aa92d097e11e6f05db6",
+    "uncommitted_source_files_at_run": 0,
+    "harness_source_sha256": "7687e7492b2b90ae",
+    "inputs": {
+      "v4_main": {
+        "git_commit_at_run": "b7f4e298504a8d66710c5aa92d097e11e6f05db6",
+        "uncommitted_source_files_at_run": 0
+      },
+      "v4_seed1": {
+        "git_commit_at_run": "f5d8caa7a7cc01bd8f6e3bc55183597ef67aa85e",
+        "uncommitted_source_files_at_run": 0
+      },
+      "v4_seed2": {
+        "git_commit_at_run": "f5d8caa7a7cc01bd8f6e3bc55183597ef67aa85e",
+        "uncommitted_source_files_at_run": 0
+      },
+      "v4_seed3": {
+        "git_commit_at_run": "f5d8caa7a7cc01bd8f6e3bc55183597ef67aa85e",
+        "uncommitted_source_files_at_run": 0
+      },
+      "v4_seed4": {
+        "git_commit_at_run": "f5d8caa7a7cc01bd8f6e3bc55183597ef67aa85e",
+        "uncommitted_source_files_at_run": 0
+      }
+    }
+  }
 }

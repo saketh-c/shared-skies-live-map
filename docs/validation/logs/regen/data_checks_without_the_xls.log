@@ -1,0 +1,29 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/private/tmp/claude-501/s/113780609178/scratchpad/wt/pipeline/validation/data_checks.py", line 265, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/private/tmp/claude-501/s/113780609178/scratchpad/wt/pipeline/validation/data_checks.py", line 245, in main
+    out = build()
+          ^^^^^^^
+  File "/private/tmp/claude-501/s/113780609178/scratchpad/wt/pipeline/validation/data_checks.py", line 203, in build
+    prod_raw = pd.read_csv(PRODUCTION, usecols=["sensor_id", "date", "pm25", "latitude", "longitude",
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/pandas/io/parsers/readers.py", line 1026, in read_csv
+    return _read(filepath_or_buffer, kwds)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/pandas/io/parsers/readers.py", line 620, in _read
+    parser = TextFileReader(filepath_or_buffer, **kwds)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/pandas/io/parsers/readers.py", line 1620, in __init__
+    self._engine = self._make_engine(f, self.engine)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/pandas/io/parsers/readers.py", line 1880, in _make_engine
+    self.handles = get_handle(
+                   ^^^^^^^^^^^
+  File "/Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/lib/python3.12/site-packages/pandas/io/common.py", line 873, in get_handle
+    handle = open(
+             ^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/private/tmp/claude-501/s/113780609178/scratchpad/wt/p2_processed_v2.xls'
+  0.44s user 0.22s system 37% cpu 1.724 total

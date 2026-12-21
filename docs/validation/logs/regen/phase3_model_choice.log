@@ -1,0 +1,10 @@
+  rf80       R2 0.5953  rmse 5.100  minus best -0.0024 [-0.0097, +0.0052]
+  rf300      R2 0.5961  rmse 5.095  minus best -0.0017 [-0.0088, +0.0059]
+  lgbm_l2    R2 0.5795  rmse 5.198  minus best -0.0182 [-0.0265, -0.0110]  (outside noise)
+  lgbm       R2 0.5347  rmse 5.468  minus best -0.0631 [-0.0778, -0.0478]  (outside noise)
+  xgb_l2     R2 0.5713  rmse 5.249  minus best -0.0265 [-0.0356, -0.0173]  (outside noise)
+  xgb        R2 0.5604  rmse 5.315  minus best -0.0373 [-0.0471, -0.0278]  (outside noise)
+  cat        R2 0.5977  rmse 5.084  best
+  blend4     R2 0.5966  rmse 5.092  minus best -0.0011 [-0.0082, +0.0062]
+chosen: rf80
+wrote docs/validation/results/phase3_model_choice.json

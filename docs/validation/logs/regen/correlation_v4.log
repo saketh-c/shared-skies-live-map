@@ -1,0 +1,13 @@
+     0-2    km  pairs    106  median r 0.864
+     2-5    km  pairs    275  median r 0.919
+     5-10   km  pairs    457  median r 0.916
+    10-25   km  pairs   1458  median r 0.883
+    25-50   km  pairs   2067  median r 0.837
+    50-75   km  pairs   1714  median r 0.824
+    75-100  km  pairs    892  median r 0.802
+   100-150  km  pairs   2370  median r 0.752
+   150-200  km  pairs   1007  median r 0.682
+   200-300  km  pairs   7929  median r 0.547
+   300-500  km  pairs  12376  median r 0.470
+   500-2000 km  pairs   3716  median r 0.140
+wrote docs/validation/results/sensor_correlation_v4.json

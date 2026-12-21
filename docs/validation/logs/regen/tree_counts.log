@@ -1,0 +1,31 @@
+  d6_date_stopping_production.json block_b50        lgbm          trees 1210 /   1998 / 2000  (min / median / max), 5 of 10 folds at the cap
+  d6_date_stopping_production.json block_b50        lgbm_rowstop  trees  689 /   1328 / 2000  (min / median / max), 1 of 10 folds at the cap
+  d6_date_stopping_production.json block_b50        lgbm_datestop trees 2000 /   2000 / 2000  (min / median / max), 10 of 10 folds at the cap
+  d6_date_stopping_v4.json   block_b25        lgbm_datestop trees 2000 /   2000 / 2000  (min / median / max), 10 of 10 folds at the cap
+  d6_date_stopping_v4.json   block_b50        lgbm_datestop trees 2000 /   2000 / 2000  (min / median / max), 10 of 10 folds at the cap
+  d6_early_stopping.json     loso10           lgbm_rowstop  trees 1571 /   1993 / 2000  (min / median / max), 3 of 10 folds at the cap
+  d6_early_stopping.json     loso10           lgbm          trees 1417 /   1822 / 1999  (min / median / max), 0 of 10 folds at the cap
+  d6_early_stopping.json     loso10           lgbm_l2       trees  142 /    204 /  456  (min / median / max), 0 of 10 folds at the cap
+  d6_early_stopping.json     block_b50        lgbm_rowstop  trees  689 /   1328 / 2000  (min / median / max), 1 of 10 folds at the cap
+  d6_early_stopping.json     block_b50        lgbm          trees 1210 /   1998 / 2000  (min / median / max), 5 of 10 folds at the cap
+  d6_early_stopping.json     block_b50        lgbm_l2       trees  141 /    832 / 1375  (min / median / max), 0 of 10 folds at the cap
+  v4_models.json             block_b50        lgbm          trees  932 /   1996 / 2000  (min / median / max), 4 of 10 folds at the cap
+  v4_models.json             block_b50        lgbm_l2       trees  172 /    302 / 1071  (min / median / max), 0 of 10 folds at the cap
+  v4_models.json             block_b50        lgbm_rowstop  trees 1660 /   1999 / 2000  (min / median / max), 5 of 10 folds at the cap
+  v4_models.json             block_b50        xgb           trees  108 /    200 / 1980  (min / median / max), 0 of 10 folds at the cap
+  v4_models.json             block_b50        xgb_l2        trees  185 /    335 /  960  (min / median / max), 0 of 10 folds at the cap
+  v4_models.json             block_b50        cat           trees  167 /    484 / 1522  (min / median / max), 0 of 10 folds at the cap
+  v4_models.json             block_b25        lgbm          trees 1025 /   1739 / 1991  (min / median / max), 0 of 10 folds at the cap
+  v4_models.json             block_b25        lgbm_l2       trees  134 /    208 /  445  (min / median / max), 0 of 10 folds at the cap
+  v4_models.json             block_b25        lgbm_rowstop  trees 1258 /   1511 / 1925  (min / median / max), 0 of 10 folds at the cap
+  v4_models.json             block_b25        xgb           trees   59 /    162 /  323  (min / median / max), 0 of 10 folds at the cap
+  v4_models.json             block_b25        xgb_l2        trees  120 /    231 /  314  (min / median / max), 0 of 10 folds at the cap
+  v4_models.json             block_b25        cat           trees  145 /    270 / 1031  (min / median / max), 0 of 10 folds at the cap
+  v4_models.json             loso10           lgbm          trees 1116 /   1276 / 1959  (min / median / max), 0 of 10 folds at the cap
+  v4_models.json             loso10           lgbm_l2       trees  103 /    149 /  549  (min / median / max), 0 of 10 folds at the cap
+  v4_models.json             year             lgbm          trees 1970 /   1970 / 1970  (min / median / max), 0 of 1 folds at the cap
+  v4_models.json             year             lgbm_l2       trees  246 /    246 /  246  (min / median / max), 0 of 1 folds at the cap
+  v4_models.json             block_b50_year   lgbm          trees 1621 /   1866 / 2000  (min / median / max), 2 of 10 folds at the cap
+  v4_models.json             block_b50_year   lgbm_l2       trees  205 /    293 / 2000  (min / median / max), 1 of 10 folds at the cap
+wrote docs/validation/results/tree_counts.json
+  0.24s user 0.06s system 91% cpu 0.332 total

@@ -1,0 +1,49 @@
+[features] AOD+met data found — 30 features (full v4).
+======================================================================
+LOADING AND ENGINEERING FEATURES
+======================================================================
+
+Loading p2_processed_v2.xls...
+  Raw rows: 412507, columns: 41
+Using v2 wind_speed (m/s) + precipitation already in dataset; skipping historical_weather.csv merge.
+  Wind speed: mean=5.76 m/s, non-zero=412301/412507
+  Precipitation: mean=2.22
+Engineering temporal features...
+Engineering feature interactions...
+Engineering spatial context features...
+  dist_to_nearest_sensor: median=3.6 km, max=164.3 km
+  dist_to_coast:          median=311.7 km
+  dist_to_urban:          median=38.8 km
+Sensor QC...
+  dropped 40 sensors / 11,509 rows (467 → 427 sensors, 412,507 → 400,998 rows)
+Engineering same-day MULTI-RADIUS neighbor PM features (this takes a minute)...
+  25km neighbor coverage: 83.3%   corr with pm25 = 0.757
+  50km neighbor coverage: 91.5%   corr with pm25 = 0.774
+  100km neighbor coverage: 96.2%   corr with pm25 = 0.784
+  HMS smoke merged: 142,595/400,998 rows with smoke (35.6%); tiers={0: np.int64(258403), 1: np.int64(128695), 2: np.int64(13126), 3: np.int64(774)}
+  aod merged: 85.8% coverage (rest median-filled)
+  cams_pm25 merged: 85.8% coverage (rest median-filled)
+  dust merged: 85.8% coverage (rest median-filled)
+  shortwave merged: 100.0% coverage
+  et0 merged: 100.0% coverage
+  cloud_cover merged: 100.0% coverage
+
+  Final rows: 400998
+  Features: 30
+  PM2.5 range: 0.00 – 183.20 µg/m³
+  Sensors: 427
+  TX membership: 310 in-Texas sensors (training targets), 117 out-of-Texas sensors kept as neighbors only (114,959 rows excluded from targets)
+production table: 238 sensors NASA POWER only, 229 Open-Meteo only, 0 both
+DFW within 45 km, Texas training sensors: 50 NASA POWER, 2 Open-Meteo; group humidity gap +2.23 on 1323 days
+DFW within 50 km, Texas training sensors: 56 NASA POWER, 3 Open-Meteo; group humidity gap +2.29 on 1360 days
+DFW within 60 km, Texas training sensors: 57 NASA POWER, 4 Open-Meteo; group humidity gap +2.62 on 1739 days
+DFW within 90 km, Texas training sensors: 61 NASA POWER, 10 Open-Meteo; group humidity gap +0.57 on 1947 days
+same sensor-day humidity, NASA POWER minus Open-Meteo, all: -0.37 over 82195 sensor-days (139 sensors)
+same sensor-day humidity, NASA POWER minus Open-Meteo, dfw_45_km: +0.71 over 24938 sensor-days (28 sensors)
+same sensor-day humidity, NASA POWER minus Open-Meteo, dfw_50_km: +0.73 over 27069 sensor-days (32 sensors)
+same sensor-day humidity, NASA POWER minus Open-Meteo, dfw_60_km: +0.72 over 27345 sensor-days (33 sensors)
+same sensor-day humidity, NASA POWER minus Open-Meteo, dfw_90_km: +0.78 over 29206 sensor-days (36 sensors)
+legacy share of production Texas training targets: 0.209
+median nearest sensor: {"production_table": {"texas_target_to_any_screened_sensor": 3.43990147306854, "texas_target_to_texas_target": 3.43990147306854, "any_screened_to_any_screened": 4.248579033953353, "texas_sensor_to_any_sensor_in_the_table": 3.43990147306854, "any_sensor_to_any_sensor_in_the_table": 4.248579033953353, "sensors_in_the_table": 427, "screened": 427, "texas_targets": 310, "texas_target_rows": 285798, "texas_target_rows_to_any_screened_sensor": 3.773620538626062, "texas_target_rows_to_screened_sensor_reporting_that_day": 5.121800033679225, "texas_target_rows_with_no_other_sensor_reporting_that_day": 0}, "repaired_table_v4": {"texas_target_to_any_screened_sensor": 4.426435364325799, "texas_target_to_texas_target": 4.426435364325799, "any_screened_to_any_screened": 4.933906162658858, "texas_sensor_to_any_sensor_in_the_table": 3.276869983509736, "any_sensor_to_any_sensor_in_the_table": 3.666341341564957, "sensors_in_the_table": 487, "screened": 395, "texas_targets": 273, "texas_target_rows": 256881, "texas_target_rows_to_any_screened_sensor": 4.67414021273893, "texas_target_rows_to_screened_sensor_reporting_that_day": 6.200833543678228, "texas_target_rows_with_no_other_sensor_reporting_that_day": 0}}
+wrote docs/validation/results/data_checks.json
+"$PY" -m pipeline.validation.data_checks  10.52s user 1.08s system 90% cpu 12.745 total

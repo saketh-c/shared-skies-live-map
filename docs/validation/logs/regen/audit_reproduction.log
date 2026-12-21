@@ -1,0 +1,181 @@
+[features] AOD+met data found — 30 features (full v4).
+======================================================================
+LOADING AND ENGINEERING FEATURES
+======================================================================
+
+Loading purpleair_training_ready.parquet...
+  Raw rows: 412507, columns: 41
+Using v2 wind_speed (m/s) + precipitation already in dataset; skipping historical_weather.csv merge.
+  Wind speed: mean=5.76 m/s, non-zero=412301/412507
+  Precipitation: mean=2.22
+Engineering temporal features...
+Engineering feature interactions...
+Engineering spatial context features...
+  dist_to_nearest_sensor: median=3.6 km, max=164.3 km
+  dist_to_coast:          median=311.7 km
+  dist_to_urban:          median=38.8 km
+Sensor QC...
+  dropped 40 sensors / 11,509 rows (467 → 427 sensors, 412,507 → 400,998 rows)
+Engineering same-day MULTI-RADIUS neighbor PM features (this takes a minute)...
+  25km neighbor coverage: 83.3%   corr with pm25 = 0.757
+  50km neighbor coverage: 91.5%   corr with pm25 = 0.774
+  100km neighbor coverage: 96.2%   corr with pm25 = 0.784
+  HMS smoke merged: 142,595/400,998 rows with smoke (35.6%); tiers={0: np.int64(258403), 1: np.int64(128695), 2: np.int64(13126), 3: np.int64(774)}
+  aod merged: 85.8% coverage (rest median-filled)
+  cams_pm25 merged: 85.8% coverage (rest median-filled)
+  dust merged: 85.8% coverage (rest median-filled)
+  shortwave merged: 100.0% coverage
+  et0 merged: 100.0% coverage
+  cloud_cover merged: 100.0% coverage
+
+  Final rows: 400998
+  Features: 30
+  PM2.5 range: 0.00 – 183.20 µg/m³
+  Sensors: 427
+  TX membership: 310 in-Texas sensors (training targets), 117 out-of-Texas sensors kept as neighbors only (114,959 rows excluded from targets)
+    random80_20            rows       train 228638  test  57160  7s
+
+random80_20 on production_v2
+  method                    rows           r2         rmse          mae         bias  site_rank_r skill_vs_day    recall_17    recall_35
+  rf80                     57160        0.753        3.922        2.404       -0.016        0.716        0.555        0.707        0.364
+  baseline:day_mean        57160        0.445        5.880        4.043       -0.839        0.226        0.000        0.272        0.000
+  baseline:nearest         57160        0.424        5.988        3.270       -0.004        0.545       -0.037        0.710        0.529
+  baseline:nbr50           57160        0.655        4.634        2.828        0.030        0.559        0.379        0.679        0.395
+  baseline:idw             57160        0.678        4.477        2.655        0.042        0.604        0.420        0.706        0.448
+  baseline:kriging         57160        0.714        4.218        2.572        0.046        0.612        0.485        0.715        0.415
+    loso10                 site0      train 260050  test  25748  6s
+    loso10                 site1      train 253342  test  32456  12s
+    loso10                 site2      train 259379  test  26419  18s
+    loso10                 site3      train 256633  test  29165  23s
+    loso10                 site4      train 260612  test  25186  28s
+    loso10                 site5      train 257448  test  28350  34s
+    loso10                 site6      train 254639  test  31159  39s
+    loso10                 site7      train 261667  test  24131  44s
+    loso10                 site8      train 254426  test  31372  48s
+    loso10                 site9      train 253986  test  31812  53s
+
+loso10 on production_v2
+  method                    rows           r2         rmse          mae         bias  site_rank_r skill_vs_day    recall_17    recall_35
+  rf80                    285798        0.713        4.217        2.624        0.013        0.557        0.487        0.684        0.331
+  baseline:day_mean       285798        0.441        5.890        4.055       -0.822        0.097        0.000        0.269        0.000
+  baseline:nearest        285798        0.437        5.906        3.284        0.013        0.519       -0.006        0.711        0.539
+  baseline:nbr50          285798        0.664        4.566        2.824        0.041        0.513        0.399        0.674        0.394
+  baseline:idw            285798        0.677        4.473        2.661        0.053        0.567        0.423        0.706        0.450
+  baseline:kriging        285798        0.714        4.213        2.581        0.056        0.581        0.488        0.713        0.425
+    year                   2025on     train 163103  test 122695  4s
+
+year on production_v2
+  method                    rows           r2         rmse          mae         bias  site_rank_r skill_vs_day    recall_17    recall_35
+  rf80                    122695        0.706        4.035        2.567        0.047        0.662        0.502        0.628        0.244
+  baseline:day_mean       122695        0.409        5.718        3.903       -0.407        0.199        0.000        0.215        0.000
+  baseline:nearest        122695        0.427        5.631        3.154        0.024        0.572        0.030        0.667        0.549
+  baseline:nbr50          122695        0.660        4.341        2.726       -0.034        0.554        0.424        0.613        0.393
+  baseline:idw            122695        0.672        4.261        2.560       -0.050        0.638        0.445        0.644        0.474
+  baseline:kriging        122695        0.706        4.037        2.507       -0.053        0.657        0.501        0.641        0.408
+    block_b25              block0     train 199774  test  85055  6s
+    block_b25              block1     train 210553  test  75245  10s
+    block_b25              block2     train 283679  test   2119  14s
+    block_b25              block3     train 213492  test  72306  18s
+    block_b25              block4     train 282898  test   2900  23s
+    block_b25              block5     train 279770  test   6028  28s
+    block_b25              block6     train 254985  test  30389  33s
+    block_b25              block7     train 277801  test   7997  38s
+    block_b25              block8     train 283529  test   2269  43s
+    block_b25              block9     train 284308  test   1490  49s
+
+block_b25 on production_v2
+  method                    rows           r2         rmse          mae         bias  site_rank_r skill_vs_day    recall_17    recall_35
+  rf80                    285798        0.649        4.666        3.091        0.119        0.357        0.413        0.611        0.255
+  baseline:day_mean       285798        0.402        6.088        4.204       -0.876       -0.042        0.000        0.244        0.000
+  baseline:nearest        285798        0.367        6.267        3.762       -0.439        0.217       -0.059        0.635        0.429
+  baseline:nbr50          285798        0.597        4.998        3.215       -0.005        0.275        0.326        0.633        0.371
+  baseline:idw            285798        0.649        4.664        3.011       -0.047        0.249        0.413        0.647        0.330
+  baseline:kriging        285798        0.658        4.605        2.956       -0.038        0.338        0.428        0.659        0.391
+    block_b50              block0     train 198032  test  85055  5s
+    block_b50              block1     train 210553  test  75245  11s
+    block_b50              block2     train 283679  test   2119  18s
+    block_b50              block3     train 213047  test  72306  22s
+    block_b50              block4     train 282898  test   2900  26s
+    block_b50              block5     train 279770  test   6028  31s
+    block_b50              block6     train 252604  test  30389  35s
+    block_b50              block7     train 277366  test   7997  40s
+    block_b50              block8     train 283529  test   2269  44s
+    block_b50              block9     train 284308  test   1490  49s
+
+block_b50 on production_v2
+  method                    rows           r2         rmse          mae         bias  site_rank_r skill_vs_day    recall_17    recall_35
+  rf80                    285798        0.578        5.114        3.484        0.165        0.260        0.329        0.531        0.224
+  baseline:day_mean       285798        0.372        6.243        4.322       -0.927       -0.072        0.000        0.222        0.000
+  baseline:nearest        285798        0.237        6.880        4.132        0.235        0.173       -0.215        0.635        0.437
+  baseline:nbr50          285798        0.372        6.243        4.322       -0.927       -0.072        0.000        0.222        0.000
+  baseline:idw            285798        0.586        5.068        3.315        0.064        0.123        0.341        0.603        0.300
+  baseline:kriging        285798        0.598        4.991        3.219        0.256        0.348        0.361        0.638        0.372
+    block_b100             block0     train 170141  test  85055  3s
+    block_b100             block1     train 210241  test  75245  7s
+    block_b100             block2     train 283679  test   2119  12s
+    block_b100             block3     train 210088  test  72306  16s
+    block_b100             block4     train 282898  test   2900  19s
+    block_b100             block5     train 279770  test   6028  24s
+    block_b100             block6     train 179051  test  30389  28s
+    block_b100             block7     train 269197  test   7997  33s
+    block_b100             block8     train 283529  test   2269  38s
+    block_b100             block9     train 284308  test   1490  42s
+
+block_b100 on production_v2
+  method                    rows           r2         rmse          mae         bias  site_rank_r skill_vs_day    recall_17    recall_35
+  rf80                    285798        0.438        5.904        4.208        0.212        0.216        0.147        0.397        0.096
+  baseline:day_mean       285798        0.341        6.392        4.434       -0.984       -0.077        0.000        0.202        0.000
+  baseline:nearest        285798        0.224        6.938        4.380        0.692        0.303       -0.178        0.625        0.405
+  baseline:nbr50          285798        0.341        6.392        4.434       -0.984       -0.077        0.000        0.202        0.000
+  baseline:idw            285798        0.500        5.567        3.763        0.247        0.114        0.241        0.557        0.240
+  baseline:kriging        285798        0.555        5.255        3.468        0.272        0.355        0.324        0.590        0.279
+    block_b50_year         block0     train 110903  test  34461  2s
+    block_b50_year         block1     train 117253  test  29395  4s
+    block_b50_year         block2     train 161933  test    949  7s
+    block_b50_year         block3     train 124873  test  34076  9s
+    block_b50_year         block4     train 161186  test    983  11s
+    block_b50_year         block5     train 159731  test   2656  14s
+    block_b50_year         block6     train 147186  test  15886  16s
+    block_b50_year         block7     train 157594  test   2488  19s
+    block_b50_year         block8     train 161783  test    949  23s
+    block_b50_year         block9     train 162465  test    852  28s
+
+block_b50_year on production_v2
+  method                    rows           r2         rmse          mae         bias  site_rank_r skill_vs_day    recall_17    recall_35
+  rf80                    122695        0.515        5.181        3.625        0.680        0.223        0.259        0.502        0.081
+  baseline:day_mean       122695        0.346        6.018        4.127       -0.429       -0.016        0.000        0.184        0.000
+  baseline:nearest        122695        0.121        6.974        4.258        0.467        0.121       -0.343        0.594        0.404
+  baseline:nbr50          122695        0.346        6.018        4.127       -0.429       -0.016        0.000        0.184        0.000
+  baseline:idw            122695        0.522        5.146        3.457        0.150       -0.054        0.269        0.543        0.223
+  baseline:kriging        122695        0.533        5.085        3.375        0.600        0.216        0.286        0.605        0.305
+    block_b100_year        block0     train  97210  test  34461  2s
+    block_b100_year        block1     train 117253  test  29395  4s
+    block_b100_year        block2     train 161933  test    949  7s
+    block_b100_year        block3     train 123094  test  34076  9s
+    block_b100_year        block4     train 161186  test    983  14s
+    block_b100_year        block5     train 159731  test   2656  17s
+    block_b100_year        block6     train 101932  test  15886  20s
+    block_b100_year        block7     train 152758  test   2488  23s
+    block_b100_year        block8     train 161783  test    949  27s
+    block_b100_year        block9     train 162465  test    852  29s
+
+block_b100_year on production_v2
+  method                    rows           r2         rmse          mae         bias  site_rank_r skill_vs_day    recall_17    recall_35
+  rf80                    122695        0.368        5.916        4.293        0.945        0.161        0.073        0.398        0.024
+  baseline:day_mean       122695        0.318        6.146        4.213       -0.454        0.019        0.000        0.167        0.000
+  baseline:nearest        122695        0.044        7.274        4.713        1.312        0.275       -0.401        0.596        0.314
+  baseline:nbr50          122695        0.318        6.146        4.213       -0.454        0.019        0.000        0.167        0.000
+  baseline:idw            122695        0.398        5.773        3.984        0.672       -0.031        0.118        0.512        0.156
+  baseline:kriging        122695        0.481        5.361        3.602        0.807        0.304        0.239        0.576        0.179
+    city_DFW_live          DFW        train 210241  test  70218  5s
+
+city_DFW_live on production_v2
+  method                    rows           r2         rmse          mae         bias  site_rank_r skill_vs_day    recall_17    recall_35
+  rf80                     70218        0.603        4.964        3.082       -0.177        0.126        0.275        0.568        0.074
+  baseline:day_mean        70218        0.453        5.831        3.969       -0.753        0.264        0.000        0.285        0.000
+  baseline:nearest         70218        0.208        7.013        3.754        0.208        0.213       -0.446        0.697        0.365
+  baseline:nbr50           70218        0.598        4.995        2.999        0.117        0.151        0.266        0.677        0.122
+  baseline:idw             70218        0.557        5.249        2.983        0.172        0.158        0.190        0.685        0.229
+  baseline:kriging         70218        0.600        4.986        2.965        0.100        0.104        0.269        0.681        0.149
+
+wrote docs/validation/results/audit_reproduction.json

@@ -1,0 +1,59 @@
+
+EPA monitors, sensors within 0 km removed (v4)
+  method                    rows       r2     rmse      mae     bias   rank_r | rescaled       r2      mae   rank_r
+  -- each method on the rows it can score
+  rf80                     22860   -0.059    7.093    4.126    0.919    0.264 |             0.187    3.104    0.264
+  baseline:day_mean        22860    0.007    6.870    3.873    0.159    0.020 |             0.087    3.617    0.020
+  baseline:nbr50           22860   -0.148    7.385    4.405    1.019    0.151 |             0.197    3.165    0.151
+  baseline:nearest         22860   -0.310    7.890    4.701    1.111    0.322 |             0.203    3.126    0.322
+  baseline:idw             22860   -0.119    7.291    4.356    1.369    0.332 |             0.228    3.040    0.332
+  baseline:kriging         22860   -0.099    7.225    4.285    1.281    0.278 |             0.216    3.052    0.278
+  baseline:epa_idw         22383    0.595    4.382    2.146    0.213    0.510 |                 -        -        -
+  -- every method on the same rows
+  rf80                     22383   -0.070    7.125    4.161    0.947    0.235 |             0.182    3.098    0.235
+  baseline:day_mean        22383    0.014    6.837    3.826    0.068    0.022 |             0.092    3.568    0.022
+  baseline:nbr50           22383   -0.161    7.421    4.439    1.038    0.106 |             0.193    3.154    0.106
+  baseline:nearest         22383   -0.328    7.934    4.743    1.134    0.286 |             0.199    3.107    0.286
+  baseline:idw             22383   -0.132    7.326    4.390    1.396    0.297 |             0.224    3.028    0.297
+  baseline:kriging         22383   -0.112    7.263    4.318    1.293    0.250 |             0.212    3.039    0.250
+  baseline:epa_idw         22383    0.595    4.382    2.146    0.213    0.510 |                 -        -        -
+
+EPA monitors, sensors within 25 km removed (v4)
+  method                    rows       r2     rmse      mae     bias   rank_r | rescaled       r2      mae   rank_r
+  -- each method on the rows it can score
+  rf80                     22860   -0.100    7.229    4.149    0.845    0.266 |             0.152    3.200    0.266
+  baseline:day_mean        22860   -0.007    6.916    3.912    0.112   -0.129 |             0.079    3.653   -0.129
+  baseline:nbr50           22860   -0.196    7.538    4.525    1.034    0.148 |             0.157    3.291    0.148
+  baseline:nearest         22860   -0.545    8.568    5.042    0.928    0.227 |             0.146    3.269    0.227
+  baseline:idw             22860   -0.164    7.437    4.365    1.000    0.256 |             0.178    3.150    0.256
+  baseline:kriging         22860   -0.155    7.407    4.343    1.132    0.260 |             0.180    3.141    0.260
+  baseline:epa_idw         22369    0.526    4.707    2.305   -0.192    0.369 |                 -        -        -
+  -- every method on the same rows
+  rf80                     22369   -0.109    7.203    4.165    0.873    0.237 |             0.151    3.179    0.237
+  baseline:day_mean        22369    0.003    6.830    3.861    0.025   -0.106 |             0.086    3.599   -0.106
+  baseline:nbr50           22369   -0.194    7.473    4.490    0.973    0.134 |             0.164    3.238    0.134
+  baseline:nearest         22369   -0.571    8.571    5.075    1.008    0.186 |             0.143    3.253    0.186
+  baseline:idw             22369   -0.175    7.412    4.380    1.077    0.216 |             0.177    3.138    0.216
+  baseline:kriging         22369   -0.168    7.390    4.357    1.132    0.231 |             0.181    3.113    0.231
+  baseline:epa_idw         22369    0.526    4.707    2.305   -0.192    0.369 |                 -        -        -
+
+EPA monitors, sensors within 50 km removed (v4)
+  method                    rows       r2     rmse      mae     bias   rank_r | rescaled       r2      mae   rank_r
+  -- each method on the rows it can score
+  rf80                     22860   -0.118    7.288    4.298    1.289    0.295 |             0.120    3.359    0.295
+  baseline:day_mean        22860   -0.015    6.946    3.940    0.069   -0.157 |             0.074    3.683   -0.157
+  baseline:nbr50           22860   -0.015    6.946    3.940    0.069   -0.157 |             0.074    3.683   -0.157
+  baseline:nearest         22860   -0.674    8.918    5.216    1.311    0.073 |             0.119    3.405    0.073
+  baseline:idw             22860   -0.179    7.485    4.382    1.004    0.265 |             0.157    3.250    0.265
+  baseline:kriging         22860   -0.162    7.429    4.341    1.126    0.319 |             0.167    3.198    0.319
+  baseline:epa_idw         20942    0.539    3.749    2.015   -0.160    0.357 |                 -        -        -
+  -- every method on the same rows
+  rf80                     20942   -0.064    5.695    3.976    1.980    0.459 |             0.266    3.013    0.459
+  baseline:day_mean        20942    0.015    5.479    3.582    0.207   -0.198 |             0.133    3.336   -0.198
+  baseline:nbr50           20942    0.015    5.479    3.582    0.207   -0.198 |             0.133    3.336   -0.198
+  baseline:nearest         20942   -1.005    7.818    4.910    2.153    0.150 |             0.220    3.086    0.150
+  baseline:idw             20942   -0.180    5.997    4.047    1.756    0.397 |             0.297    2.917    0.397
+  baseline:kriging         20942   -0.169    5.968    4.024    1.779    0.477 |             0.319    2.843    0.477
+  baseline:epa_idw         20942    0.539    3.749    2.015   -0.160    0.357 |                 -        -        -
+
+wrote docs/validation/results/v4_main.json

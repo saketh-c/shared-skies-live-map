@@ -1,9 +1,69 @@
 {
   "written_by": "python -m pipeline.validation.tree_counts",
-  "git_commit_at_run": "e267702c2a51f7f0245963e264bfbcd6d3ddb176",
-  "uncommitted_source_files_at_run": 17,
-  "harness_source_sha256": "db795c086cfbea80",
+  "git_commit_at_run": "b7f4e298504a8d66710c5aa92d097e11e6f05db6",
+  "uncommitted_source_files_at_run": 0,
+  "harness_source_sha256": "7687e7492b2b90ae",
   "files": {
+    "d6_date_stopping_production.json": {
+      "block_b50": {
+        "lgbm": {
+          "folds": 10,
+          "min": 1210,
+          "median": 1998.5,
+          "max": 2000,
+          "folds_at_the_cap": 5,
+          "stopped_on": [
+            "held-out sensors"
+          ]
+        },
+        "lgbm_rowstop": {
+          "folds": 10,
+          "min": 689,
+          "median": 1328.0,
+          "max": 2000,
+          "folds_at_the_cap": 1,
+          "stopped_on": [
+            "last rows"
+          ]
+        },
+        "lgbm_datestop": {
+          "folds": 10,
+          "min": 2000,
+          "median": 2000.0,
+          "max": 2000,
+          "folds_at_the_cap": 10,
+          "stopped_on": [
+            "latest days"
+          ]
+        }
+      }
+    },
+    "d6_date_stopping_v4.json": {
+      "block_b25": {
+        "lgbm_datestop": {
+          "folds": 10,
+          "min": 2000,
+          "median": 2000.0,
+          "max": 2000,
+          "folds_at_the_cap": 10,
+          "stopped_on": [
+            "latest days"
+          ]
+        }
+      },
+      "block_b50": {
+        "lgbm_datestop": {
+          "folds": 10,
+          "min": 2000,
+          "median": 2000.0,
+          "max": 2000,
+          "folds_at_the_cap": 10,
+          "stopped_on": [
+            "latest days"
+          ]
+        }
+      }
+    },
     "d6_early_stopping.json": {
       "loso10": {
         "lgbm_rowstop": {
@@ -71,6 +131,130 @@
       }
     },
     "v4_models.json": {
+      "block_b50": {
+        "lgbm": {
+          "folds": 10,
+          "min": 932,
+          "median": 1995.5,
+          "max": 2000,
+          "folds_at_the_cap": 4,
+          "stopped_on": [
+            "held-out sensors"
+          ]
+        },
+        "lgbm_l2": {
+          "folds": 10,
+          "min": 172,
+          "median": 301.5,
+          "max": 1071,
+          "folds_at_the_cap": 0,
+          "stopped_on": [
+            "held-out sensors"
+          ]
+        },
+        "lgbm_rowstop": {
+          "folds": 10,
+          "min": 1660,
+          "median": 1999.0,
+          "max": 2000,
+          "folds_at_the_cap": 5,
+          "stopped_on": [
+            "last rows"
+          ]
+        },
+        "xgb": {
+          "folds": 10,
+          "min": 108,
+          "median": 200.5,
+          "max": 1980,
+          "folds_at_the_cap": 0,
+          "stopped_on": [
+            "held-out sensors"
+          ]
+        },
+        "xgb_l2": {
+          "folds": 10,
+          "min": 185,
+          "median": 335.0,
+          "max": 960,
+          "folds_at_the_cap": 0,
+          "stopped_on": [
+            "held-out sensors"
+          ]
+        },
+        "cat": {
+          "folds": 10,
+          "min": 167,
+          "median": 484.0,
+          "max": 1522,
+          "folds_at_the_cap": 0,
+          "stopped_on": [
+            "held-out sensors"
+          ]
+        }
+      },
+      "block_b25": {
+        "lgbm": {
+          "folds": 10,
+          "min": 1025,
+          "median": 1739.0,
+          "max": 1991,
+          "folds_at_the_cap": 0,
+          "stopped_on": [
+            "held-out sensors"
+          ]
+        },
+        "lgbm_l2": {
+          "folds": 10,
+          "min": 134,
+          "median": 208.0,
+          "max": 445,
+          "folds_at_the_cap": 0,
+          "stopped_on": [
+            "held-out sensors"
+          ]
+        },
+        "lgbm_rowstop": {
+          "folds": 10,
+          "min": 1258,
+          "median": 1511.0,
+          "max": 1925,
+          "folds_at_the_cap": 0,
+          "stopped_on": [
+            "last rows"
+          ]
+        },
+        "xgb": {
+          "folds": 10,
+          "min": 59,
+          "median": 161.5,
+          "max": 323,
+          "folds_at_the_cap": 0,
+          "stopped_on": [
+            "held-out sensors"
+          ]
+        },
+        "xgb_l2": {
+          "folds": 10,
+          "min": 120,
+          "median": 231.0,
+          "max": 314,
+          "folds_at_the_cap": 0,
+          "stopped_on": [
+            "held-out sensors"
+          ]
+        },
+        "cat": {
+          "folds": 10,
+          "min": 145,
+          "median": 269.5,
+          "max": 1031,
+          "folds_at_the_cap": 0,
+          "stopped_on": [
+            "held-out sensors"
+          ]
+        }
+      },
       "loso10": {
         "lgbm": {
           "folds": 10,

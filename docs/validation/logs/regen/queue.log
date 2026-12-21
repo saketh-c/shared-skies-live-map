@@ -1,0 +1,75 @@
+=== 2026-12-20 17:57:27 regen start at b7f4e298504a8d66710c5aa92d097e11e6f05db6 (uncommitted source files: 0); prediction cache holds 2 files: production_v2__block_b25__blend4_deployed__s0.npz production_v2__block_b50__blend4_deployed__s0.npz 
+=== 17:57:27 v4_main_rf80: cli run --dataset v4 --models rf80 --protocols all --out v4_main
+exit 0 v4_main_rf80 (18:06:50)
+=== 18:06:50 v4_monitors_rf80: cli monitors --dataset v4 --models rf80 --out v4_main
+=== 18:06:59 p3_models: cli run --dataset v4 --models rf80 rf300 lgbm lgbm_l2 lgbm_rowstop xgb xgb_l2 cat blend4 --protocols block_b50 block_b25 --out v4_models
+exit 0 v4_monitors_rf80 (18:07:20)
+=== 18:07:20 audit_reproduction: cli run --dataset production --models rf80 --protocols random80_20 loso10 year block_b25 block_b50 block_b100 block_b50_year block_b100_year city_DFW_live --out audit_reproduction --no-monitors
+exit 0 audit_reproduction (18:12:15)
+=== 18:12:15 v4_monitors_rf80_screened: cli monitors --dataset v4 --models rf80 --pool screened --out v4_monitors_screened_pool
+exit 0 v4_monitors_rf80_screened (18:12:40)
+=== 18:12:40 v4_allrows_rf80: cli run --dataset v4_allrows --models rf80 --protocols loso10 curve year block_b50_year --out v4_allrows
+exit 0 v4_allrows_rf80 (18:19:54)
+=== 18:19:54 v4_qc2024_rf80: cli run --dataset v4_qc2024 --models rf80 --protocols year block_b25_year block_b50_year --out v4_qc2024
+exit 0 v4_qc2024_rf80 (18:20:51)
+=== 18:20:51 d3_v3_asis: cli run --dataset v3_asis --models rf80 --protocols loso10 block_b25 block_b50 block_b100 year --out d3_v3_asis --no-monitors
+exit 0 d3_v3_asis (18:24:42)
+=== 18:24:42 d3_v3_nolegacy: cli run --dataset v3_nolegacy --models rf80 --protocols loso10 block_b25 block_b50 block_b100 year --out d3_v3_nolegacy --no-monitors
+exit 0 d3_v3_nolegacy (18:28:07)
+=== 18:28:07 d3_v3_nolegacy_monitors: cli monitors --dataset v3_nolegacy --models rf80 --out d3_v3_nolegacy
+exit 0 d3_v3_nolegacy_monitors (18:28:47)
+=== 18:28:47 ej: exp ej --model rf80
+exit 0 ej (18:31:13)
+=== 18:31:13 phase4_configurations: exp phase4 --model rf80
+exit 0 phase4_configurations (18:47:47)
+=== 18:47:47 passed the rule on the first layout: [idw_input]
+=== 18:47:47 phase4_layouts: exp layouts --model rf80 --names idw_input
+exit 0 phase4_layouts (18:54:32)
+=== 18:54:32 data_checks: /Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/bin/python -m pipeline.validation.data_checks
+exit 1 data_checks (18:54:33)
+=== 18:54:33 population_v4: cli population --dataset v4
+exit 0 population_v4 (18:54:36)
+=== 18:54:36 population_production: cli population --dataset production
+exit 0 population_production (18:54:46)
+=== 18:54:46 correlation_production: cli correlation --dataset production
+exit 0 correlation_production (18:54:56)
+=== 18:54:56 correlation_v4: cli correlation --dataset v4
+exit 0 correlation_v4 (18:54:58)
+=== 18:54:58 correlation_v4_max75: cli correlation --dataset v4 --max-pm 75
+exit 0 correlation_v4_max75 (18:54:59)
+=== 18:54:59 candidate_rf80_v4: candidate models_candidate/rf80_v4
+exit 0 candidate_rf80_v4 (18:55:37)
+=== 18:55:37 candidate_rf80_idw_v4: candidate models_candidate/rf80_idw_v4 --with-idw
+exit 0 candidate_rf80_idw_v4 (18:56:00)
+=== 18:56:00 backtest_deployed: backtest models pipeline/data_pull_cache/backtest
+exit 0 backtest_deployed (18:59:32)
+=== 18:59:32 backtest_rf80_v4: backtest models_candidate/rf80_v4 pipeline/data_pull_cache/backtest_rf80_v4
+exit 0 backtest_rf80_v4 (19:02:02)
+=== 19:02:02 backtest_rf80_idw_v4: backtest models_candidate/rf80_idw_v4 pipeline/data_pull_cache/backtest_rf80_idw_v4
+exit 0 backtest_rf80_idw_v4 (19:04:19)
+exit 0 p3_models (19:47:47)
+=== 19:47:47 p3_diag: cli run --dataset v4 --models rf80 rf300 lgbm lgbm_l2 --protocols loso10 year block_b50_year --out v4_models
+exit 0 p3_diag (20:00:27)
+=== 20:00:27 p3_monitors: cli monitors --dataset v4 --models rf80 rf300 lgbm lgbm_l2 xgb cat blend4 --out v4_models
+exit 0 p3_monitors (20:08:25)
+=== 20:08:25 d6_date_stopping_v4: cli run --dataset v4 --models lgbm lgbm_rowstop lgbm_datestop --protocols block_b25 block_b50 --out d6_date_stopping_v4 --no-monitors --no-kriging
+exit 0 d6_date_stopping_v4 (20:13:27)
+=== 20:13:27 d6_early_stopping: cli run --dataset production --models lgbm_rowstop lgbm lgbm_l2 --protocols loso10 block_b50 --out d6_early_stopping --no-monitors --no-kriging
+exit 0 d6_early_stopping (20:40:35)
+=== 20:40:35 compare_d3: cli compare --a v3_asis --b v3_nolegacy --model rf80
+exit 0 compare_d3 (20:40:42)
+=== 20:40:42 compare_d4: cli compare --a v3_nolegacy --b v4 --model rf80
+exit 0 compare_d4 (20:40:47)
+=== 20:40:47 seeds: cli seeds --results v4_main v4_seed1 v4_seed2 v4_seed3 v4_seed4
+exit 0 seeds (20:40:48)
+=== 20:40:48 weighted: cli weighted --results v4_main --dataset v4
+exit 0 weighted (20:41:00)
+=== 20:41:00 figures: cli figures --results v4_main
+exit 0 figures (20:41:02)
+=== 20:41:02 phase3_model_choice: exp models
+exit 0 phase3_model_choice (20:41:10)
+=== 20:41:10 tree_counts: /Users/sakethchebrolu/Documents/Shared Skies Initiative/real-time-map/.venv/bin/python -m pipeline.validation.tree_counts
+exit 0 tree_counts (20:41:10)
+=== 2026-12-20 20:41:10 regen done at b7f4e298504a8d66710c5aa92d097e11e6f05db6 (uncommitted source files: 0)
+=== 20:44:47 data_checks again, after regen.sh: its first run (data_checks_without_the_xls.log) stopped because p2_processed_v2.xls, gitignored, was not in this checkout; copied from the main checkout (identical bytes), at b7f4e298504a8d66710c5aa92d097e11e6f05db6 (uncommitted source files: 0)
+exit 0 data_checks (20:45:00)

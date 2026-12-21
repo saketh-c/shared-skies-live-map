@@ -1420,7 +1420,12 @@
      "folds_compared": 10
     }
    },
-   "seconds": 155.2
+   "seconds": 149.1,
+   "made_at": {
+    "git_commit_at_run": "b7f4e298504a8d66710c5aa92d097e11e6f05db6",
+    "uncommitted_source_files_at_run": 0,
+    "harness_source_sha256": "7687e7492b2b90ae"
+   }
   },
   "block_b50": {
    "protocol": "block_b50",
@@ -2842,14 +2847,19 @@
      "folds_compared": 10
     }
    },
-   "seconds": 148.3
+   "seconds": 150.8,
+   "made_at": {
+    "git_commit_at_run": "b7f4e298504a8d66710c5aa92d097e11e6f05db6",
+    "uncommitted_source_files_at_run": 0,
+    "harness_source_sha256": "7687e7492b2b90ae"
+   }
   }
  },
  "meta": {
   "written_by": "python -m pipeline.validation.cli",
-  "git_commit_at_run": "f5d8caa7a7cc01bd8f6e3bc55183597ef67aa85e",
+  "git_commit_at_run": "b7f4e298504a8d66710c5aa92d097e11e6f05db6",
   "uncommitted_source_files_at_run": 0,
-  "harness_source_sha256": "b123a73ba8ae0312",
+  "harness_source_sha256": "7687e7492b2b90ae",
   "python": "3.12.2",
   "numpy": "2.4.6",
   "sklearn": "1.8.0",
