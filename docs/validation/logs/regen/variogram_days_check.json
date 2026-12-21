@@ -1,0 +1,58 @@
+{
+ "written_by": "python docs/validation/logs/regen/variogram_days_check.py",
+ "git_commit_at_run": "b7f4e298504a8d66710c5aa92d097e11e6f05db6",
+ "uncommitted_source_files_at_run": 0,
+ "harness_source_sha256": "7687e7492b2b90ae",
+ "old_file": "docs/validation/results/audit_reproduction.json at b7f4e298504a8d66710c5aa92d097e11e6f05db6",
+ "new_file": "docs/validation/results/audit_reproduction.json",
+ "protocols": {
+  "year": {
+   "kriging_r2_variogram_on_training_days": 0.7055307358613822,
+   "kriging_r2_variogram_on_every_day": 0.7073040857871723,
+   "old_file_kriging_r2": 0.7073040858896942,
+   "new_file_kriging_r2": 0.7055307358613822
+  },
+  "block_b50_year": {
+   "kriging_r2_variogram_on_training_days": 0.5329439104262018,
+   "kriging_r2_variogram_on_every_day": 0.532349406185656,
+   "old_file_kriging_r2": 0.5323494064766195,
+   "new_file_kriging_r2": 0.5329439104262018
+  },
+  "block_b100_year": {
+   "kriging_r2_variogram_on_training_days": 0.48076938462064067,
+   "kriging_r2_variogram_on_every_day": 0.4803010332151234,
+   "old_file_kriging_r2": 0.48030103289121995,
+   "new_file_kriging_r2": 0.48076938462064067
+  },
+  "block_b50": {
+   "kriging_r2_variogram_on_training_days": 0.5984263789682562,
+   "kriging_r2_variogram_on_every_day": 0.5984263789682562,
+   "old_file_kriging_r2": 0.5984263790319142,
+   "new_file_kriging_r2": 0.5984263789682562
+  }
+ },
+ "d3_v3_nolegacy_epa_monitors": {
+  "old_file": "docs/validation/results/d3_v3_nolegacy.json at b7f4e298504a8d66710c5aa92d097e11e6f05db6",
+  "new_file": "docs/validation/results/d3_v3_nolegacy.json",
+  "buffers_km": {
+   "0": {
+    "kriging_raw_rmse_variogram_on_training_years": 7.225380325506339,
+    "kriging_raw_rmse_variogram_on_every_day": 7.2164996301966555,
+    "old_file_kriging_raw_rmse": 7.2164996301966555,
+    "new_file_kriging_raw_rmse": 7.225380325506339
+   },
+   "25": {
+    "kriging_raw_rmse_variogram_on_training_years": 7.406873453203242,
+    "kriging_raw_rmse_variogram_on_every_day": 7.397925477262275,
+    "old_file_kriging_raw_rmse": 7.397925477262275,
+    "new_file_kriging_raw_rmse": 7.406873453203242
+   },
+   "50": {
+    "kriging_raw_rmse_variogram_on_training_years": 7.428714632350291,
+    "kriging_raw_rmse_variogram_on_every_day": 7.423293773430811,
+    "old_file_kriging_raw_rmse": 7.423293773430811,
+    "new_file_kriging_raw_rmse": 7.428714632350291
+   }
+  }
+ }
+}

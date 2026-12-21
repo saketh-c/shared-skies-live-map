@@ -1,0 +1,10 @@
+=== 2026-12-20 20:54:59 float32_check_audit.py at 9c3bfe4ee3c9a67a0e34f5834fe2ccb570b1cf99 (uncommitted source files: 0)
+loso10     rf80              from cache 0.713314808771  old file 0.713314808771  new file 0.713314808843  cache == old: True
+loso10     baseline:nearest  from cache 0.437496229062  old file 0.437496229062  new file 0.437496229814  cache == old: True
+loso10     baseline:idw      from cache 0.677381009202  old file 0.677381009202  new file 0.677381009340  cache == old: True
+block_b50  rf80              from cache 0.578303279884  old file 0.578303279884  new file 0.578303279892  cache == old: True
+block_b50  baseline:nearest  from cache 0.236782201008  old file 0.236782201008  new file 0.236782201439  cache == old: True
+block_b50  baseline:idw      from cache 0.585888435651  old file 0.585888435651  new file 0.585888435574  cache == old: True
+year       rf80              from cache 0.705841053232  old file 0.705841053232  new file 0.705841053214  cache == old: True
+year       baseline:nearest  from cache 0.427063694280  old file 0.427063694280  new file 0.427063694353  cache == old: True
+year       baseline:idw      from cache 0.671938989085  old file 0.671938989085  new file 0.671938989592  cache == old: True
