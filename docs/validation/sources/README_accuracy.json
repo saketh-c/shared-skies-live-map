@@ -1,0 +1,156 @@
+{
+ "document": "README.md",
+ "template": "docs/validation/templates/README_accuracy.md",
+ "every_number_shown": [
+  {
+   "file": "promotion_current_model.json",
+   "path": "protocols/block_b25/methods/blend4_deployed/r2",
+   "format": ".2f",
+   "shown": "0.65"
+  },
+  {
+   "file": "promotion_current_model.json",
+   "path": "protocols/block_b25/methods/blend4_deployed/ci95/r2",
+   "format": "ci.2f",
+   "shown": "0.62 to 0.68"
+  },
+  {
+   "file": "promotion_current_model.json",
+   "path": "protocols/block_b50/methods/blend4_deployed/r2",
+   "format": ".2f",
+   "shown": "0.58"
+  },
+  {
+   "file": "promotion_current_model.json",
+   "path": "protocols/block_b50/methods/blend4_deployed/ci95/r2",
+   "format": "ci.2f",
+   "shown": "0.55 to 0.61"
+  },
+  {
+   "file": "v4_main.json",
+   "path": "protocols/block_b50/methods/baseline:kriging/r2",
+   "format": ".2f",
+   "shown": "0.62"
+  },
+  {
+   "file": "v4_main.json",
+   "path": "protocols/block_b50/methods/rf80/r2",
+   "format": ".2f",
+   "shown": "0.60"
+  },
+  {
+   "file": "v4_main.json",
+   "path": "protocols/block_b50/paired/baseline:kriging/r2/diff",
+   "format": "+.3f",
+   "shown": "+0.027"
+  },
+  {
+   "file": "v4_main.json",
+   "path": "protocols/block_b50/paired/baseline:kriging/r2/ci95",
+   "format": "ci+.3f",
+   "shown": "+0.014 to +0.039"
+  },
+  {
+   "file": "block_seed_robustness_v4_main.json",
+   "path": "protocols/block_b50/rf80/seeds_where_model_beats_kriging",
+   "format": "int",
+   "shown": "0"
+  },
+  {
+   "file": "population_distance_v4.json",
+   "path": "share_within_km/25",
+   "format": "pct0",
+   "shown": "80%"
+  },
+  {
+   "file": "pipeline/calibration_backtest/results/verify_shipped.json",
+   "path": "tables/test/P1/SHIPPED/n",
+   "format": ",d",
+   "shown": "22,860"
+  },
+  {
+   "file": "pipeline/calibration_backtest/results/verify_shipped.json",
+   "path": "tables/test/P1/SHIPPED/mae",
+   "format": ".2f",
+   "shown": "2.08"
+  },
+  {
+   "file": "pipeline/calibration_backtest/results/verify_shipped.json",
+   "path": "tables/test/P2/SHIPPED/mae",
+   "format": ".2f",
+   "shown": "2.36"
+  },
+  {
+   "file": "monitor_baseline_tuning.json",
+   "path": "choices/fine_grid/protocols/P1/monitors_only_mae",
+   "format": ".2f",
+   "shown": "2.13"
+  },
+  {
+   "file": "monitor_baseline_tuning.json",
+   "path": "choices/fine_grid/protocols/P2/monitors_only_mae",
+   "format": ".2f",
+   "shown": "2.44"
+  },
+  {
+   "file": "monitor_baseline_tuning.json",
+   "path": "choices/fine_grid/protocols/P1/shipped_minus_monitors_only",
+   "format": "+.2f",
+   "shown": "-0.06"
+  },
+  {
+   "file": "monitor_baseline_tuning.json",
+   "path": "choices/fine_grid/protocols/P2/shipped_minus_monitors_only",
+   "format": "+.2f",
+   "shown": "-0.08"
+  },
+  {
+   "file": "monitor_baseline_tuning.json",
+   "path": "choices/fine_grid/protocols/P1/ci95_resampling_monitors",
+   "format": "ci+.2f",
+   "shown": "-0.15 to +0.03"
+  },
+  {
+   "file": "monitor_baseline_tuning.json",
+   "path": "choices/fine_grid/protocols/P2/ci95_resampling_monitors",
+   "format": "ci+.2f",
+   "shown": "-0.17 to +0.02"
+  },
+  {
+   "file": "pipeline/calibration_backtest/results/verify_shipped.json",
+   "path": "tables/test/P1/M0/bias",
+   "format": "+.2f",
+   "shown": "+0.89"
+  },
+  {
+   "file": "pipeline/calibration_backtest/results/verify_shipped.json",
+   "path": "tables/test/P1/M0/mae",
+   "format": ".2f",
+   "shown": "4.11"
+  },
+  {
+   "file": "v4_main.json",
+   "path": "protocols/epa_monitors/buffers/0/methods/rf80/raw/mae",
+   "format": ".2f",
+   "shown": "4.13"
+  },
+  {
+   "file": "data_checks.json",
+   "path": "nearest_sensor_km_median/production_table/texas_target_to_any_screened_sensor",
+   "format": ".1f",
+   "shown": "3.4"
+  },
+  {
+   "file": "audit_reproduction.json",
+   "path": "protocols/loso10/methods/baseline:kriging/r2",
+   "format": ".3f",
+   "shown": "0.714"
+  },
+  {
+   "file": "audit_reproduction.json",
+   "path": "protocols/loso10/methods/rf80/r2",
+   "format": ".3f",
+   "shown": "0.713"
+  }
+ ]
+}

@@ -1,0 +1,48 @@
+{
+ "document": "README.md",
+ "template": "docs/validation/templates/README_calibration.md",
+ "every_number_shown": [
+  {
+   "file": "epa_formula_recheck.json",
+   "path": "variants/onboard_else_line/protocols/P1/methods/M1_eq4/mae",
+   "format": ".2f",
+   "shown": "3.31"
+  },
+  {
+   "file": "epa_formula_recheck.json",
+   "path": "variants/outdoor/protocols/P1/differences/SHIPPED_minus_M5/ci95_site_clusters",
+   "format": "ci+.3f",
+   "shown": "-0.166 to +0.002"
+  },
+  {
+   "file": "epa_formula_recheck.json",
+   "path": "variants/line/protocols/P1/differences/SHIPPED_minus_M5/ci95_site_clusters",
+   "format": "ci+.3f",
+   "shown": "-0.135 to +0.010"
+  },
+  {
+   "file": "monitor_baseline_tuning.json",
+   "path": "choices/published_grid/protocols/P1/monitors_only_mae",
+   "format": ".2f",
+   "shown": "2.18"
+  },
+  {
+   "file": "monitor_baseline_tuning.json",
+   "path": "choices/published_grid/protocols/P2/monitors_only_mae",
+   "format": ".2f",
+   "shown": "2.50"
+  },
+  {
+   "file": "monitor_baseline_tuning.json",
+   "path": "choices/fine_grid/protocols/P1/monitors_only_mae",
+   "format": ".2f",
+   "shown": "2.13"
+  },
+  {
+   "file": "monitor_baseline_tuning.json",
+   "path": "choices/fine_grid/protocols/P2/monitors_only_mae",
+   "format": ".2f",
+   "shown": "2.44"
+  }
+ ]
+}

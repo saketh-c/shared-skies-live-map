@@ -1,0 +1,114 @@
+{
+ "document": "README.md",
+ "template": "docs/validation/templates/README_limits.md",
+ "every_number_shown": [
+  {
+   "file": "data_checks.json",
+   "path": "legacy_rows/legacy_file_rows",
+   "format": ",d",
+   "shown": "61,224"
+  },
+  {
+   "file": "data_checks.json",
+   "path": "legacy_rows/of_those_on_a_legacy_sensor_day",
+   "format": ",d",
+   "shown": "59,640"
+  },
+  {
+   "file": "data_checks.json",
+   "path": "legacy_rows/production_texas_training_target_rows",
+   "format": ",d",
+   "shown": "285,798"
+  },
+  {
+   "file": "data_checks.json",
+   "path": "legacy_rows/share_of_production_texas_training_targets",
+   "format": "pct0",
+   "shown": "21%"
+  },
+  {
+   "file": "pipeline/training_table_v4.report.json",
+   "path": "legacy/same_sensor_day_legacy_vs_raw/sensor_days",
+   "format": ",d",
+   "shown": "22,123"
+  },
+  {
+   "file": "pipeline/training_table_v4.report.json",
+   "path": "legacy/same_sensor_day_legacy_vs_raw/ratio_of_means",
+   "format": ".2f",
+   "shown": "0.72"
+  },
+  {
+   "file": "pipeline/training_table_v4.report.json",
+   "path": "legacy/legacy_rows_dropped",
+   "format": ",d",
+   "shown": "39,101"
+  },
+  {
+   "file": "pipeline/training_table_v4.report.json",
+   "path": "legacy/match_by_value_alone_would_drop",
+   "format": ",d",
+   "shown": "39,105"
+  },
+  {
+   "file": "pipeline/training_table_v4.report.json",
+   "path": "legacy/refetched_rows_equal_to_legacy_value",
+   "format": null,
+   "shown": "4"
+  },
+  {
+   "file": "compare_v3_asis_vs_v3_nolegacy_rf80.json",
+   "path": "protocols/block_b50/b_minus_a/r2/diff",
+   "format": "+.3f",
+   "shown": "+0.003"
+  },
+  {
+   "file": "compare_v3_asis_vs_v3_nolegacy_rf80.json",
+   "path": "protocols/block_b50/b_minus_a/r2/ci95",
+   "format": "ci+.3f",
+   "shown": "-0.000 to +0.005"
+  },
+  {
+   "file": "data_checks.json",
+   "path": "nearest_sensor_km_median/production_table/texas_target_to_any_screened_sensor",
+   "format": ".1f",
+   "shown": "3.4"
+  },
+  {
+   "file": "data_checks.json",
+   "path": "nearest_sensor_km_median/production_table/texas_target_rows_to_any_screened_sensor",
+   "format": ".1f",
+   "shown": "3.8"
+  },
+  {
+   "file": "data_checks.json",
+   "path": "nearest_sensor_km_median/production_table/texas_target_rows_to_screened_sensor_reporting_that_day",
+   "format": ".1f",
+   "shown": "5.1"
+  },
+  {
+   "file": "population_distance_production.json",
+   "path": "median_km",
+   "format": ".1f",
+   "shown": "7.8"
+  },
+  {
+   "file": "v4_main.json",
+   "path": "protocols/epa_monitors/buffers/0/methods/rf80/raw/site_mean_r",
+   "format": ".2f",
+   "shown": "0.11"
+  },
+  {
+   "file": "v4_main.json",
+   "path": "protocols/epa_monitors/buffers/0/methods/rf80/raw/ci95/site_mean_r",
+   "format": "ci.2f",
+   "shown": "-0.36 to 0.63"
+  },
+  {
+   "file": "v4_main.json",
+   "path": "protocols/epa_monitors/buffers/0/methods/baseline:epa_idw/raw/site_mean_r",
+   "format": ".2f",
+   "shown": "0.71"
+  }
+ ]
+}
