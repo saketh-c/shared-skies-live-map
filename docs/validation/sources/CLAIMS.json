@@ -1,0 +1,330 @@
+{
+ "document": "docs/validation/CLAIMS.md",
+ "template": "docs/validation/templates/CLAIMS.md",
+ "every_number_shown": [
+  {
+   "file": "audit_reproduction.json",
+   "path": "protocols/loso10/methods/baseline:kriging/r2",
+   "format": ".3f",
+   "shown": "0.714"
+  },
+  {
+   "file": "audit_reproduction.json",
+   "path": "protocols/loso10/methods/rf80/r2",
+   "format": ".3f",
+   "shown": "0.713"
+  },
+  {
+   "file": "audit_reproduction.json",
+   "path": "protocols/loso10/paired/baseline:kriging/r2/ci95",
+   "format": "ci+.3f",
+   "shown": "-0.007 to +0.007"
+  },
+  {
+   "file": "v4_main.json",
+   "path": "protocols/block_b50/methods/rf80/r2",
+   "format": ".2f",
+   "shown": "0.60"
+  },
+  {
+   "file": "v4_main.json",
+   "path": "protocols/block_b50/methods/rf80/ci95/r2",
+   "format": "ci.2f",
+   "shown": "0.56 to 0.63"
+  },
+  {
+   "file": "v4_main.json",
+   "path": "protocols/block_b50/methods/baseline:kriging/r2",
+   "format": ".2f",
+   "shown": "0.62"
+  },
+  {
+   "file": "monitor_baseline_tuning.json",
+   "path": "choices/fine_grid/protocols/P1/monitors_only_mae",
+   "format": ".2f",
+   "shown": "2.13"
+  },
+  {
+   "file": "monitor_baseline_tuning.json",
+   "path": "choices/fine_grid/protocols/P2/monitors_only_mae",
+   "format": ".2f",
+   "shown": "2.44"
+  },
+  {
+   "file": "monitor_baseline_tuning.json",
+   "path": "choices/fine_grid/protocols/P1/shipped_minus_monitors_only",
+   "format": "+.2f",
+   "shown": "-0.06"
+  },
+  {
+   "file": "monitor_baseline_tuning.json",
+   "path": "choices/fine_grid/protocols/P1/ci95_resampling_monitors",
+   "format": "ci+.2f",
+   "shown": "-0.15 to +0.03"
+  },
+  {
+   "file": "monitor_baseline_tuning.json",
+   "path": "choices/fine_grid/protocols/P2/shipped_minus_monitors_only",
+   "format": "+.2f",
+   "shown": "-0.08"
+  },
+  {
+   "file": "monitor_baseline_tuning.json",
+   "path": "choices/fine_grid/protocols/P2/ci95_resampling_monitors",
+   "format": "ci+.2f",
+   "shown": "-0.17 to +0.02"
+  },
+  {
+   "file": "epa_formula_recheck.json",
+   "path": "variants/onboard_else_line/protocols/P1/methods/M1_eq4/mae",
+   "format": ".2f",
+   "shown": "3.31"
+  },
+  {
+   "file": "epa_formula_recheck.json",
+   "path": "variants/onboard_else_line/protocols/P1/methods/SHIPPED/mae",
+   "format": ".2f",
+   "shown": "2.08"
+  },
+  {
+   "file": "epa_formula_recheck.json",
+   "path": "variants/outdoor/protocols/P1/differences/SHIPPED_minus_M5/ci95_site_clusters",
+   "format": "ci+.3f",
+   "shown": "-0.166 to +0.002"
+  },
+  {
+   "file": "epa_formula_recheck.json",
+   "path": "variants/line/protocols/P1/differences/SHIPPED_minus_M5/ci95_site_clusters",
+   "format": "ci+.3f",
+   "shown": "-0.135 to +0.010"
+  },
+  {
+   "file": "data_checks.json",
+   "path": "nearest_sensor_km_median/production_table/sensors_before_sensor_qc",
+   "format": "int",
+   "shown": "467"
+  },
+  {
+   "file": "data_checks.json",
+   "path": "nearest_sensor_km_median/production_table/every_sensor_before_sensor_qc_as_the_trainer_prints_it",
+   "format": ".2f",
+   "shown": "3.60"
+  },
+  {
+   "file": "data_checks.json",
+   "path": "nearest_sensor_km_median/production_table/texas_target_to_any_screened_sensor",
+   "format": ".1f",
+   "shown": "3.4"
+  },
+  {
+   "file": "data_checks.json",
+   "path": "nearest_sensor_km_median/production_table/texas_target_rows_to_any_screened_sensor",
+   "format": ".1f",
+   "shown": "3.8"
+  },
+  {
+   "file": "data_checks.json",
+   "path": "nearest_sensor_km_median/production_table/texas_target_rows_to_screened_sensor_reporting_that_day",
+   "format": ".1f",
+   "shown": "5.1"
+  },
+  {
+   "file": "pipeline/training_table_v4.report.json",
+   "path": "legacy/legacy_rows_dropped",
+   "format": ",d",
+   "shown": "39,101"
+  },
+  {
+   "file": "pipeline/training_table_v4.report.json",
+   "path": "legacy/match_by_value_alone_would_drop",
+   "format": ",d",
+   "shown": "39,105"
+  },
+  {
+   "file": "pipeline/training_table_v4.report.json",
+   "path": "legacy/refetched_rows_equal_to_legacy_value",
+   "format": null,
+   "shown": "4"
+  },
+  {
+   "file": "v4_main.json",
+   "path": "protocols/epa_monitors/buffers/0/methods/rf80/raw/site_mean_r",
+   "format": ".2f",
+   "shown": "0.11"
+  },
+  {
+   "file": "v4_main.json",
+   "path": "protocols/epa_monitors/buffers/0/methods/rf80/raw/ci95/site_mean_r",
+   "format": "ci.2f",
+   "shown": "-0.36 to 0.63"
+  },
+  {
+   "file": "v4_main.json",
+   "path": "protocols/epa_monitors/buffers/0/methods/baseline:epa_idw/raw/site_mean_r",
+   "format": ".2f",
+   "shown": "0.71"
+  },
+  {
+   "file": "pipeline/training_table_v4.report.json",
+   "path": "legacy/same_sensor_day_legacy_vs_raw/ratio_of_means",
+   "format": ".2f",
+   "shown": "0.72"
+  },
+  {
+   "file": "v4_main.json",
+   "path": "protocols/epa_monitors/buffers/0/methods/rf80/raw/mae",
+   "format": ".2f",
+   "shown": "4.13"
+  },
+  {
+   "file": "pipeline/calibration_backtest/results/review_checks.json",
+   "path": "categories/P1/shipped/high_hit_rate",
+   "format": "pct0",
+   "shown": "51%"
+  },
+  {
+   "file": "pipeline/calibration_backtest/results/review_checks.json",
+   "path": "categories/P2/shipped/high_hit_rate",
+   "format": "pct0",
+   "shown": "40%"
+  },
+  {
+   "file": "promotion_check.json",
+   "path": "sources/live_server_log/snapshots",
+   "format": null,
+   "shown": "120"
+  },
+  {
+   "file": "promotion_check.json",
+   "path": "sources/live_server_log/first",
+   "format": null,
+   "shown": "2026-11-03T04:15:22.728240+00:00"
+  },
+  {
+   "file": "promotion_check.json",
+   "path": "sources/live_server_log/last",
+   "format": null,
+   "shown": "2026-12-20T19:17:03.380046+00:00"
+  },
+  {
+   "file": "placement_claims.json",
+   "path": "current_solver/flat/binary_variables",
+   "format": null,
+   "shown": "192"
+  },
+  {
+   "file": "placement_claims.json",
+   "path": "legacy_solver/flat/binary_variables",
+   "format": null,
+   "shown": "194"
+  },
+  {
+   "file": "placement_claims.json",
+   "path": "history/qubit/commits_whose_code_adds_or_removes_it",
+   "format": null,
+   "shown": "0"
+  },
+  {
+   "file": "placement_claims.json",
+   "path": "history/control_the_annealer_class/commits_whose_code_adds_or_removes_it",
+   "format": null,
+   "shown": "4"
+  },
+  {
+   "file": "placement_claims.json",
+   "path": "history/approximation_ratio/commits_whose_code_adds_or_removes_it",
+   "format": null,
+   "shown": "0"
+  },
+  {
+   "file": "placement_claims.json",
+   "path": "current_solver/flat/pool_optimum/ratio_delivered_to_optimum",
+   "format": ".2f",
+   "shown": "1.00"
+  },
+  {
+   "file": "placement_claims.json",
+   "path": "current_solver/flat/pool_optimum/ratio_best_raw_annealing_sample_to_optimum",
+   "format": ".2f",
+   "shown": "0.91"
+  },
+  {
+   "file": "placement_claims.json",
+   "path": "existing_coverage/legacy_240_list/share_covered",
+   "format": "pct1",
+   "shown": "55.2%"
+  },
+  {
+   "file": "placement_claims.json",
+   "path": "legacy_solver/idw_of_recent_sensor_means/share_covered_after",
+   "format": "pct1",
+   "shown": "63.7%"
+  },
+  {
+   "file": "placement_claims.json",
+   "path": "existing_coverage/current_list/share_covered",
+   "format": "pct1",
+   "shown": "70.1%"
+  },
+  {
+   "file": "placement_claims.json",
+   "path": "current_solver/flat/share_covered_after",
+   "format": "pct1",
+   "shown": "73.4%"
+  },
+  {
+   "file": "placement_claims.json",
+   "path": "current_solver/idw_of_recent_sensor_means/share_covered_after",
+   "format": "pct1",
+   "shown": "73.7%"
+  },
+  {
+   "file": "placement_claims.json",
+   "path": "legacy_solver/flat/mean_demographic_index_percentile_of_sites",
+   "format": ".1f",
+   "shown": "82.6"
+  },
+  {
+   "file": "placement_claims.json",
+   "path": "legacy_solver/idw_of_recent_sensor_means/mean_demographic_index_percentile_of_sites",
+   "format": ".1f",
+   "shown": "81.8"
+  },
+  {
+   "file": "placement_claims.json",
+   "path": "current_solver/flat/mean_demographic_index_percentile_of_sites",
+   "format": ".1f",
+   "shown": "89.2"
+  },
+  {
+   "file": "placement_claims.json",
+   "path": "current_solver/idw_of_recent_sensor_means/mean_demographic_index_percentile_of_sites",
+   "format": ".1f",
+   "shown": "90.6"
+  },
+  {
+   "file": "placement_claims.json",
+   "path": "legacy_solver/flat/ratio_highest_to_lowest_quartile",
+   "format": ".1f",
+   "shown": "5.5"
+  },
+  {
+   "file": "placement_claims.json",
+   "path": "legacy_solver/idw_of_recent_sensor_means/ratio_highest_to_lowest_quartile",
+   "format": ".1f",
+   "shown": "5.1"
+  },
+  {
+   "file": "placement_claims.json",
+   "path": "current_solver/flat/ratio_highest_to_lowest_quartile",
+   "format": ".1f",
+   "shown": "5.6"
+  },
+  {
+   "file": "placement_claims.json",
+   "path": "current_solver/idw_of_recent_sensor_means/ratio_highest_to_lowest_quartile",
+   "format": ".1f",
+   "shown": "5.8"
+  }
+ ]
+}
