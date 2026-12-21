@@ -150,12 +150,24 @@ def weighted_curve(sums_by_buffer, shares, n_boot=C.N_BOOT, seed=0):
     return point
 
 
+def sensor_key(ids):
+    """Sensor ids as text, the same whichever way a table holds them: the
+    production loader turns them into text ("101808"), the repaired table
+    keeps numbers (101808), and a float column would give 101808.0."""
+    s = pd.Series(np.asarray(ids, dtype=object))
+    n = pd.to_numeric(s, errors="coerce")
+    whole = n.notna() & np.isfinite(n) & (n == np.floor(n))
+    out = s.astype(str)
+    out[whole] = n[whole].astype("int64").astype(str)
+    return out.to_numpy()
+
+
 def compare_tables(ds_a, pred_a, ds_b, pred_b, day_b=None, n_boot=C.N_BOOT, seed=0):
     """Two tables scored on the sensor-days they share. pred_* are per-row
     held-out predictions (NaN where not scored). Sites are the sensors; the
     bootstrap resamples the same sensors for both."""
     def rows(ds, pred):
-        return pd.DataFrame({"sensor_id": np.asarray(ds.sensors["sensor_id"])[ds.si], "date": ds.date,
+        return pd.DataFrame({"sensor_id": sensor_key(ds.sensors["sensor_id"])[ds.si], "date": ds.date,
                              "y": ds.y, "p": pred})
     a, b = rows(ds_a, pred_a), rows(ds_b, pred_b)
     if day_b is not None:

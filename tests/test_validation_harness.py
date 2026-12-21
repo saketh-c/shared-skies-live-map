@@ -604,3 +604,20 @@ def test_idw_input_equals_the_idw_reference_method_and_obeys_the_buffer():
         assert st["train_ok"] and st["test_ok"]
     plain = dataset(synthetic(n_sensors=50, seed=11))
     assert "idw_pm25" not in features.neighbor_block(plain, np.arange(50), plain.pool_ok, 0.0)
+
+
+# ── two tables compared on the sensor-days they share ────────────────────────
+def test_compare_tables_matches_sensor_ids_held_as_text_and_as_numbers():
+    """The production loader holds sensor ids as text and the repaired table
+    as numbers; the comparison must still find every shared sensor-day."""
+    df = synthetic(n_sensors=12, n_days=40, seed=3)
+    a = dataset(df.assign(sensor_id=df["sensor_id"].astype(str)))
+    b = dataset(df)
+    assert a.sensors["sensor_id"].dtype == object and b.sensors["sensor_id"].dtype != object
+    rng = np.random.default_rng(0)
+    pa, pb = a.y + rng.normal(0, 1, a.n), b.y + rng.normal(0, 2, b.n)
+    out = analysis.compare_tables(a, pa, b, pb, n_boot=20)
+    assert out["common_rows"] == a.n == b.n and out["common_sensors"] == 12
+    assert out["same_target_values"]
+    assert out["b_minus_a"]["r2"]["diff"] < 0                     # b's predictions are the noisier
+    assert list(analysis.sensor_key([101808, "101808", 101808.0, "abc"])) == ["101808"] * 3 + ["abc"]
