@@ -145,6 +145,24 @@ def nearest_sensor(ds):
     return out
 
 
+def nearest_sensor_as_the_trainer_prints_it(raw):
+    """The figure the trainer prints while it builds dist_to_nearest_sensor
+    (03_train_enhanced.load_data: "dist_to_nearest_sensor: median=..."):
+    every sensor in the table before the trainer's sensor QC, in Texas or
+    not, placed at its first row with a date and a reading; the median km to
+    the nearest other such sensor."""
+    raw = raw.assign(date=pd.to_datetime(raw["date"], errors="coerce")).dropna(subset=["date", "pm25"])
+    s = raw[["sensor_id", "latitude", "longitude"]].drop_duplicates("sensor_id")
+    lat, lon = s["latitude"].to_numpy(float), s["longitude"].to_numpy(float)
+    d = np.empty(len(s))
+    for i in range(len(s)):
+        k = haversine_km(lat[i], lon[i], lat, lon)
+        k[i] = np.inf
+        d[i] = k.min()
+    return {"every_sensor_before_sensor_qc_as_the_trainer_prints_it": float(np.median(d)),
+            "sensors_before_sensor_qc": int(len(s))}
+
+
 def nearest_sensor_by_row(ds):
     """The same median taken over the Texas target rows (sensor-days) instead
     of over sensors, so busy sensors count more: to the nearest screened
@@ -236,7 +254,9 @@ def build():
     }
 
     ds_v4, frame_v4 = datasets.get_with_frame("v4")
-    out["nearest_sensor_km_median"] = {"production_table": nearest_sensor(ds_prod), "repaired_table_v4": nearest_sensor(ds_v4)}
+    out["nearest_sensor_km_median"] = {
+        "production_table": {**nearest_sensor(ds_prod), **nearest_sensor_as_the_trainer_prints_it(prod_raw)},
+        "repaired_table_v4": {**nearest_sensor(ds_v4), **nearest_sensor_as_the_trainer_prints_it(v4)}}
     out["v4_oddities"] = oddities(ds_v4, frame_v4)
     return out
 

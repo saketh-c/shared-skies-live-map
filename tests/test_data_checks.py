@@ -71,3 +71,20 @@ def test_nearest_sensor_by_row_weights_busy_sensors_and_uses_that_days_reporters
     # same day: day0 s0-s1 10/10; day1 s0-s2 30/30; day2 s0-s2 30/30 -> median 30
     assert r["texas_target_rows_to_screened_sensor_reporting_that_day"] == 30.0
     assert r["texas_target_rows_with_no_other_sensor_reporting_that_day"] == 0
+
+
+def test_nearest_sensor_as_the_trainer_prints_it_uses_every_sensor_at_its_first_valid_row():
+    """Sensors at 0, 10 and 30 km up a meridian: nearest 10, 10 and 20 km, median
+    10. Sensor 2's first row has no reading, so its place is its second row; a
+    sensor with no reading at all is left out, as the trainer drops those rows."""
+    from pipeline.validation.data import R_EARTH_KM
+    deg = 180.0 / (np.pi * R_EARTH_KM)                           # degrees of latitude per km
+    rows = [("0", "2024-01-01", 1.0, 30.0, -97.0),
+            ("1", "2024-01-01", 1.0, 30.0 + 10 * deg, -97.0),
+            ("2", "2024-01-01", np.nan, 30.0 + 11 * deg, -97.0),     # no reading: not its place
+            ("2", "2024-01-02", 1.0, 30.0 + 30 * deg, -97.0),
+            ("3", "2024-01-01", np.nan, 30.0 + 5 * deg, -97.0)]       # never a reading: left out
+    raw = pd.DataFrame(rows, columns=["sensor_id", "date", "pm25", "latitude", "longitude"])
+    r = D.nearest_sensor_as_the_trainer_prints_it(raw)
+    assert r["sensors_before_sensor_qc"] == 3
+    assert abs(r["every_sensor_before_sensor_qc_as_the_trainer_prints_it"] - 10.0) < 1e-9
