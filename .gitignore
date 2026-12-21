@@ -64,3 +64,9 @@ catboost_info/
 
 # scripts/fetch_prediction_log.py output (about 1.7M tract rows a month)
 prediction_log/
+
+# Shared Skies Alerts: raw PurpleAir/Open-Meteo/Census responses and the local
+# working database stay on the machine; only the template of the env file is
+# committed (it holds names, never values).
+alerts/data/
+!alerts/.env.example

@@ -1,0 +1,22 @@
+# Shared Skies Alerts: the offline pipeline (training, evaluation) and the
+# hourly GitHub Actions job. The Render web service does NOT install this file;
+# it needs only cryptography and psycopg, which backend/requirements.txt lists.
+# Exact pins, all resolved together on Python 3.12.
+lightgbm==4.6.0
+scikit-learn==1.8.0
+pandas==2.2.2
+pyarrow==16.1.0
+numpy==2.4.6
+shap==0.54.1
+matplotlib==3.11.2
+requests==2.34.2
+anthropic==2.23.0
+cryptography==51.0.1
+textstat==0.7.13
+shapely==2.1.2
+psycopg[binary]==3.3.10
+joblib==1.5.3
+# The API module's tests use FastAPI's TestClient.
+fastapi==0.141.1
+httpx==0.28.1
+pytest==9.1.1
