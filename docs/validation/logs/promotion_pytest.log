@@ -1,0 +1,12 @@
+=== 2026-12-20 21:20:48 pytest at e45c5a15d141964c1d2143873b7663c5396ffaff (uncommitted source files: 0)
+........................................................................ [ 23%]
+........................................................................ [ 46%]
+.......................................s.s....s......................... [ 69%]
+........................................................................ [ 92%]
+........................                                                 [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_purpleair_refetch.py:84: the sensor metadata cache is not committed; the plan needs it
+SKIPPED [1] tests/test_purpleair_refetch.py:130: the sensor metadata cache is not committed; the plan needs it
+SKIPPED [1] tests/test_purpleair_refetch.py:193: the sensor metadata cache is not committed; the plan needs it
+309 passed, 3 skipped in 90.01s (0:01:30)
+exit 0

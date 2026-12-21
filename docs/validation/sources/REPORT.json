@@ -42,13 +42,13 @@
    "file": "promotion_check.json",
    "path": "memory/rf80_idw_v4/peak_mb",
    "format": ".0f",
-   "shown": "259"
+   "shown": "254"
   },
   {
    "file": "promotion_check.json",
    "path": "memory/deployed/peak_mb",
    "format": ".0f",
-   "shown": "470"
+   "shown": "442"
   },
   {
    "file": "promotion_current_model.json",
