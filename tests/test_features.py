@@ -90,6 +90,9 @@ def test_serving_neighbor_features_match_training():
         "date": day,
     })
     trained = nf.compute_neighbor_features_df(query, pool, target_col="pm25")
+    # Serving also returns idw_pm25 (bb02627); training builds it in
+    # compute_idw_df, with the same leave-one-out fallback as above.
+    trained["idw_pm25"] = nf.compute_idw_df(query, pool, target_col="pm25")
 
     assert set(served) == set(trained)
     for name in trained:
