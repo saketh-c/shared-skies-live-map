@@ -98,6 +98,9 @@ ZIP_LABELS = ("Home", "School", "Work", "Other")
 LANGUAGE_CHOICES = ("en", "es", "both")
 LEVEL_CHOICES = ("sensitive", "everyone")     # sensitive: orange and up; everyone: red and up
 SIGNUPS_PER_IP_PER_HOUR = 5
+# A sign-up still unconfirmed this many days after its last confirmation email is deleted (by the
+# next accepted sign-up and by the hourly job). The confirmation email promises it.
+UNCONFIRMED_KEEP_DAYS = 7
 STATUS_CACHE_S = 300
 SENSOR_HOURLY_KEEP_DAYS = 7
 
