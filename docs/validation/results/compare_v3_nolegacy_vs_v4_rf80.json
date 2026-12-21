@@ -924,9 +924,9 @@
   },
   "meta": {
     "written_by": "python -m pipeline.validation.cli compare",
-    "git_commit_at_run": "b7f4e298504a8d66710c5aa92d097e11e6f05db6",
+    "git_commit_at_run": "8023060279062c80895acedacc688b5dd4e859f3",
     "uncommitted_source_files_at_run": 0,
-    "harness_source_sha256": "7687e7492b2b90ae",
+    "harness_source_sha256": "3cada938474bd9e9",
     "predictions": "read from the prediction cache, which `cli run` on each table fills"
   }
 }

@@ -1,0 +1,17 @@
+=== 2026-12-20 21:02:06 cli compare (D3, D4) at 8023060279062c80895acedacc688b5dd4e859f3 (uncommitted source files: 0)
+  loso10           common rows 256881  R2 v3_asis 0.704 -> v3_nolegacy 0.711  (diff +0.008, 95% +0.003 to +0.012)
+  block_b25        common rows 256881  R2 v3_asis 0.655 -> v3_nolegacy 0.660  (diff +0.005, 95% +0.001 to +0.009)
+  block_b50        common rows 256881  R2 v3_asis 0.592 -> v3_nolegacy 0.595  (diff +0.003, 95% -0.000 to +0.005)
+  block_b100       common rows 256881  R2 v3_asis 0.450 -> v3_nolegacy 0.450  (diff +0.001, 95% -0.002 to +0.004)
+  year             common rows  92403  R2 v3_asis 0.700 -> v3_nolegacy 0.717  (diff +0.016, 95% +0.008 to +0.024)
+wrote docs/validation/results/compare_v3_asis_vs_v3_nolegacy_rf80.json
+"$PY" -m pipeline.validation.cli compare --a v3_asis --b v3_nolegacy --model   7.37s user 3.79s system 179% cpu 6.207 total
+exit 0
+  loso10           common rows 256881  R2 v3_nolegacy 0.711 -> v4 0.712  (diff +0.000, 95% -0.000 to +0.001)
+  block_b25        common rows 256881  R2 v3_nolegacy 0.660 -> v4 0.660  (diff +0.000, 95% -0.001 to +0.001)
+  block_b50        common rows 256881  R2 v3_nolegacy 0.595 -> v4 0.595  (diff +0.000, 95% -0.001 to +0.001)
+  block_b100       common rows 256881  R2 v3_nolegacy 0.450 -> v4 0.452  (diff +0.002, 95% -0.000 to +0.004)
+  year             common rows  92403  R2 v3_nolegacy 0.717 -> v4 0.715  (diff -0.002, 95% -0.003 to -0.000)
+wrote docs/validation/results/compare_v3_nolegacy_vs_v4_rf80.json
+"$PY" -m pipeline.validation.cli compare --a v3_nolegacy --b v4 --model rf80  6.43s user 3.20s system 213% cpu 4.499 total
+exit 0
