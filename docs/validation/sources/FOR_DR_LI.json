@@ -1,0 +1,120 @@
+{
+ "document": "docs/validation/FOR_DR_LI.md",
+ "template": "docs/validation/templates/FOR_DR_LI.md",
+ "every_number_shown": [
+  {
+   "file": "data_checks.json",
+   "path": "nearest_sensor_km_median/production_table/texas_target_rows_to_screened_sensor_reporting_that_day",
+   "format": ".1f",
+   "shown": "5.1"
+  },
+  {
+   "file": "v4_main.json",
+   "path": "protocols/block_b0/methods/baseline:kriging/r2",
+   "format": ".2f",
+   "shown": "0.71"
+  },
+  {
+   "file": "v4_main.json",
+   "path": "protocols/block_b0/methods/rf80/r2",
+   "format": ".2f",
+   "shown": "0.69"
+  },
+  {
+   "file": "v4_main.json",
+   "path": "protocols/block_b50/methods/baseline:kriging/r2",
+   "format": ".2f",
+   "shown": "0.62"
+  },
+  {
+   "file": "v4_main.json",
+   "path": "protocols/block_b50/methods/rf80/r2",
+   "format": ".2f",
+   "shown": "0.60"
+  },
+  {
+   "file": "v4_main.json",
+   "path": "protocols/block_b150/methods/baseline:kriging/r2",
+   "format": ".2f",
+   "shown": "0.51"
+  },
+  {
+   "file": "v4_main.json",
+   "path": "protocols/block_b150/methods/rf80/r2",
+   "format": ".2f",
+   "shown": "0.42"
+  },
+  {
+   "file": "promotion_current_model.json",
+   "path": "protocols/block_b25/methods/blend4_deployed/r2",
+   "format": ".2f",
+   "shown": "0.65"
+  },
+  {
+   "file": "promotion_current_model.json",
+   "path": "protocols/block_b50/methods/blend4_deployed/r2",
+   "format": ".2f",
+   "shown": "0.58"
+  },
+  {
+   "file": "promotion_current_model.json",
+   "path": "protocols/block_b25/methods/baseline:idw/r2",
+   "format": ".2f",
+   "shown": "0.65"
+  },
+  {
+   "file": "promotion_current_model.json",
+   "path": "protocols/block_b50/methods/baseline:idw/r2",
+   "format": ".2f",
+   "shown": "0.59"
+  },
+  {
+   "file": "population_distance_v4.json",
+   "path": "share_within_km/25",
+   "format": "pct0",
+   "shown": "80%"
+  },
+  {
+   "file": "pipeline/calibration_backtest/results/verify_shipped.json",
+   "path": "tables/test/P1/SHIPPED/mae",
+   "format": ".2f",
+   "shown": "2.08"
+  },
+  {
+   "file": "pipeline/calibration_backtest/results/verify_shipped.json",
+   "path": "tables/test/P2/SHIPPED/mae",
+   "format": ".2f",
+   "shown": "2.36"
+  },
+  {
+   "file": "phase4_configurations.json",
+   "path": "configurations/idw_input/sensors/block_b50/minus_reference/r2/diff",
+   "format": "+.3f",
+   "shown": "+0.021"
+  },
+  {
+   "file": "promotion_check.json",
+   "path": "candidates/rf80_idw_v4/backtest_vs_deployed/P1/test_texas_shipped/mae_candidate",
+   "format": ".2f",
+   "shown": "2.05"
+  },
+  {
+   "file": "promotion_check.json",
+   "path": "candidates/rf80_idw_v4/backtest_vs_deployed/P1/test_texas_shipped/mae_deployed",
+   "format": ".2f",
+   "shown": "2.08"
+  },
+  {
+   "file": "satellite_latency.json",
+   "path": "hours_after_day_end/median",
+   "format": ".0f",
+   "shown": "38"
+  },
+  {
+   "file": "hotspot_power.json",
+   "path": "C_power/pairs_for_a_sign_test/0.8/pairs",
+   "format": null,
+   "shown": "23"
+  }
+ ]
+}
