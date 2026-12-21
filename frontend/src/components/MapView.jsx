@@ -412,6 +412,54 @@ function LiveSensorLayer({ data, showSensors, showMonitors, lang }) {
   return null;
 }
 
+// Shared Skies Alerts: the sensors a ZIP code uses ("Show sensors on map" in
+// the Alerts tab), as large highlighted dots in their own pane above the other
+// markers, built like LiveSensorLayer. Drawn only while App passes
+// alertHighlight = {zip, sensors: [{id, lat, lon}], bbox: [latMin, lonMin,
+// latMax, lonMax], usesNearest, nearestKmText, place: {en, es}}.
+const ALERT_PANE = "alertSensorsPane";
+const ALERT_SENSOR_STYLE = {
+  radius: 9, color: "#ffffff", weight: 2.5, fillColor: "#38bdf8", fillOpacity: 0.95,
+  className: "ssi-sensor", bubblingMouseEvents: false,
+};
+
+function AlertHighlightLayer({ highlight, lang }) {
+  const map = useMap();
+  const renderer = useMemo(() => L.svg({ pane: ALERT_PANE }), []);
+  useEffect(() => () => { map.removeLayer(renderer); }, [map, renderer]);
+  const sensors = useMemo(
+    () => (highlight?.sensors || []).filter((s) => isNum(s?.lat) && isNum(s?.lon)),
+    [highlight]
+  );
+
+  useEffect(() => {
+    if (!sensors.length) return undefined;
+    const place = highlight.place?.[lang] ?? highlight.place?.en ?? highlight.zip;
+    const line = highlight.usesNearest && highlight.nearestKmText
+      ? t(lang, "alerts.map_sensor_nearest", place, highlight.nearestKmText)
+      : t(lang, "alerts.map_sensor_used", place);
+    const group = L.layerGroup();
+    sensors.forEach((s) => {
+      const m = L.circleMarker([s.lat, s.lon], { ...ALERT_SENSOR_STYLE, renderer });
+      m.bindTooltip(() => tipNode(t(lang, "alerts.map_sensor_title", s.id), [line]), LIVE_TOOLTIP_OPTS);
+      group.addLayer(m);
+    });
+    group.addTo(map);
+    return () => { group.remove(); };
+  }, [map, renderer, highlight, sensors, lang]);
+
+  // Fit the sensors and the ZIP code's box once per highlight (a language
+  // switch redraws the tooltips but does not move the map).
+  useEffect(() => {
+    const points = sensors.map((s) => [s.lat, s.lon]);
+    const b = highlight?.bbox;
+    if (Array.isArray(b) && b.length === 4 && b.every(isNum)) points.push([b[0], b[1]], [b[2], b[3]]);
+    if (!points.length) return;
+    map.flyToBounds(L.latLngBounds(points), { padding: [48, 48], maxZoom: 12, duration: 1.2 });
+  }, [map, highlight, sensors]);
+  return null;
+}
+
 const GEOJSON_STATUS_KEYS = {
   loading: "map_loading_tracts",
   retrying: "map_waking_server",
@@ -423,7 +471,7 @@ const GEOJSON_STATUS_KEYS = {
 const SLOW_LOAD_MS = 6000;
 
 const MapViewContent = forwardRef(
-  ({ geojson, geojsonStatus, predictions, onTractSelect, onBackgroundClick, selectedGeoid, searchMarker, sensorMarkers, existingSensors, activeTab = "map", generatedAt = null, savedAt = null, liveLayersSupported = false }, _ref) => {
+  ({ geojson, geojsonStatus, predictions, onTractSelect, onBackgroundClick, selectedGeoid, searchMarker, sensorMarkers, existingSensors, activeTab = "map", generatedAt = null, savedAt = null, liveLayersSupported = false, alertHighlight = null, onClearAlertHighlight }, _ref) => {
     const { lang } = useContext(LanguageContext);
     const langRef = useRef(lang);
     useEffect(() => { langRef.current = lang; }, [lang]);
@@ -778,8 +826,19 @@ const MapViewContent = forwardRef(
       ? t(lang, "map_showing_saved", localStamp(savedAt, lang) ?? "")
       : null;
 
+    // Alerts highlight chip. Its Clear button disappears with it, so keyboard
+    // focus moves to the map itself.
+    const rootRef = useRef(null);
+    const alertPlace = alertHighlight
+      ? alertHighlight.place?.[lang] ?? alertHighlight.place?.en ?? alertHighlight.zip
+      : null;
+    const clearAlertHighlight = useCallback(() => {
+      onClearAlertHighlight?.();
+      rootRef.current?.querySelector(".leaflet-container")?.focus();
+    }, [onClearAlertHighlight]);
+
     return (
-      <div style={{ position: "relative", height: "100%", width: "100%" }}>
+      <div ref={rootRef} style={{ position: "relative", height: "100%", width: "100%" }}>
         <MapContainer
           center={TEXAS_CENTER}
           zoom={TEXAS_ZOOM}
@@ -904,6 +963,10 @@ const MapViewContent = forwardRef(
             ))}
           </Pane>
 
+          <Pane name={ALERT_PANE} style={{ zIndex: 610, pointerEvents: "none" }}>
+            {alertHighlight && <AlertHighlightLayer highlight={alertHighlight} lang={lang} />}
+          </Pane>
+
 
           <button
             ref={isolateFromMap}
@@ -975,6 +1038,26 @@ const MapViewContent = forwardRef(
             <div className={`map-status-card${geojsonStatus === "error" ? " is-error" : ""}`}>
               <span className="map-status-spinner" aria-hidden="true" />
               <span>{statusKey ? t(lang, statusKey) : savedNote}</span>
+            </div>
+          )}
+        </div>
+
+        {/* Alerts highlight chip (styles in components/alerts/alerts.css, which
+            the Alerts tab has loaded by the time it sets a highlight). Always
+            mounted so screen readers hear it appear. */}
+        <div
+          className="alerts-map-chip-wrap"
+          role="status"
+          aria-live="polite"
+          style={{ position: "absolute", left: 12, bottom: 24, zIndex: 1160, pointerEvents: "none" }}
+        >
+          {alertHighlight && (
+            <div className="alerts-map-chip">
+              <span className="alerts-map-chip-dot" aria-hidden="true" />
+              <span className="alerts-map-chip-text">{t(lang, "alerts.map_chip", alertPlace)}</span>
+              <button type="button" onClick={clearAlertHighlight} aria-label={t(lang, "alerts.map_clear_aria")}>
+                {t(lang, "alerts.map_clear")}
+              </button>
             </div>
           )}
         </div>

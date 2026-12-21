@@ -8,9 +8,22 @@ import { t } from "./i18n.js";
 // Code-split the heavy / less-used tabs so the initial bundle stays small.
 const SensorPlacement = lazy(() => import("./components/SensorPlacement.jsx"));
 const AirQualityGuide = lazy(() => import("./components/AirQualityGuide.jsx"));
+const AlertsTab = lazy(() => import("./components/alerts/AlertsTab.jsx"));
 
 const preloadSensorPlacement = () => import("./components/SensorPlacement.jsx");
 const preloadAirQualityGuide = () => import("./components/AirQualityGuide.jsx");
+const preloadAlertsTab = () => import("./components/alerts/AlertsTab.jsx");
+
+// Links into Shared Skies Alerts (?tab=alerts, optionally &zip=75212, or
+// ?replay=<event_id>) open the Alerts tab; the tab keeps those parameters in
+// step with what it shows and removes them when another tab opens.
+function initialTab() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("tab") === "alerts" || params.get("replay")) return "alerts";
+  } catch (e) {}
+  return "map";
+}
 
 // API base URL: in production set VITE_API_URL=https://your-backend.onrender.com
 // In dev, leave empty so /api/... uses the Vite proxy to localhost:8000
@@ -72,7 +85,11 @@ export default function App() {
   const [weatherLoading, setWeatherLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
-  const [activeTab, setActiveTab] = useState("map");
+  const [activeTab, setActiveTab] = useState(initialTab);
+  // A ZIP code's sensors shown on the map from the Alerts tab
+  // ({zip, sensors, bbox, ...}); cleared when the map tab is left.
+  const [alertHighlight, setAlertHighlight] = useState(null);
+  const mapTabRef = useRef(null);
   const [searchMarker, setSearchMarker] = useState(null);
   const [searchExpanded, setSearchExpanded] = useState(false);
   const mapRef = useRef(null);
@@ -359,8 +376,21 @@ export default function App() {
         setActiveTab(tab);
       });
     }
+    if (tab !== "map") setAlertHighlight(null);
     if (tab === "quantum" && !quantumData && !quantumLoading) fetchQuantumData();
   }, [quantumData, quantumLoading, fetchQuantumData]);
+
+  // "Show sensors on map" in the Alerts tab: switch to the map with that ZIP
+  // code's sensors highlighted. Focus goes to the Map tab, since the button
+  // that had it disappears with the Alerts tab.
+  const handleShowAlertSensors = useCallback((highlight) => {
+    if (!highlight) return;
+    setAlertHighlight(highlight);
+    handleTabChange("map");
+    mapTabRef.current?.focus();
+  }, [handleTabChange]);
+
+  const clearAlertHighlight = useCallback(() => setAlertHighlight(null), []);
 
   const handleViewSensor = useCallback((sensor) => {
     if (sensor?.lat && sensor?.lon) {
@@ -412,6 +442,7 @@ export default function App() {
         <div className="sidebar">
           <div className="sidebar-tabs" role="tablist" aria-label={t(lang, "tabs.aria")}>
             <button
+              ref={mapTabRef}
               role="tab"
               aria-selected={activeTab === "map"}
               className={`sidebar-tab${activeTab === "map" ? " active" : ""}`}
@@ -436,6 +467,15 @@ export default function App() {
               onMouseEnter={preloadAirQualityGuide}
             >
               {t(lang, "tabs.guide")}
+            </button>
+            <button
+              role="tab"
+              aria-selected={activeTab === "alerts"}
+              className={`sidebar-tab${activeTab === "alerts" ? " active" : ""}`}
+              onClick={() => handleTabChange("alerts")}
+              onMouseEnter={preloadAlertsTab}
+            >
+              {t(lang, "tabs.alerts")}
             </button>
           </div>
 
@@ -471,6 +511,12 @@ export default function App() {
           {activeTab === "guide" && (
             <Suspense fallback={<TabFallback />}>
               <AirQualityGuide calibrated={predictions?.calibration != null} />
+            </Suspense>
+          )}
+
+          {activeTab === "alerts" && (
+            <Suspense fallback={<TabFallback />}>
+              <AlertsTab onShowSensors={handleShowAlertSensors} />
             </Suspense>
           )}
         </div>
@@ -514,6 +560,8 @@ export default function App() {
             generatedAt={predictions?.generated_at ?? null}
             savedAt={showingSaved ? predictions.generated_at : null}
             liveLayersSupported={liveLayersSupported}
+            alertHighlight={alertHighlight}
+            onClearAlertHighlight={clearAlertHighlight}
           />
         </div>
       </div>
