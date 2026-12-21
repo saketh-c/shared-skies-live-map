@@ -91,3 +91,27 @@ def dry_run() -> bool:
 
 def llm_model() -> str:
     return env("ALERTS_LLM_MODEL") or LLM_MODEL_DEFAULT
+
+# ── Sign-up, API and delivery (spec Phase 4) ─────────────────────────────────
+MAX_ZIPS = 3
+ZIP_LABELS = ("Home", "School", "Work", "Other")
+LANGUAGE_CHOICES = ("en", "es", "both")
+LEVEL_CHOICES = ("sensitive", "everyone")     # sensitive: orange and up; everyone: red and up
+SIGNUPS_PER_IP_PER_HOUR = 5
+STATUS_CACHE_S = 300
+SENSOR_HOURLY_KEEP_DAYS = 7
+
+
+def send_to_subscribers() -> bool:
+    """False (default): with dry run off, email goes only to ALERTS_TEST_INBOX."""
+    return env_flag("ALERTS_SEND_TO_SUBSCRIBERS", False)
+
+
+def public_base_url() -> str:
+    return (env("PUBLIC_BASE_URL") or "http://localhost:5173").rstrip("/")
+
+
+def api_base_url() -> str:
+    """Where confirm and unsubscribe links point (the backend); defaults to PUBLIC_BASE_URL,
+    which reaches the backend through the Vercel /api rewrite."""
+    return (env("ALERTS_API_BASE_URL") or public_base_url()).rstrip("/")
