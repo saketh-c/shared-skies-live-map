@@ -9,6 +9,15 @@
   cursor: default;
 }
 
+/* Under the layer toggles: few EPA monitors are reporting inside Texas. */
+.legend-note {
+  max-width: 210px;
+  margin-top: 8px;
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
 .legend-hms-date {
   margin-top: 10px;
   padding-top: 8px;

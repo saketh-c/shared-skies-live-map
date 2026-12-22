@@ -70,3 +70,49 @@ describe("calibration and live-layer strings", () => {
     expect(formatPercentile("en", null)).toBe("N/A");
   });
 });
+
+describe("Texas-only map dots: legend note and Sensors tab counts", () => {
+  it.each(["en", "es"])("%s strings render and avoid em dashes", (lang) => {
+    const strings = [
+      t(lang, "monitors_few_note", 0),
+      t(lang, "monitors_few_note", 1),
+      t(lang, "monitors_few_note", 5),
+      t(lang, "quantum.existing_sensors", "310"),
+      t(lang, "quantum.existing_outside", "115", "10"),
+      t(lang, "quantum.tab_intro_body", { k: 25, n: "6,896", existing: "425" }),
+      t(lang, "quantum.tab_intro_body", { k: 25, n: "6,896", existing: null }),
+    ];
+    for (const s of strings) {
+      expect(typeof s).toBe("string");
+      expect(s).not.toContain("\u2014");
+      expect(s).not.toMatch(/undefined|null|NaN/);
+    }
+  });
+
+  it("counts monitors in English with the right number words", () => {
+    expect(t("en", "monitors_few_note", 0)).toMatch(/^No EPA monitor in Texas has a current 24-hour average: /);
+    expect(t("en", "monitors_few_note", 1)).toMatch(/^Only 1 EPA monitor in Texas has a current 24-hour average: /);
+    expect(t("en", "monitors_few_note", 5)).toMatch(/^Only 5 EPA monitors in Texas have a current 24-hour average: /);
+    expect(t("en", "monitors_few_note", 5)).toContain("(TCEQ)");
+    expect(t("en", "monitors_few_note", 5)).toContain("Dots outside Texas are not shown.");
+  });
+
+  it("counts monitors in Spanish with the right verb forms", () => {
+    expect(t("es", "monitors_few_note", 0)).toMatch(/^Ningún monitor de la EPA en Texas tiene un promedio actual de 24 horas: /);
+    expect(t("es", "monitors_few_note", 1)).toMatch(/^Solo 1 monitor de la EPA en Texas tiene un promedio actual de 24 horas: /);
+    expect(t("es", "monitors_few_note", 5)).toMatch(/^Solo 5 monitores de la EPA en Texas tienen un promedio actual de 24 horas: /);
+    expect(t("es", "monitors_few_note", 5)).toContain("monitores estatales de Texas (TCEQ)");
+  });
+
+  it("names Texas in the Sensors tab count and gives the coverage radius", () => {
+    expect(t("en", "quantum.existing_sensors", "310")).toBe("310 existing PurpleAir sensors in Texas");
+    expect(t("es", "quantum.existing_sensors", "310")).toBe("310 sensores PurpleAir existentes en Texas");
+    expect(t("en", "quantum.existing_outside", "115", "10")).toBe(
+      "Plus 115 outside Texas, not drawn: the live PurpleAir list covers a box around the state that reaches into "
+      + "neighboring states and Mexico. Only sensors within 10 miles of a Texas tract count toward its coverage.");
+    expect(t("en", "quantum.existing_outside", "115", "10")).not.toMatch(/just across/);
+    expect(t("es", "quantum.existing_outside", "115", "10")).toContain("hay 115 fuera de Texas que no se muestran");
+    expect(t("es", "quantum.existing_outside", "1", "10")).toContain("hay 1 fuera de Texas que no se muestra:");
+    expect(t("es", "quantum.existing_outside", "115", "10")).toContain("a menos de 10 millas");
+  });
+});

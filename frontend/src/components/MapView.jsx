@@ -5,6 +5,7 @@ import { BREAKPOINTS, pm25Color, pm25ToEpaAqi } from "../utils/aqi.js";
 import { LanguageContext } from '../App';
 import { t, translateCategory } from '../i18n';
 import { localStamp } from "../utils/time.js";
+import { inTexas, isTexasMonitor } from "../utils/texas.js";
 import "./MapView.css";
 
 // Basemap: Stadia Maps "Alidade Smooth Dark", the near-black successor to
@@ -60,12 +61,17 @@ const HMS_REFRESH_MS = 60 * 60 * 1000;
 // pathOptions identity changes, so inline literals restyle every marker on
 // every render.
 const SEARCH_MARKER_STYLE = { color: "#fff", weight: 2, fillColor: "#0077b6", fillOpacity: 1 };
+// Gray dots with a thin dark edge, so a city's many sensors read as a cluster of
+// dots rather than one white blob (translucent white fills used to stack up).
 const EXISTING_SENSOR_STYLE = {
-  color: "rgba(255,255,255,0.3)",
-  weight: 1,
-  fillColor: "rgba(255,255,255,0.25)",
-  fillOpacity: 0.7,
+  color: "rgba(5, 8, 16, 0.7)",
+  weight: 0.75,
+  fillColor: "#9ca3af",
+  fillOpacity: 0.85,
 };
+const EXISTING_SENSOR_RADIUS = 3;
+// Below this many EPA monitors reporting inside Texas, the legend says so.
+const FEW_TEXAS_MONITORS = 10;
 const QUANTUM_SENSOR_STYLE = {
   color: "#ffffff", weight: 2, fillColor: "#38bdf8", fillOpacity: 0.96, className: "ssi-sensor",
 };
@@ -377,9 +383,12 @@ function LiveSensorLayer({ data, showSensors, showMonitors, lang }) {
     const group = L.layerGroup();
     const calibrated = data.calibration_applied === true;
 
+    // Both feeds cover a box around Texas that reaches into neighboring states and
+    // Mexico (the model and the calibration get every reading in it); only the
+    // dots inside Texas are drawn.
     if (showSensors) {
       const sensors = (data.purpleair?.sensors || [])
-        .filter((s) => isNum(s?.lat) && isNum(s?.lon) && isNum(s?.pm25))
+        .filter((s) => isNum(s?.lat) && isNum(s?.lon) && isNum(s?.pm25) && inTexas(s.lat, s.lon))
         // Highest readings drawn last, so they sit on top where dots overlap.
         .sort((a, b) => a.pm25 - b.pm25);
       sensors.forEach((s) => {
@@ -394,7 +403,7 @@ function LiveSensorLayer({ data, showSensors, showMonitors, lang }) {
 
     if (showMonitors) {
       const monitors = (data.monitors?.monitors || [])
-        .filter((mo) => isNum(mo?.lat) && isNum(mo?.lon) && isNum(mo?.pm25));
+        .filter((mo) => isNum(mo?.lat) && isNum(mo?.lon) && isNum(mo?.pm25) && isTexasMonitor(mo));
       monitors.forEach((mo) => {
         const m = L.circleMarker([mo.lat, mo.lon], { ...LIVE_MONITOR_STYLE, renderer, fillColor: pm25Color(mo.pm25) });
         m.bindTooltip(() => {
@@ -793,14 +802,29 @@ const MapViewContent = forwardRef(
       [searchMarker?.lat, searchMarker?.lon]
     );
 
-    // existing_sensors entries may lack sensor_id, so key on position too.
+    // existing_sensors entries may lack sensor_id, so key on position too. Only
+    // the ones inside Texas are drawn; the optimizer gets the whole box around
+    // Texas (the Sensors tab says how many are outside).
     const existingSensorItems = useMemo(
-      () => (existingSensors || []).map((s, i) => ({
-        key: `existing-${s.sensor_id ?? `${s.lat},${s.lon}`}-${i}`,
-        center: [s.lat, s.lon],
-      })),
+      () => (existingSensors || [])
+        .filter((s) => inTexas(s?.lat, s?.lon))
+        .map((s, i) => ({
+          key: `existing-${s.sensor_id ?? `${s.lat},${s.lon}`}-${i}`,
+          center: [s.lat, s.lon],
+        })),
       [existingSensors]
     );
+
+    // EPA monitors reporting inside Texas, for the legend's note when they are
+    // few although the feed itself works (Texas's state monitors missing from
+    // EPA's AirNow feed). null while there is no data, or no monitor at all
+    // reported (an outage, which the note must not blame on Texas).
+    const texasMonitorCount = useMemo(() => {
+      const list = (liveData?.monitors?.monitors || [])
+        .filter((mo) => isNum(mo?.lat) && isNum(mo?.lon) && isNum(mo?.pm25));
+      if (!list.length) return null;
+      return list.filter(isTexasMonitor).length;
+    }, [liveData]);
 
     // Flag yesterday's proxy file, and anything not dated today even if the
     // backend did not flag it.
@@ -922,12 +946,12 @@ const MapViewContent = forwardRef(
             />
           )}
 
-          {/* Existing PurpleAir sensors (grey dots) */}
+          {/* Existing PurpleAir sensors in Texas (gray dots) */}
           {existingSensorItems.map((s) => (
             <CircleMarker
               key={s.key}
               center={s.center}
-              radius={4}
+              radius={EXISTING_SENSOR_RADIUS}
               pathOptions={EXISTING_SENSOR_STYLE}
               interactive={false}
               bubblingMouseEvents={false}
@@ -1020,6 +1044,9 @@ const MapViewContent = forwardRef(
                   <span className="legend-category">{t(lang, "layer_sensors")}</span>
                   <span className="legend-marker is-sensor" aria-hidden="true" />
                 </label>
+                {layers.monitors && texasMonitorCount !== null && texasMonitorCount < FEW_TEXAS_MONITORS && (
+                  <div className="legend-note">{t(lang, "monitors_few_note", texasMonitorCount)}</div>
+                )}
               </>
             )}
             {/* Smoke is dated so an older analysis is never read as today's. */}

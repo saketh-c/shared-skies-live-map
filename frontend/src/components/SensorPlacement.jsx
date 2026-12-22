@@ -2,6 +2,21 @@ import { useContext, useEffect, useState, memo } from "react";
 import { LanguageContext } from "../App";
 import { t } from "../i18n";
 import SidebarHeader from "./SidebarHeader.jsx";
+import { inTexas } from "../utils/texas.js";
+
+// The live sensor list the optimizer gets covers a box around Texas that
+// reaches into neighboring states and Mexico; the map draws only the sensors
+// inside Texas. Counted once per list (the tab
+// re-renders on every language switch).
+const texasCounts = new WeakMap();
+function countInTexas(list) {
+  let n = texasCounts.get(list);
+  if (n === undefined) {
+    n = list.filter((s) => inTexas(s?.lat, s?.lon)).length;
+    texasCounts.set(list, n);
+  }
+  return n;
+}
 
 // Only used if an older backend omits methods.quantum_annealing.weights;
 // mirrors W_COVERAGE/W_ERROR/W_EJ/W_PM25 in backend/quantum/qubo_solver.py.
@@ -144,6 +159,10 @@ export default function SensorPlacement({
   const numPlaced = quantum.num_sensors ?? quantumTracts.length;
   const totalTracts = quantumData.num_total_tracts ?? DEFAULT_TOTAL_TRACTS;
   const numCandidates = quantum.num_candidates;
+  const existingList = Array.isArray(quantumData.existing_sensors) ? quantumData.existing_sensors : null;
+  const existingInTexas = existingList ? countInTexas(existingList) : 0;
+  const existingOutside = existingList ? existingList.length - existingInTexas : 0;
+  const coverageMiles = quantumData.coverage_radius_miles ?? 10;
   const weights = weightPercents(quantum.weights);
   // The solver's method_display is English-only, so other languages get the
   // localized label.
@@ -158,13 +177,18 @@ export default function SensorPlacement({
         <div className="qm-subtitle">{t(lang, "quantum.subtitle")}</div>
       </div>
 
-      {quantumData.num_existing_sensors > 0 && (
+      {existingInTexas > 0 && (
         <div className="qm-existing-info">
           <span className="qm-existing-dot" />
           <span data-num>
-            {t(lang, "quantum.existing_sensors", quantumData.num_existing_sensors.toLocaleString())}
+            {t(lang, "quantum.existing_sensors", existingInTexas.toLocaleString())}
           </span>
           <span className="qm-existing-hint">{t(lang, "quantum.existing_hint")}</span>
+        </div>
+      )}
+      {existingInTexas > 0 && existingOutside > 0 && (
+        <div className="qm-existing-note">
+          {t(lang, "quantum.existing_outside", existingOutside.toLocaleString(), Number(coverageMiles).toLocaleString())}
         </div>
       )}
 

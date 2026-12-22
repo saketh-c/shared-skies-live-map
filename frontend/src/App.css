@@ -977,6 +977,10 @@ button { font-family: inherit; }
   pointer-events: none;
   box-shadow: var(--shadow-2);
   min-width: 180px;
+  /* On short screens, stop below the search box and scroll instead of sliding under it. */
+  max-height: calc(100% - 164px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .legend-title {
   font-family: var(--font-mono);
@@ -1249,6 +1253,13 @@ button { font-family: inherit; }
   margin-left: auto;
   font-size: 10px;
   color: var(--text-dim);
+}
+
+.qm-existing-note {
+  margin: 6px 22px 0;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: var(--text-muted);
 }
 
 /* ── Metric cards (bento) ─────────────────────────────────────────────────── */
@@ -1754,6 +1765,7 @@ button { font-family: inherit; }
     display: none;
     bottom: 76px;
     right: 16px;
+    max-height: calc(100% - 142px);
   }
   .map-legend.expanded { display: block; }
 }
