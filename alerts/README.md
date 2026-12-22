@@ -167,12 +167,12 @@ throwaway Postgres 16 service.
 | `ANTHROPIC_API_KEY` | Actions, offline | Claude API key for the message sentences; without it every message uses the template |
 | `ALERTS_LLM_MODEL` | Actions | model name, default `claude-haiku-5-5` |
 | `RESEND_API_KEY` | Render, Actions | Resend API key |
-| `ALERTS_FROM_EMAIL` | Render, Actions | sender, `Shared Skies Alerts <alerts@sharedskiesinitiative.org>` once the domain is verified |
+| `ALERTS_FROM_EMAIL` | Render, Actions | sender, `Shared Skies Alerts <alerts@sharedskiesinitiative.org>` once the domain is verified; until then Resend's test sender, `Shared Skies Alerts <onboarding@resend.dev>`, which delivers only to the address the Resend account was made with (so that address must be `ALERTS_TEST_INBOX`) |
 | `DATABASE_URL` | Render, Actions | Postgres connection string (Supabase); unset means local SQLite |
 | `EMAIL_ENCRYPTION_KEY` | Render, Actions | Fernet key: `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"` |
 | `EMAIL_HASH_PEPPER` | Render, Actions | a long random secret for the email and IP hashes; must be the same in both places |
 | `ADMIN_TOKEN` | Render | bearer token for the two admin endpoints |
-| `PUBLIC_BASE_URL` | Render, Actions | the site, for links in emails (for example `https://sharedskiesinitiative.org` or the Vercel URL) |
+| `PUBLIC_BASE_URL` | Render, Actions | the map app's own address, for links in emails (`https://shared-skies-initiative.vercel.app`). The links add `?tab=alerts&zip=...`, which only the app itself reads, so not `https://sharedskiesinitiative.org`, whose map page embeds the app without them |
 | `ALERTS_API_BASE_URL` | Render, Actions | the backend, for confirm and unsubscribe links (`https://shared-skies-backend.onrender.com`); defaults to `PUBLIC_BASE_URL` |
 | `ALERTS_DRY_RUN` | Render, Actions | `true` (default): print emails instead of sending; sign-up stays closed |
 | `ALERTS_TEST_INBOX` | Render, Actions | with dry run off, the only address that gets email, and the only one that can sign up (with none set, nobody can) |
