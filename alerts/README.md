@@ -187,7 +187,9 @@ Nothing runs until the `si-alerts` branch is merged into `main`: Render and Verc
 GitHub runs scheduled workflows only from the default branch.
 
 1. **Database (Supabase, free).** Create a project. In *Project Settings, Database*, copy the connection string
-   (the session pooler URI works from both Render and GitHub Actions) with the database password filled in.
+   (the session pooler URI works from both Render and GitHub Actions; the direct connection is IPv6 only on
+   the free plan, and neither can reach it) with the database password filled in. In the password, `@`, `/`
+   and `%` must be percent-encoded (for example `@` as `%40`).
    Open the *SQL editor* and run `alerts/sql/schema_postgres.sql` (the code also creates missing tables on
    first use). It turns on row-level security for every table with no policies and revokes the `anon` and
    `authenticated` roles, so the public Supabase API cannot read anything; the backend and the job connect as
@@ -199,7 +201,10 @@ GitHub runs scheduled workflows only from the default branch.
    `EMAIL_HASH_PEPPER`, `ADMIN_TOKEN`, `RESEND_API_KEY`, `ALERTS_FROM_EMAIL`, `PUBLIC_BASE_URL`,
    `ALERTS_API_BASE_URL`, `ALERTS_DRY_RUN=true`, `ALERTS_TEST_INBOX`. While dry run is on, the Alerts tab's
    sign-up says "Sign-up is not open yet": the API takes a sign-up only when its email would really be sent.
-   After the merge, start a manual deploy (this service does not deploy on its own).
+   Add them before the merge with *Save only* (the current backend reads none of them), and start a manual
+   deploy (*Deploy latest commit*) right after the merge: this service does not deploy on its own, and until
+   the new backend is live the Alerts tab reaches the old one, which has no alerts endpoints (the tab then
+   says the air status is not available, and replays are not found).
    `backend/requirements.txt` gains only `cryptography` and `psycopg[binary]`; the alerts endpoints load no
    model. In *Settings*, check that the start command runs one process, as `render.yaml` does
    (`uvicorn backend.main:app --host 0.0.0.0 --port $PORT`, no `--workers`), and that `WEB_CONCURRENCY` is
