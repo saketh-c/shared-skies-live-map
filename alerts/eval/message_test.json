@@ -1,0 +1,74 @@
+{
+  "n": 200,
+  "passed": 198,
+  "failed": 2,
+  "pass_rate": 0.99,
+  "reasons": {
+    "doubled": 2
+  },
+  "reason_details": {
+    "doubled:es:place": 2
+  },
+  "by_kind": {
+    "forecast": {
+      "n": 65,
+      "passed": 63,
+      "failed": 2,
+      "pass_rate": 0.9692
+    },
+    "improving": {
+      "n": 87,
+      "passed": 87,
+      "failed": 0,
+      "pass_rate": 1.0
+    },
+    "sensor_first": {
+      "n": 48,
+      "passed": 48,
+      "failed": 0,
+      "pass_rate": 1.0
+    }
+  },
+  "by_level": {
+    "orange": {
+      "n": 196,
+      "passed": 194,
+      "failed": 2,
+      "pass_rate": 0.9898
+    },
+    "red": {
+      "n": 4,
+      "passed": 4,
+      "failed": 0,
+      "pass_rate": 1.0
+    }
+  },
+  "used": {
+    "ai": 198,
+    "template": 2
+  },
+  "api_errors": 0,
+  "no_api_key": 0,
+  "model_written": 200,
+  "model_written_passed": 198,
+  "model_written_pass_rate": 0.99,
+  "model": "claude-haiku-5-5",
+  "models_served": [
+    "claude-haiku-5-5"
+  ],
+  "run_at_utc": "2026-12-22T06:33:39Z",
+  "seed": 42,
+  "cases_file": "alerts/eval/message_cases.json",
+  "cases_available": 128,
+  "unique_cases": 128,
+  "sampling": "balanced round-robin over (kind, level) groups, each shuffled with the seed",
+  "checks": [
+    "valid JSON with non-empty en and es",
+    "no digits and no numbers or times in words; only {place} {chance} {hours} {since_time}; {place} in both; {chance} in both for forecasts; no repeated unit or label next to a placeholder; {hours} never used as a time of day; in Spanish no article right before {place}; no dash of any kind (em, en, minus, box-drawing, a double hyphen or a hyphen with spaces around it); no markdown or HTML characters (* _ ` # < > [ ] |)",
+    "45 words or fewer per language after filling",
+    "English Flesch-Kincaid grade 8 or lower (textstat) after filling",
+    "no banned words (medical, alarming, blaming) in either language",
+    "the right level: each language names the alert's color and no higher level, and an improving note does not say the air is getting worse",
+    "the right language: Spanish that is not a copy of the English, has no English words and uses usted; English with no Spanish words"
+  ]
+}

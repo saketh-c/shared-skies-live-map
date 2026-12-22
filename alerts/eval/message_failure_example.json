@@ -1,0 +1,50 @@
+{
+  "run_at_utc": "2026-12-22T06:33:39Z",
+  "model": "claude-haiku-5-5",
+  "case": {
+    "zip": "75052",
+    "place": "ZIP 75052",
+    "place_es": "el código postal 75052",
+    "level": "orange",
+    "kind": "forecast",
+    "prob": 0.23333333333333334,
+    "nowcast_recent": [
+      4.8,
+      5.3,
+      6.3,
+      15.2
+    ],
+    "since_local": null,
+    "source": {
+      "sensor_index": 280470,
+      "time_utc": "2026-09-12T15:00:00Z"
+    }
+  },
+  "inputs_sent": {
+    "place": "ZIP 75052",
+    "level": "orange",
+    "kind": "forecast",
+    "trend": "particle levels have been rising; the air may reach orange in the next few hours"
+  },
+  "raw_output": "{\"en\": \"Air quality may reach orange levels in {hours} hours for {place}. There is a {chance} chance this will happen. Orange means Unhealthy for Sensitive Groups.\", \"es\": \"La calidad del aire podría llegar al nivel naranja en {hours} horas para el código postal {place}. Hay una probabilidad de {chance} de que esto ocurra. El nivel naranja significa Insalubre para grupos sensibles.\"}",
+  "reasons": [
+    "doubled:es:place"
+  ],
+  "ai_text": {
+    "en": "Air quality may reach orange levels in {hours} hours for {place}. There is a {chance} chance this will happen. Orange means Unhealthy for Sensitive Groups.",
+    "es": "La calidad del aire podría llegar al nivel naranja en {hours} horas para el código postal {place}. Hay una probabilidad de {chance} de que esto ocurra. El nivel naranja significa Insalubre para grupos sensibles."
+  },
+  "ai_text_filled": {
+    "en": "Air quality may reach orange levels in 3 hours for ZIP 75052. There is a 25% chance this will happen. Orange means Unhealthy for Sensitive Groups.",
+    "es": "La calidad del aire podría llegar al nivel naranja en 3 horas para el código postal el código postal 75052. Hay una probabilidad de 25% de que esto ocurra. El nivel naranja significa Insalubre para grupos sensibles."
+  },
+  "template": {
+    "en": "Air alert for {place}: there is a {chance} chance the air reaches orange, Unhealthy for Sensitive Groups, in the next {hours} hours.",
+    "es": "Alerta del aire para {place}: hay un {chance} de probabilidad de que la calidad del aire llegue al nivel naranja, Insalubre para grupos sensibles, en las próximas {hours} horas."
+  },
+  "template_filled": {
+    "en": "Air alert for ZIP 75052: there is a 25% chance the air reaches orange, Unhealthy for Sensitive Groups, in the next 3 hours.",
+    "es": "Alerta del aire para el código postal 75052: hay un 25% de probabilidad de que la calidad del aire llegue al nivel naranja, Insalubre para grupos sensibles, en las próximas 3 horas."
+  },
+  "what_happened": "Claude's text failed the checks listed in reasons, so the alert used the fixed template instead (template_filled is what the email says)."
+}
