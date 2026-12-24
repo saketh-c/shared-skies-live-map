@@ -15,8 +15,8 @@ const MapClassic = lazyPart(() => import("./map/MapClassic.jsx"));
 function chooseEngine() {
   let wanted = null;
   try { wanted = new URLSearchParams(window.location.search).get("map"); } catch (_) {}
-  if (wanted !== "gl") return "classic"; // until the new map has been checked on the live site
-  return engineSupported({ allowSoftware: true }) ? "gl" : "classic";
+  if (wanted === "classic") return "classic";
+  return engineSupported({ allowSoftware: wanted === "gl" }) ? "gl" : "classic";
 }
 
 export default memo(function MapView(props) {
