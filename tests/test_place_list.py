@@ -28,3 +28,10 @@ def test_big_cities_come_first_and_known_places_are_right():
     assert PLACES["counties"][dallas[1]][0] == "Dallas"
     by_code = {z[0]: z for z in PLACES["zips"]}
     assert names[by_code["75201"][1]] == "Dallas" and names[by_code["78701"][1]] == "Austin"
+
+
+def test_towns_that_only_have_a_post_office_are_listed():
+    names = [c[0] for c in PLACES["cities"]]
+    assert names.count("Cypress") == 1 and names.index("Cypress") < 30
+    assert {"Kingwood", "Porter", "New Caney", "Del Valle", "Hockley"} <= set(names)
+    assert names[next(z for z in PLACES["zips"] if z[0] == "77429")[1]] == "Cypress"

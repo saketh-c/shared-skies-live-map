@@ -1240,6 +1240,7 @@ html { overscroll-behavior: none; }
   z-index: 1000;
   width: 360px;
 }
+.map-search-overlay:has(.is-open) { z-index: 1250; } /* the open list lies over the map's messages and cards */
 
 /* The buttons that open the search box and the legend. Shown only where those
    are folded away (see "Small screens" and "Small maps" below). */
@@ -1966,6 +1967,10 @@ html { overscroll-behavior: none; }
     max-height: calc(100% - 142px);
   }
   .map-legend.expanded { display: block; animation: panelIn 160ms var(--ease-out); }
+}
+/* Upright phones have the search field above it. */
+@media (max-width: 559px), (max-width: 700px) and (min-height: 501px) {
+  .map-legend { max-height: calc(100% - 156px); }
 }
 /* There the search box stays open above the legend. */
 @media (min-width: 701px) and (max-width: 980px) and (min-height: 501px) and (max-height: 860px) {

@@ -11,7 +11,7 @@
  * useLiveLayers.js and MapChrome.jsx.
  */
 import { forwardRef, memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { MapContainer, TileLayer, GeoJSON, useMap, Circle, CircleMarker, Tooltip, Pane } from "react-leaflet";
+import { MapContainer, TileLayer, GeoJSON, useMap, CircleMarker, Tooltip, Pane } from "react-leaflet";
 import L from "leaflet";
 import leafletCss from "leaflet/dist/leaflet.css?inline";
 import { LanguageContext } from "../../App";
@@ -20,6 +20,7 @@ import { pm25Color } from "../../utils/aqi.js";
 import { inTexas } from "../../utils/texas.js";
 import { AlertChip, AreaLegend, cardPosition, MapLegend, MapStatus, TractCard } from "./MapChrome.jsx";
 import ClassicAlertsArea, { AREA_PANE } from "./ClassicAlertsArea.jsx";
+import { tractAtPlace } from "./mapData.js";
 import { alertBounds, alertSensorTip, isNum, monitorTip, normGeoid, sensorTip, tractTip } from "./tips.js";
 import useLiveLayers from "./useLiveLayers.js";
 import useTractShapes from "./useTractShapes.js";
@@ -89,7 +90,8 @@ const HMS_REFRESH_MS = 60 * 60 * 1000;
 // Stable pathOptions objects: react-leaflet calls setStyle whenever the
 // pathOptions identity changes, so inline literals restyle every marker on
 // every render.
-const SEARCH_MARKER_STYLE = { color: "#fff", weight: 2, fillColor: "#0077b6", fillOpacity: 1 };
+const SEARCH_MARKER_STYLE = { color: "#fff", weight: 3, fillColor: "#0077b6", fillOpacity: 1 };
+const SEARCH_PANE = "searchPane";
 // Gray dots with a thin dark edge, so a city's many sensors read as a cluster of
 // dots rather than one white blob (translucent white fills used to stack up).
 const EXISTING_SENSOR_STYLE = {
@@ -155,13 +157,9 @@ function todayUtcIso() {
 
 function FlyToHandler({ target }) {
   const map = useMap();
-  const lastTargetRef = useRef(null);
+  // Each search and each sensor picked is a target of its own, also when it is the same place once more.
   useEffect(() => {
-    if (!target) lastTargetRef.current = null; // back to all of Texas: the same place can be searched again
     if (!target || isNaN(target.lat) || isNaN(target.lon)) return;
-    const last = lastTargetRef.current;
-    if (last && last.lat === target.lat && last.lon === target.lon) return;
-    lastTargetRef.current = { lat: target.lat, lon: target.lon };
     const options = { duration: 1.8, easeLinearity: 0.2 };
     const [w, s, e, n] = target.bounds ?? [];
     const box = target.bounds && [[s, w], [n, e]];
@@ -172,14 +170,17 @@ function FlyToHandler({ target }) {
   return null;
 }
 
-// Where the map looks, for a search that starts with what is near. Zooms here are one more than the new map's.
-function ViewReader({ viewRef }) {
+// Where the map looks, for a search that starts with what is near, and which tract a place is in: browsers that get
+// this map often can't read the new map's tiles. Zooms here are one more than the new map's.
+function ViewReader({ viewRef, geojson }) {
   const map = useMap();
   useEffect(() => {
     if (!viewRef) return undefined;
-    viewRef.current = () => ({ lat: map.getCenter().lat, lon: map.getCenter().lng, zoom: map.getZoom() - 1 });
+    viewRef.current = () => ({
+      lat: map.getCenter().lat, lon: map.getCenter().lng, zoom: map.getZoom() - 1, tractAt: (lat, lon) => tractAtPlace(geojson, lon, lat),
+    });
     return () => { viewRef.current = null; };
-  }, [map, viewRef]);
+  }, [map, viewRef, geojson]);
   return null;
 }
 
@@ -579,6 +580,7 @@ const MapClassic = forwardRef(function MapClassic({
     () => L.svg({ pane: "quantumSensorsPane" }),
     []
   );
+  const searchSvgRenderer = useMemo(() => L.svg({ pane: SEARCH_PANE }), []);
 
   // Default canvas renderer for the choropleth with a HALF-VIEWPORT padding:
   // polygons are pre-rendered 50% beyond the visible edge, so panning shows
@@ -809,7 +811,7 @@ const MapClassic = forwardRef(function MapClassic({
 
         <FlyToHandler target={searchMarker} />
         <HomeHandler asks={homeAsks} />
-        <ViewReader viewRef={viewRef} />
+        <ViewReader viewRef={viewRef} geojson={geojson} />
         <AdaptiveWheelZoom />
         <MapLifecycle />
         <BackgroundClickHandler onBackgroundClick={onBackgroundClick} justClickedRef={justClickedRef} />
@@ -843,16 +845,19 @@ const MapClassic = forwardRef(function MapClassic({
           </Pane>
         )}
 
-        {searchCenter && (
-          <Circle
-            center={searchCenter}
-            radius={120}
-            interactive={false}
-            bubblingMouseEvents={false}
-            className="search-marker-circle"
-            pathOptions={SEARCH_MARKER_STYLE}
-          />
-        )}
+        {/* The searched place, above the tract that is outlined with it. */}
+        <Pane name={SEARCH_PANE} style={{ zIndex: 620, pointerEvents: "none" }}>
+          {searchCenter && (
+            <CircleMarker
+              center={searchCenter}
+              radius={8}
+              renderer={searchSvgRenderer}
+              interactive={false}
+              className="search-marker-circle"
+              pathOptions={SEARCH_MARKER_STYLE}
+            />
+          )}
+        </Pane>
 
         {/* Existing PurpleAir sensors in Texas (gray dots) */}
         {existingSensorItems.map((s) => (

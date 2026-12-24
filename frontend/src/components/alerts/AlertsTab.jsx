@@ -32,8 +32,16 @@ const ZIP_COUNT = Object.keys(zipIndex?.zips ?? {}).length;
 // The tab unmounts whenever another tab opens; these survive the switch.
 const memory = { zip: null, replay: null, status: null, statusAt: 0 };
 
+let late = null;
 /** Keeps the URL in step with the tab (?tab=alerts&zip=..., ?replay=...). */
-function replaceSearch(state) {
+function replaceSearch(state, tries = 5) {
+  clearTimeout(late);
+  // On phones the open search box has an entry of its own in the history (App.jsx). Closing it takes a moment, and the
+  // address belongs to the entry below.
+  if (tries && window.history.state?.search) {
+    late = setTimeout(replaceSearch, 100, state, tries - 1);
+    return;
+  }
   try {
     const { pathname, search, hash } = window.location;
     const next = alertsSearch(search, state);

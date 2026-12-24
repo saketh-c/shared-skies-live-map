@@ -10,7 +10,7 @@ export function useDismiss(open, box, button, close) {
   useEffect(() => {
     if (!open) return undefined;
     const onEvent = (e) => {
-      if (e.type === "keydown" ? e.key !== "Escape" : e.target.closest?.(`${box}, ${button}`)) return;
+      if (e.type === "keydown" ? e.key !== "Escape" || e.isComposing : e.target.closest?.(`${box}, ${button}`)) return;
       flushSync(() => close(false)); // the button may be hidden while the box is open
       if (e.type === "keydown") document.querySelector(button)?.focus();
     };

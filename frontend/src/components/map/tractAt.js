@@ -68,7 +68,7 @@ function readRings(commands) {
     for (let i = command >> 3; i > 0; i--) {
       x += step();
       y += step();
-      rings.at(-1).push(x, y);
+      rings[rings.length - 1].push(x, y);
     }
   }
   return rings;
@@ -96,8 +96,8 @@ function distance2(rings, x, y) {
   let least = Infinity;
   for (const ring of rings) {
     // Each side runs from a to b, as seen from the point.
-    let ax = ring.at(-2) - x;
-    let ay = ring.at(-1) - y;
+    let ax = ring[ring.length - 2] - x;
+    let ay = ring[ring.length - 1] - y;
     for (let i = 0; i < ring.length; i += 2) {
       const bx = ring[i] - x;
       const by = ring[i + 1] - y;

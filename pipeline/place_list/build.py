@@ -4,8 +4,8 @@
 
 Run it from the repo root; README.md says where the seven source files come from.
 They lie in FOLDER under the names they are published with. It writes
-frontend/src/data/places.json: every county, city and ZIP code of Texas, each with
-the point where the map puts its pin and the box the map shows around it. Nothing
+frontend/src/data/places.json: every county, city, town and ZIP code of Texas, each
+with the point where the map puts its pin and the box the map shows around it. Nothing
 is written unless every point is in a census tract where people live. The same
 files give the same bytes every time.
 """
@@ -125,9 +125,12 @@ def main():
     args = parser.parse_args()
 
     texas = Texas(args.sources / TRACTS, args.sources / BLOCKS)
+    settlements, areas = read_settlements(args.sources / NAMES), zip_areas(texas, args.sources)
     counties = list_counties(texas)
-    cities = list_cities(texas, args.sources)
-    zips = list_zips(texas, args.sources, cities)
+    cities = list_cities(texas, args.sources, settlements)
+    towns = list_towns(texas, areas, cities, settlements)
+    cities = sorted(cities + towns, key=lambda c: (-c["people"], c["name"], c["code"]))
+    zips = list_zips(texas, areas, cities)
     number = {county["code"]: i for i, county in enumerate(counties)}
     data = json.dumps({
         "source": SOURCE,
@@ -137,7 +140,7 @@ def main():
     }, ensure_ascii=False, separators=(",", ":")).encode("utf-8") + b"\n"
     args.out.write_bytes(data)
 
-    print(f"{len(counties)} counties, {len(cities)} cities, {len(zips)} ZIP codes")
+    print(f"{len(counties)} counties, {len(cities)} cities ({len(towns)} of them only post office towns), {len(zips)} ZIP codes")
     for center, n in Counter(c["center"] for c in cities).most_common():
         print(f"{n:5} cities have their point at {center}")
     print(f"{sum(z['city'] < 0 for z in zips):5} ZIP codes have no city")
@@ -222,14 +225,13 @@ def list_counties(texas):
     return counties
 
 
-def list_cities(texas, sources):
-    """Every incorporated place and every census-designated place, the ones with the most people first."""
+def list_cities(texas, sources, settlements):
+    """Every incorporated place and every census-designated place."""
     rows, shapes = read_shapes(sources / PLACES)
     codes = [row["GEOID"] for row in rows]
     if missing := (TOWN_HALL.keys() | OLD_CENTER) - set(codes):
         raise SystemExit(f"{PLACES} has no {', '.join(sorted(missing))}; TOWN_HALL and OLD_CENTER name them")
-    estimates, settlements = read_estimates(sources / ESTIMATES), read_settlements(sources / NAMES)
-    cities = []
+    estimates, cities = read_estimates(sources / ESTIMATES), []
     for code, row, shape, blocks in zip(codes, rows, shapes, texas.blocks_in(shapes)):
         name = KNOWN_AS.get(row["NAME"], row["NAME"])
         residents = Residents(texas, blocks)
@@ -244,42 +246,80 @@ def list_cities(texas, sources):
                        "people": estimates.get(code, residents.count), "county": residents.county,
                        "blocks": blocks, "center": center, "pin": pin,
                        "box": box(pin, shapely.difference(shape, texas.sea).bounds)})
-    return sorted(cities, key=lambda c: (-c["people"], c["name"], c["code"]))
+    return cities
 
 
-def gnis_point(name, shape, residents, settlements, old_center):
-    """The GNIS point of a city, or None if there is none or it is not the center of today's city."""
-    found = [(official != name, km_between(lat, lon, *residents.middle), lat, lon)
+def list_towns(texas, areas, cities, settlements):
+    """The towns that the Census Bureau does not count as places, such as Cypress.
+
+    Their name is the name of a post office and of a populated place in GNIS, and
+    they are as large as the ZIP code areas of that post office.
+    """
+    known, parts = defaultdict(list), defaultdict(list)
+    for city in cities:
+        known[plain(city["name"])].append(city["pin"])
+    for _, shape, blocks, postal_city, state in areas:
+        if state == "TX" and texas.people[blocks].sum():
+            parts[postal_city.title()].append((shape, blocks))
+    towns = []
+    for name, found in sorted(parts.items()):
+        shape, blocks = shapely.union_all([s for s, _ in found]), np.concatenate([b for _, b in found])
+        residents = Residents(texas, blocks)
+        settlement = find_settlement(name, shape, residents, settlements)
+        if not settlement or any(km_between(*residents.middle, *pin) <= POSTAL for pin in known[plain(name)]):
+            continue
+        at, center = gnis_point(name, shape, residents, settlements), "the GNIS point"
+        if not at:
+            at, center = next(residents.nearest_to(*residents.middle)), "the residents' middle"
+        pin = texas.pin([at, *residents.nearest_to(*at)])
+        towns.append({"name": settlement[0], "code": "", "kind": 1, "people": residents.count, "county": residents.county,
+                      "blocks": blocks[:0], "center": center, "pin": pin,    # its people may live in a listed city
+                      "box": box(pin, shapely.intersection(shape, texas.shape).bounds)})
+    return towns
+
+
+def find_settlement(name, shape, residents, settlements):
+    """The name and the point in GNIS of a city, or None."""
+    found = [(official != name, km_between(lat, lon, *residents.middle), official, lat, lon)
              for official, county, lat, lon in settlements[plain(name)]
              if county in residents.counties and km_outside(shape, lat, lon) <= OUTSIDE]
-    if not found:
+    return min(found)[2:] if found else None    # the one spelled the same, then the one nearest to the residents
+
+
+def gnis_point(name, shape, residents, settlements, old_center=False):
+    """The GNIS point of a city, or None if there is none or it is not the center of today's city."""
+    settlement = find_settlement(name, shape, residents, settlements)
+    if not settlement:
         return None
-    *_, lat, lon = min(found)      # the one spelled the same, then the one nearest to the residents
+    _, lat, lon = settlement
     limit = FAR * max(residents.mean_km_from(*residents.middle), .1)
     return (lat, lon) if old_center or residents.mean_km_from(lat, lon) <= limit else None
 
 
-def list_zips(texas, sources, cities):
-    """Every ZIP code area that lies mostly in Texas, or has its post office and residents there."""
+def zip_areas(texas, sources):
+    """Every ZIP code area with blocks in Texas: the code, the shape, the blocks, and the city and state of its post office."""
     rows, shapes = read_shapes(sources / ZIP_AREAS, AROUND_TEXAS)
     post_offices = read_post_offices(sources / POST_OFFICES)
+    return [(row["ZCTA5CE20"], shape, blocks, *post_offices.get(row["ZCTA5CE20"], ("", "")))
+            for row, shape, blocks in zip(rows, shapes, texas.blocks_in(shapes)) if len(blocks)]
+
+
+def list_zips(texas, areas, cities):
+    """Every ZIP code area that lies mostly in Texas, or has its post office and residents there."""
     city_of, named = np.full(len(texas.people), -1), defaultdict(list)
     for i, city in enumerate(cities):
         city_of[city["blocks"]] = i
         named[plain(city["name"])].append(i)
 
     zips = []
-    for row, shape, blocks in zip(rows, shapes, texas.blocks_in(shapes)):
-        if not len(blocks):
-            continue
+    for code, shape, blocks, postal_city, state in areas:
         residents = Residents(texas, blocks)
-        postal_city, state = post_offices.get(row["ZCTA5CE20"], ("", ""))
         in_texas = shapely.intersection(shape, texas.shape)
         if in_texas.area < shape.area / 2 and not (state == "TX" and residents.count):
             continue
         pin = texas.pin(residents.nearest_to(*residents.middle), residents.county)
         same_name = [(km_between(*pin, *cities[i]["pin"]), i) for i in named[plain(postal_city)]]
-        zips.append({"zip": row["ZCTA5CE20"], "county": residents.county, "pin": pin,
+        zips.append({"zip": code, "county": residents.county, "pin": pin,
                      "city": zip_city(residents, city_of, [i for km, i in sorted(same_name) if km <= POSTAL]),
                      "box": box(pin, in_texas.bounds)})
     return sorted(zips, key=lambda z: z["zip"])

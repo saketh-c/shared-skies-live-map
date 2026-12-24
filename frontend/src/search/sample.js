@@ -23,6 +23,17 @@ export const list = prepare({
     ["75024", 7, 6, 33.08, -96.8, -4, -4, 5, 5], ["75074", 7, 6, 33.03, -96.67, -4, -4, 5, 5], ["75201", 2, 2, 32.79, -96.8, -2, -1, 1, 2],
     ["78701", 3, 3, 30.27, -97.74, -2, -2, 2, 2], ["77901", -1, 7, 28.8, -96.98, -9, -9, 9, 9],
   ],
+}, {
+  airports: [
+    ["Dallas Fort Worth International Airport", "Dallas", 32.9, -97.04, ["DFW"]], ["William P. Hobby Airport", "Houston", 29.65, -95.28, ["HOU", "Hobby"]],
+    ["Dallas Love Field", "Dallas", 32.85, -96.85, ["DAL", "Love Field"]], ["George Bush Intercontinental Airport", "Houston", 29.99, -95.34, ["IAH"]],
+  ],
+  colleges: [["University of Texas at Austin", "Austin", 30.28, -97.73, ["UT"]], ["Texas A&M University", "College Station", 30.62, -96.34, ["TAMU"]], ["Southern Methodist University", "Dallas", 32.84, -96.78, []], ["Rice University", "Houston", 29.72, -95.4, []], ["Baylor University", "Waco", 31.55, -97.12, []]],
+  hospitals: [
+    ["Parkland Memorial Hospital", "Dallas", 32.81, -96.84, []], ["Baylor University Medical Center", "Dallas", 32.79, -96.78, []],
+    ["Cook Children's Medical Center", "Fort Worth", 32.74, -97.34, []], ["Methodist Hospital Stone Oak", "San Antonio", 29.62, -98.48, []],
+    ["HCA Houston Healthcare Clear Lake", "Webster", 29.54, -95.13, ["Clear Lake Regional Medical Center"]],
+  ],
 });
 
 /** Answers of the place search, from [name, where, layer, source]. */

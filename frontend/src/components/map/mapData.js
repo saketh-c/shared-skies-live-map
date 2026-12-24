@@ -102,13 +102,22 @@ function inPolygon(rings, lon, lat) {
   return inside;
 }
 
+/** Whether a place lies in a GeoJSON Polygon or MultiPolygon. */
+const inShape = ({ type, coordinates }, lon, lat) => (
+  (type === "Polygon" ? [coordinates] : coordinates).some((rings) => inPolygon(rings, lon, lat))
+);
+
 /** The covered ZIP code a place lies in, or null. */
 export function zipAtPlace(area, lon, lat) {
   const [w, s, e, n] = area.bounds;
   if (lon < w || lon > e || lat < s || lat > n) return null;
-  const polygons = (g) => (g.type === "Polygon" ? [g.coordinates] : g.coordinates);
-  return area.zips.find((z) => polygons(z.geometry).some((rings) => inPolygon(rings, lon, lat)))?.zip ?? null;
+  return area.zips.find((z) => inShape(z.geometry, lon, lat))?.zip ?? null;
 }
+
+/** The GEOID of the tract of `geojson` (every tract as one shape) that a place lies in, or null. */
+export const tractAtPlace = (geojson, lon, lat) => (
+  geojson?.features.find(({ geometry }) => geometry && inShape(geometry, lon, lat))?.properties.GEOID ?? null
+);
 
 /** west, south, east, north of one ZIP's shape, or null for a ZIP the area does not have. */
 export function zipBounds(area, zip) {

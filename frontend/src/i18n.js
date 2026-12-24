@@ -153,6 +153,7 @@ const TRANSLATIONS = {
         area: "Neighborhood",
         street: "Street",
         coordinates: "Coordinates",
+        elsewhere: "Outside Texas",
       },
       pending: "The map is still loading. It will show this place as soon as it's ready.",
       errors: {
@@ -566,6 +567,7 @@ const TRANSLATIONS = {
         area: "Vecindario",
         street: "Calle",
         coordinates: "Coordenadas",
+        elsewhere: "Fuera de Texas",
       },
       pending: "El mapa aún se está cargando. Mostrará este lugar en cuanto esté listo.",
       errors: {

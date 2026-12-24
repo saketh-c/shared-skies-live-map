@@ -23,6 +23,11 @@ describe("the place search", () => {
     expect(layers).not.toMatch(/locality|county|postalcode/); // the page has its own list of those
     expect(others).toEqual({ text: "houston zoo", size: "20", lang: "en" });
   });
+  it("asks for towns alone", async () => {
+    fetch.mockResolvedValueOnce(answer([{ properties: { name: "Brock", layer: "locality", gid: "whosonfirst:locality:1", coarse_location: "Texas, USA" }, geometry: null }]));
+    expect(await stadia.suggestPlaces("brock", null, true)).toMatchObject([{ kind: "community", name: "Brock", context: "" }]);
+    expect(asked().searchParams.get("layers")).toBe("locality");
+  });
   it("asks once for the same text", async () => {
     await Promise.all([stadia.suggestPlaces("zoo"), stadia.suggestPlaces("zoo")]);
     await stadia.suggestPlaces("zoo");

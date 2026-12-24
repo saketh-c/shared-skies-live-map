@@ -9,10 +9,13 @@
  * search. When the credits are gone it answers 429, and the search box goes on
  * with the city list and the server's own lookup.
  */
+import { patience } from "../utils/patience.js";
+
 const API = "https://api.stadiamaps.com/geocoding/v2/";
 const TEXAS = "whosonfirst:region:85688753";
-// Cities, counties and ZIP codes come from the page's own list.
+// Cities, counties and ZIP codes come from the page's own list, which only lacks the smallest towns.
 const LAYERS = "poi,address,street,neighbourhood,borough";
+const TOWNS = "locality";
 const ANSWERS = 20; // the most it gives; the good ones are often not among the first
 const PATIENCE_MS = 6000;
 const PAUSE_MS = 10 * 60 * 1000;
@@ -29,7 +32,7 @@ function ask(path, params) {
   let answer = answers.get(url);
   answers.delete(url);
   answer ??= (async () => {
-    const res = await fetch(url, { signal: AbortSignal.timeout(PATIENCE_MS) });
+    const res = await fetch(url, { signal: patience(PATIENCE_MS) });
     if ([401, 402, 403, 429].includes(res.status)) pausedUntil = Date.now() + PAUSE_MS;
     if (!res.ok) throw new Error(`Place search: HTTP ${res.status}`);
     return (await res.json()).features ?? [];
@@ -39,14 +42,14 @@ function ask(path, params) {
   return answer;
 }
 
-const LAYER_KIND = { address: "address", street: "street", neighbourhood: "area", borough: "area", poi: "place" };
+const LAYER_KIND = { address: "address", street: "street", neighbourhood: "area", borough: "area", locality: "community", poi: "place" };
 
 function place({ properties: p, geometry, bbox }) {
   const [lon, lat] = geometry?.coordinates ?? [];
   return {
     kind: LAYER_KIND[p.layer] ?? "place",
     name: p.name,
-    context: (p.coarse_location ?? "").replace(/, USA$/, "").replace(/, TX$/, ""),
+    context: (p.coarse_location ?? "").replace(/, USA$/, "").replace(/, TX$|^Texas$/, ""),
     id: p.gid,
     source: p.gid.split(":")[0],
     ...(p.distance != null && { km: p.distance }),
@@ -55,10 +58,13 @@ function place({ properties: p, geometry, bbox }) {
   };
 }
 
-/** Places for what has been typed so far. `near`: {lat, lon}, to put close ones first. They have no position yet. */
-export async function suggestPlaces(text, near = null) {
+/**
+ * Places for what has been typed so far. `near`: {lat, lon}, to put close ones
+ * first. `towns`: only towns, or else everything but them. They have no position yet.
+ */
+export async function suggestPlaces(text, near = null, towns = false) {
   const found = await ask("autocomplete", {
-    text, "boundary.gid": TEXAS, layers: LAYERS, size: ANSWERS, lang: "en",
+    text, "boundary.gid": TEXAS, layers: towns ? TOWNS : LAYERS, size: ANSWERS, lang: "en",
     ...(near && { "focus.point.lat": near.lat.toFixed(1), "focus.point.lon": near.lon.toFixed(1) }),
   });
   return found.map(place);

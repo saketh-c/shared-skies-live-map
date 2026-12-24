@@ -10,8 +10,10 @@ import { SearchIcon } from "./components/SearchIcons.jsx";
 import { lazyPart, LoadGuard } from "./components/LoadGuard.jsx";
 import { findNearestTract } from "./utils/geo.js";
 import { tractAt } from "./components/map/tractAt.js";
-import { t } from "./i18n.js";
+import { t, translateCategory } from "./i18n.js";
 import { useDismiss } from "./utils/useDismiss.js";
+import { ignoreNextPress } from "./utils/ignoreNextPress.js";
+import { tractNumber } from "./components/map/tractTiles.js";
 
 // Code-split the heavy / less-used tabs so the initial bundle stays small.
 const SensorPlacement = lazyPart(() => import("./components/SensorPlacement.jsx"));
@@ -19,6 +21,7 @@ const AirQualityGuide = lazyPart(() => import("./components/AirQualityGuide.jsx"
 const AlertsTab = lazyPart(() => import("./components/alerts/AlertsTab.jsx"));
 
 const ignore = () => {};
+const SHEET = "(max-width: 700px), (max-height: 500px)"; // App.css: here the open search box fills the screen
 const preloadSensorPlacement = () => import("./components/SensorPlacement.jsx").catch(ignore);
 const preloadAirQualityGuide = () => import("./components/AirQualityGuide.jsx").catch(ignore);
 // The map flies to the covered area when this tab opens; both get a head start.
@@ -114,6 +117,7 @@ export default function App() {
   const sidebarRef = useRef(null);
   const [searchMarker, setSearchMarker] = useState(null); // {lat, lon, bounds?, label?, pin?}
   const [searchExpanded, setSearchExpanded] = useState(false); // small screens: the search box is open
+  const [searchedTract, setSearchedTract] = useState(null); // {label, geoid}: what the last search opened, for screen readers
   const [panelTall, setPanelTall] = useState(false); // phones: the panel fills the screen
   const [visitCount, setVisitCount] = useState(null);
 
@@ -127,8 +131,8 @@ export default function App() {
   const savedCopyRef = useRef("idle"); // idle -> loading -> done (once per page load)
   const weatherCtrlRef = useRef(null);
   const pendingSearchRef = useRef(null);
-  const picksRef = useRef(0); // counts tract picks, so that a slow search cannot override a later click
-  const viewRef = useRef(null); // set by the map: () => {lat, lon, zoom} of its middle
+  const picksRef = useRef(0); // counts tract picks and clicks on tabs, so that a slow search cannot override a later click
+  const viewRef = useRef(null); // set by the map: () => {lat, lon, zoom} of its middle, from the classic map also {tractAt}
   const visitStateRef = useRef("idle");
 
   // Quantum sensor placement state
@@ -284,10 +288,10 @@ export default function App() {
   }, [predictions]);
   const selectedTract = selectedGeoid ? tractsByGeoid.get(selectedGeoid) ?? null : null;
 
-  const handleTractSelect = useCallback(async (geoid) => {
+  const handleTractSelect = useCallback(async (geoid, byVisitor = true) => {
     if (!predictionsRef.current?.tracts?.some((tr) => tr.geoid === geoid)) return;
 
-    picksRef.current++;
+    if (byVisitor) picksRef.current++; // not the tract that a search opens by itself
     // Only the newest request may write weather or clear the loading badge,
     // so a slow response for an earlier click can't land on this tract.
     weatherCtrlRef.current?.abort();
@@ -362,7 +366,8 @@ export default function App() {
     setQuantumLoading(false);
   }, []);
 
-  const handleTabChange = useCallback((tab) => {
+  const handleTabChange = useCallback((tab, byVisitor = true) => {
+    if (byVisitor) picksRef.current++; // a search that changes the tab itself goes on
     setActiveTab(tab);
     setPanelTall(false);
     if (tab !== "map") setAlertHighlight(null);
@@ -391,8 +396,32 @@ export default function App() {
     return () => cancelAnimationFrame(again);
   }, [panelView]);
 
+  const closeSearch = useCallback(() => {
+    flushSync(() => setSearchExpanded(false));
+    document.querySelector(".mobile-search-toggle")?.focus();
+  }, []);
   // On small screens the open search box closes when anything else is touched, or with Escape.
   useDismiss(searchExpanded, ".map-search-overlay", ".mobile-search-toggle", setSearchExpanded);
+  // There it is like a page of its own: nothing behind it can be reached, and the browser's back button closes it.
+  useLayoutEffect(() => {
+    if (!searchExpanded) return undefined;
+    const behind = [...document.querySelectorAll(".sidebar, .map-wrapper > :not(.map-search-overlay)")];
+    behind.forEach((el) => { el.inert = true; });
+    return () => behind.forEach((el) => { el.inert = false; });
+  }, [searchExpanded]);
+  useEffect(() => {
+    if (!searchExpanded) return undefined;
+    const small = window.matchMedia(SHEET);
+    const onResize = () => { if (!small.matches) setSearchExpanded(false); };
+    window.history.pushState({ ...window.history.state, search: true }, "");
+    window.addEventListener("popstate", closeSearch);
+    small.addEventListener("change", onResize);
+    return () => {
+      window.removeEventListener("popstate", closeSearch);
+      small.removeEventListener("change", onResize);
+      if (window.history.state?.search) window.history.back();
+    };
+  }, [searchExpanded, closeSearch]);
 
   const clearAlertHighlight = useCallback(() => setAlertHighlight(null), []);
   const handleAlertZipPick = useCallback((zip) => {
@@ -400,7 +429,7 @@ export default function App() {
   }, []);
 
   // A searched place that alerts don't cover: the Map tab has its value.
-  const leaveAlerts = useCallback(() => handleTabChange("map"), [handleTabChange]);
+  const leaveAlerts = useCallback(() => handleTabChange("map", false), [handleTabChange]);
 
   const handleViewSensor = useCallback((sensor) => {
     if (sensor?.lat && sensor?.lon) {
@@ -413,23 +442,30 @@ export default function App() {
   // Opens the tract that a searched place lies in. The nearest center, which
   // belongs to a neighboring tract for one address in four, is only for when the
   // shapes don't arrive.
-  const selectTractAt = useCallback(async ({ lat, lon, geoid }) => {
-    const picks = ++picksRef.current;
-    const exact = geoid ?? await Promise.race([
-      tractAt(lat, lon).catch(() => null),
-      sleep(TRACT_PATIENCE_MS).then(() => null),
-    ]);
+  const selectTractAt = useCallback(async ({ lat, lon, geoid, label }) => {
+    const picks = picksRef.current;
+    const lookup = Promise.resolve(geoid ?? viewRef.current?.().tractAt?.(lat, lon) ?? tractAt(lat, lon).catch(() => null));
+    const inTime = await Promise.race([lookup, sleep(TRACT_PATIENCE_MS)]);
     if (picks !== picksRef.current) return;
     const tracts = predictionsRef.current?.tracts;
-    const found = tracts?.find((tr) => tr.geoid === exact) ?? findNearestTract(lat, lon, tracts);
-    if (found) handleTractSelect(found.geoid);
+    const select = (tr) => { handleTractSelect(tr.geoid, false); setSearchedTract({ label, geoid: tr.geoid }); };
+    const holds = (exact) => tracts?.find((tr) => tr.geoid === exact);
+    const first = holds(inTime) ?? findNearestTract(lat, lon, tracts);
+    if (!first) return;
+    select(first);
+    if (inTime !== undefined) return;
+    // The shapes are only late: once they are here, the right tract replaces the nearest one, unless another was picked.
+    const right = holds(await lookup);
+    if (right && right !== first && picks === picksRef.current) select(right);
   }, [handleTractSelect]);
 
   // Returns "ok", or "pending" when predictions haven't loaded yet: the map
   // still flies to the place and the tract is selected once data arrives.
   const handleSearch = useCallback((place) => {
+    picksRef.current++;
     setSearchMarker(place);
     setSearchExpanded(false);
+    if (activeTab === "guide") handleTabChange("map", false); // the guide has no place for the answer
     if (!predictionsRef.current?.tracts?.length) {
       pendingSearchRef.current = place;
       return "pending";
@@ -437,16 +473,13 @@ export default function App() {
     pendingSearchRef.current = null;
     selectTractAt(place);
     return "ok";
-  }, [selectTractAt]);
+  }, [selectTractAt, activeTab, handleTabChange]);
 
   // The box was emptied: the pin goes, what the panel shows stays.
   const clearSearch = useCallback(() => {
+    picksRef.current++;
     pendingSearchRef.current = null;
     setSearchMarker(null);
-  }, []);
-  const closeSearch = useCallback(() => {
-    flushSync(() => setSearchExpanded(false));
-    document.querySelector(".mobile-search-toggle")?.focus();
   }, []);
   const nearby = useCallback(() => {
     const view = viewRef.current?.();
@@ -471,10 +504,13 @@ export default function App() {
     e.currentTarget.children[TABS.indexOf(next)].focus();
   };
 
-  const openSearch = () => {
+  const openSearch = (e) => {
     // Drawn at once, so that the field can take the focus inside the tap: iPhones open the keyboard only then.
     flushSync(() => setSearchExpanded(true));
-    document.querySelector(".map-search-overlay.expanded input")?.focus();
+    const field = document.querySelector(".map-search-overlay.expanded input");
+    field?.focus();
+    field?.select(); // the next search is typed over the last one
+    if (e.detail) ignoreNextPress();
   };
 
   const localWeatherForTract =
@@ -488,9 +524,18 @@ export default function App() {
     (predictions.calibration != null || predictions.data_sources?.airnow_monitors != null);
   const existingSensorsForMap = activeTab === "quantum" ? existingSensors : null;
 
+  // Said to screen readers once a search has opened its tract.
+  const searched = searchMarker && searchMarker.label === searchedTract?.label ? tractsByGeoid.get(searchedTract?.geoid) : null;
+  const searchedText = searched ? [
+    searchedTract.label,
+    `${t(lang, "search.tract_name", tractNumber(searched.geoid))}, ${t(lang, "tooltip.county_name", String(searched.county ?? "").replace(/ County$/i, ""))}`,
+    searched.pm25 != null && `PM2.5: ${Number(searched.pm25).toFixed(2)} µg/m³, ${translateCategory(lang, searched.category)}`,
+  ].filter(Boolean).join(". ") : "";
+
   return (
     <LanguageContext.Provider value={langCtx}>
       <div className={`app-layout${panelTall ? " is-tall" : ""}${searchExpanded ? " is-searching" : ""}`} data-tab={activeTab}>
+        <p className="visually-hidden" role="status">{searchedText}</p>
         <div className="sidebar" ref={sidebarRef}>
           <div className="sidebar-tabs" role="tablist" aria-label={t(lang, "tabs.aria")} onKeyDown={onTabKey}>
             <button
@@ -596,7 +641,7 @@ export default function App() {
           <button
             type="button"
             className="mobile-search-toggle"
-            aria-label={t(lang, "search.open")}
+            aria-label={`${t(lang, "search.open")}: ${searchMarker?.label ?? t(lang, "search.placeholder")}`}
             aria-expanded={searchExpanded}
             onClick={openSearch}
           >
@@ -605,7 +650,10 @@ export default function App() {
               {searchMarker?.label ?? t(lang, "search.placeholder")}
             </span>
           </button>
-          <div className={`map-search-overlay${searchExpanded ? " expanded" : ""}`}>
+          <div
+            className={`map-search-overlay${searchExpanded ? " expanded" : ""}`}
+            {...(searchExpanded && { role: "dialog", "aria-modal": true, "aria-label": t(lang, "search.go") })}
+          >
             <SearchBar
               onSearch={handleSearch}
               onClear={clearSearch}
@@ -613,6 +661,7 @@ export default function App() {
               near={nearby}
               tracts={predictions?.tracts}
               shown={searchMarker?.label}
+              picks={picksRef}
               predictionsReady={predictionsLoaded}
               expanded={searchExpanded}
             />
