@@ -11,6 +11,9 @@
   --bg-elevated-2:   #0f172a;
   --glass:           rgba(10, 16, 32, 0.78);
   --glass-strong:    rgba(10, 16, 32, 0.92);
+  --sidebar-solid:   #090e1c;          /* --glass over --bg-base; what scrolls under it must not show */
+  --panel:           #0a1121;          /* over the map: opaque, so labels don't show through */
+  --panel-hover:     #10263d;
   --glass-border:    rgba(148, 163, 184, 0.10);
   --glass-border-2:  rgba(148, 163, 184, 0.16);
   --card:            rgba(148, 163, 184, 0.04);
@@ -20,8 +23,8 @@
   /* Text */
   --text:            #f1f5f9;
   --text-strong:     #ffffff;
-  --text-muted:      rgba(226, 232, 240, 0.62);
-  --text-dim:        rgba(226, 232, 240, 0.38);
+  --text-muted:      rgba(226, 232, 240, 0.70);
+  --text-dim:        rgba(226, 232, 240, 0.55);
   --text-faint:      rgba(226, 232, 240, 0.22);
 
   /* Brand / accents (Dark Mode OLED palette from skill) */
@@ -70,10 +73,13 @@
 *:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-  border-radius: 4px;
 }
 button, a, [role="button"], [tabindex]:not([tabindex="-1"]) { cursor: pointer; }
 button { font-family: inherit; }
+/* No gray flash on a tap, and two quick taps on a button are two taps, not a page zoom. */
+button, a, label, select, [role="button"] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+/* Pulling the panel down past its top must not pull the page along: phones reload on that. */
+html { overscroll-behavior: none; }
 ::selection { background: var(--accent-soft); color: var(--text-strong); }
 
 [data-num] { font-variant-numeric: tabular-nums; font-feature-settings: 'tnum'; }
@@ -82,6 +88,9 @@ button { font-family: inherit; }
 .app-layout {
   display: flex;
   height: 100vh;
+  height: 100dvh; /* on phones 100vh reaches under the browser's own bars */
+  /* Beside a phone's notch when it is held sideways. */
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
   overflow: hidden;
   background: var(--bg-base);
 }
@@ -109,13 +118,13 @@ button { font-family: inherit; }
 .sidebar {
   width: var(--sidebar-w);
   min-width: var(--sidebar-w);
-  height: 100vh;
+  height: 100%;
   background: var(--glass);
-  backdrop-filter: blur(28px) saturate(140%);
-  -webkit-backdrop-filter: blur(28px) saturate(140%);
   border-right: 1px solid var(--glass-border);
   overflow-y: auto;
   overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable; /* the tabs keep their place whether or not a tab scrolls */
   z-index: 10;
   display: flex;
   flex-direction: column;
@@ -131,19 +140,24 @@ button { font-family: inherit; }
 }
 .sidebar::-webkit-scrollbar-thumb:hover { background: rgba(148,163,184,0.32); }
 
+@media (prefers-reduced-motion: no-preference) {
+  .sidebar { scroll-behavior: smooth; }
+}
+/* A tab's content fades in. Only the sidebar: the map keeps moving meanwhile. */
+.sidebar > :not(.sidebar-tabs) { animation: panelIn 200ms var(--ease-out); }
+@keyframes panelIn { from { opacity: 0; } to { opacity: 1; } }
+
 /* ── Tabs (sliding pill indicator) ───────────────────────────────────────── */
 .sidebar-tabs {
   display: flex;
   padding: 10px 16px 0;
   gap: 4px;
-  background: var(--glass);
+  background: var(--sidebar-solid);
   border-bottom: 1px solid var(--glass-border);
   position: sticky;
   top: 0;
   z-index: 20;
   flex-shrink: 0;
-  backdrop-filter: blur(28px);
-  -webkit-backdrop-filter: blur(28px);
 }
 
 .sidebar-tab {
@@ -190,9 +204,7 @@ button { font-family: inherit; }
   border-bottom: 1px solid var(--glass-border);
   position: sticky;
   top: 49px; /* under the tabs row */
-  background: var(--glass);
-  backdrop-filter: blur(28px);
-  -webkit-backdrop-filter: blur(28px);
+  background: var(--sidebar-solid);
   z-index: 15;
 }
 
@@ -264,10 +276,10 @@ button { font-family: inherit; }
 }
 
 .brand-tagline {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--text-dim);
-  letter-spacing: 1px;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   padding-left: 46px;
   margin-top: 2px;
@@ -325,6 +337,8 @@ button { font-family: inherit; }
   transition: color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
 }
 .back-btn:hover { color: var(--text); transform: translateX(-2px); }
+/* On the language row, so that opening a tract does not push the panel down. */
+.sidebar-header .back-btn { position: absolute; right: 22px; bottom: 17px; margin: 0; padding: 4px 0 4px 8px; }
 
 /* ── PM2.5 hero ──────────────────────────────────────────────────────────── */
 .pm25-hero {
@@ -335,10 +349,10 @@ button { font-family: inherit; }
 }
 
 .pm25-label {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 1.4px;
+  letter-spacing: 0.06em;
   color: var(--text-dim);
 }
 
@@ -423,11 +437,11 @@ button { font-family: inherit; }
   margin-top: 7px;
 }
 .gauge-labels span {
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 600;
-  color: var(--text-faint);
+  color: var(--text-dim);
   text-transform: uppercase;
-  letter-spacing: 0.6px;
+  letter-spacing: 0.06em;
 }
 
 /* ── Health card ─────────────────────────────────────────────────────────── */
@@ -455,10 +469,10 @@ button { font-family: inherit; }
 /* ── Section headers ─────────────────────────────────────────────────────── */
 .section-header {
   padding: 6px 22px 8px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 1.4px;
+  letter-spacing: 0.06em;
   color: var(--text-dim);
   display: flex;
   align-items: center;
@@ -489,10 +503,10 @@ button { font-family: inherit; }
 }
 
 .weather-item-label {
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.9px;
+  letter-spacing: 0.06em;
   color: var(--text-dim);
 }
 
@@ -507,7 +521,7 @@ button { font-family: inherit; }
 }
 
 .weather-item-sub {
-  font-size: 9.5px;
+  font-size: 11px;
   color: var(--text-muted);
   font-weight: 500;
   letter-spacing: 0.2px;
@@ -517,7 +531,7 @@ button { font-family: inherit; }
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--success);
   margin-left: auto;
@@ -580,7 +594,7 @@ button { font-family: inherit; }
 }
 
 .ej-context {
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--text-dim);
   line-height: 1.5;
 }
@@ -658,7 +672,7 @@ button { font-family: inherit; }
   margin-top: auto;
   padding: 14px 22px 18px;
   border-top: 1px solid var(--glass-border);
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--text-dim);
   line-height: 1.55;
   text-align: center;
@@ -681,19 +695,19 @@ button { font-family: inherit; }
 }
 .footer-row.footer-data {
   color: var(--text-dim);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.1px;
 }
 .footer-row.footer-built {
   color: var(--text-muted);
-  font-size: 10.5px;
+  font-size: 11px;
 }
 
 .last-updated {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.1px;
@@ -707,7 +721,7 @@ button { font-family: inherit; }
   justify-content: center;
   gap: 6px;
   width: auto;
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.35;
   border-radius: 6px;
   padding: 4px 8px;
@@ -734,7 +748,7 @@ button { font-family: inherit; }
 .refresh-indicator {
   display: inline-block;
   margin-left: 8px;
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--accent);
   text-transform: uppercase;
@@ -745,7 +759,7 @@ button { font-family: inherit; }
 
 /* EPA AirNow calibration status (sidebar footer). */
 .calib-note {
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.45;
   color: var(--text-muted);
 }
@@ -760,7 +774,7 @@ button { font-family: inherit; }
 /* Raw model value under the hero number, when calibration moved it. */
 .pm25-before-calib {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--text-dim);
   margin: -4px 0 8px;
   letter-spacing: 0.2px;
@@ -769,7 +783,7 @@ button { font-family: inherit; }
 /* NWS station + observation time under the weather grid. */
 .weather-station-note {
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 11px;
   color: var(--text-dim);
   text-align: right;
   padding: 0 22px 10px;
@@ -778,7 +792,7 @@ button { font-family: inherit; }
 }
 
 .weather-source-note {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-dim);
   text-align: center;
   padding: 0 22px 12px;
@@ -832,11 +846,46 @@ button { font-family: inherit; }
   margin: 16px 22px;
   padding: 14px;
   border-radius: var(--radius);
-  background: var(--danger-soft);
-  border: 1px solid rgba(239, 68, 68, 0.30);
-  font-size: 12px;
-  color: #fca5a5;
+  background: rgba(251, 191, 36, 0.08);
+  border: 1px solid rgba(251, 191, 36, 0.28);
+  font-size: 12.5px;
+  color: var(--text);
   line-height: 1.6;
+}
+
+/* A tab or the map that could not be fetched (components/LoadGuard.jsx) */
+.load-failed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 16px 22px;
+  padding: 16px;
+  border: 1px solid var(--glass-border-2);
+  border-radius: var(--radius);
+  background: var(--sidebar-solid);
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.load-failed button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--glass-border-2);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.map-wrapper .load-failed {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(320px, calc(100% - 48px));
+  margin: 0;
+  transform: translate(-50%, -50%);
 }
 
 /* ── Map overrides ───────────────────────────────────────────────────────── */
@@ -880,14 +929,12 @@ button { font-family: inherit; }
   position: absolute;
   pointer-events: none;
   z-index: 1200;
-  background: var(--glass-strong);
+  background: var(--panel);
   border: 1px solid var(--glass-border-2);
   border-radius: var(--radius);
   padding: 12px 16px 13px;
   min-width: 175px;
   box-shadow: var(--shadow-3);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   animation: tipIn 140ms var(--ease-out);
 }
 @keyframes tipIn {
@@ -926,7 +973,7 @@ button { font-family: inherit; }
   font-weight: 500;
 }
 .ctt-county {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-dim);
   margin-top: 3px;
   letter-spacing: 0.2px;
@@ -939,7 +986,7 @@ button { font-family: inherit; }
   letter-spacing: 0.2px;
 }
 .ctt-modeled {
-  font-size: 9.5px;
+  font-size: 11px;
   color: var(--text-dim);
   margin-top: 2px;
   font-style: italic;
@@ -966,9 +1013,7 @@ button { font-family: inherit; }
   bottom: 28px;
   right: 16px;
   z-index: 500;
-  background: var(--glass-strong);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: var(--panel);
   border: 1px solid var(--glass-border-2);
   border-radius: var(--radius);
   padding: 13px 15px 11px;
@@ -976,7 +1021,7 @@ button { font-family: inherit; }
   color: var(--text-muted);
   pointer-events: none;
   box-shadow: var(--shadow-2);
-  min-width: 180px;
+  width: 242px;
   /* On short screens, stop below the search box and scroll instead of sliding under it. */
   max-height: calc(100% - 164px);
   overflow-y: auto;
@@ -984,10 +1029,10 @@ button { font-family: inherit; }
 }
 .legend-title {
   font-family: var(--font-mono);
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 1.2px;
+  letter-spacing: 0.06em;
   color: var(--text-dim);
   margin-bottom: 10px;
 }
@@ -1051,7 +1096,7 @@ button { font-family: inherit; }
 }
 .legend-range {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-dim);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -1115,10 +1160,7 @@ button { font-family: inherit; }
   overflow: hidden;
   transition: border-color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
 }
-.guide-level:hover {
-  border-color: var(--glass-border-2);
-  transform: translateY(-1px);
-}
+.guide-level:hover { border-color: var(--glass-border-2); }
 
 .guide-level-header {
   display: flex;
@@ -1161,11 +1203,11 @@ button { font-family: inherit; }
 
 .guide-level-who {
   margin-top: 8px;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--text-dim);
   text-transform: uppercase;
-  letter-spacing: 0.8px;
+  letter-spacing: 0.06em;
 }
 
 .guide-explainer {
@@ -1195,9 +1237,43 @@ button { font-family: inherit; }
   width: 340px;
 }
 
-/* Mobile-only toggles (hidden on desktop) */
+/* The round buttons that open the search box and the legend. Shown only where
+   those are folded away (see "Small screens" and "Small maps" below). */
 .mobile-search-toggle,
-.mobile-legend-toggle { display: none; }
+.mobile-legend-toggle {
+  display: none;
+  position: absolute;
+  z-index: 1100;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--glass-border-2);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow-2);
+  cursor: pointer;
+  transition: background var(--t-fast) var(--ease), transform var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+.mobile-search-toggle { top: 14px; right: 14px; }
+.mobile-legend-toggle { bottom: 20px; right: 16px; }
+.mobile-search-toggle:focus-visible,
+.mobile-legend-toggle:focus-visible {
+  background: var(--panel-hover);
+  color: var(--accent);
+}
+/* Only for a real pointer: after a tap, phones keep :hover on the button. */
+@media (hover: hover) {
+  .mobile-search-toggle:hover,
+  .mobile-legend-toggle:hover { background: var(--panel-hover); color: var(--accent); }
+}
+.mobile-search-toggle:active,
+.mobile-legend-toggle:active { transform: scale(0.94); }
+
+/* Pulls the panel over the map on phones. */
+.panel-grip { display: none; }
 
 /* ════════════════════════════════════════════════════════════════════════════
    Quantum Sensor Placement Tab
@@ -1228,9 +1304,10 @@ button { font-family: inherit; }
 }
 
 .qm-existing-info {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto 1fr;
   align-items: center;
-  gap: 10px;
+  gap: 2px 10px;
   padding: 9px 14px;
   margin: 0 22px;
   border-radius: var(--radius);
@@ -1250,14 +1327,14 @@ button { font-family: inherit; }
 }
 
 .qm-existing-hint {
-  margin-left: auto;
-  font-size: 10px;
+  grid-column: 2;
+  font-size: 11px;
   color: var(--text-dim);
 }
 
 .qm-existing-note {
   margin: 6px 22px 0;
-  font-size: 10.5px;
+  font-size: 11px;
   line-height: 1.45;
   color: var(--text-muted);
 }
@@ -1290,16 +1367,13 @@ button { font-family: inherit; }
   background: currentColor;
   opacity: 0.45;
 }
-.qm-metric-card:hover {
-  border-color: var(--glass-border-2);
-  transform: translateY(-1px);
-}
+.qm-metric-card:hover { border-color: var(--glass-border-2); }
 
 .qm-metric-label {
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.9px;
+  letter-spacing: 0.06em;
   color: var(--text-dim);
 }
 
@@ -1314,7 +1388,7 @@ button { font-family: inherit; }
 }
 
 .qm-metric-sub {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-dim);
   font-weight: 500;
 }
@@ -1329,13 +1403,14 @@ button { font-family: inherit; }
 
 .qm-ej-bar-row {
   display: grid;
-  grid-template-columns: 90px 1fr 38px 50px;
+  grid-template-columns: 90px 1fr 42px 62px; /* the last one holds "1,725/1,725" */
   align-items: center;
   gap: 10px;
 }
+.qm-weights .qm-ej-bar-row { grid-template-columns: 90px 1fr 42px; }
 
 .qm-ej-bar-label {
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--text-muted);
   font-weight: 500;
 }
@@ -1366,7 +1441,7 @@ button { font-family: inherit; }
 
 .qm-ej-bar-detail {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-dim);
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -1403,6 +1478,13 @@ button { font-family: inherit; }
   transform: translateY(-1px);
 }
 .qm-sensor-item:active { transform: translateY(0); }
+.qm-sensor-item.is-selected { border-color: var(--accent); background: var(--accent-soft); }
+.qm-sensor-item { scroll-margin: 180px 0 12px; } /* below the sticky header */
+@media (max-width: 1180px) {
+  /* The end of "Census Tract 9506.02" is the part that tells the rows apart. */
+  .qm-sensor-list { padding: 0 16px; }
+  .qm-sensor-item { grid-template-columns: 28px minmax(0, 1fr) 56px 26px; gap: 8px; padding: 10px; }
+}
 
 .qm-sensor-rank {
   font-family: var(--font-mono);
@@ -1429,7 +1511,7 @@ button { font-family: inherit; }
 }
 
 .qm-sensor-county {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--text-dim);
   margin-top: 1px;
   font-weight: 500;
@@ -1449,7 +1531,7 @@ button { font-family: inherit; }
 
 .qm-score-label {
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--text-dim);
   text-transform: uppercase;
@@ -1485,6 +1567,8 @@ button { font-family: inherit; }
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.4px;
 }
+
+.qm-notes { padding: 0 22px; display: flex; flex-direction: column; gap: 12px; }
 
 /* ── Loading: atom ───────────────────────────────────────────────────────── */
 .qm-loading {
@@ -1619,7 +1703,7 @@ button { font-family: inherit; }
 .qm-method-note.is-warn { color: var(--warm); }
 .qm-method-sub {
   margin-top: 4px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--text-dim);
   text-transform: uppercase;
@@ -1655,30 +1739,53 @@ button { font-family: inherit; }
 @media (max-width: 700px) {
   :root { --sidebar-w: 100%; }
 
-  .app-layout { flex-direction: column; }
+  .app-layout { flex-direction: column; position: relative; }
   .sidebar {
     width: 100%;
     min-width: 0;
-    height: 38vh;
+    height: 38%;
     border-right: none;
     border-bottom: 1px solid var(--glass-border);
   }
-  .map-wrapper { height: 62vh; }
+  .map-wrapper { flex: none; height: 62%; margin-top: auto; }
 
-  /* Compact header */
-  .sidebar-header {
-    padding: 8px 14px 6px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+  /* Reading the guide and filling in the sign-up form need no map, and any
+     other tab can be pulled open. The panel then lies over the map, which
+     keeps its size. (Rules with :has() stand alone: a browser without it
+     drops the whole rule.) */
+  .app-layout.is-tall .sidebar,
+  .app-layout[data-tab="guide"] .sidebar { position: absolute; inset: 0; height: 100%; border-bottom: none; }
+  .app-layout:has(.alerts-signup) .sidebar { position: absolute; inset: 0; height: 100%; border-bottom: none; }
+  .app-layout.is-tall .map-wrapper,
+  .app-layout[data-tab="guide"] .map-wrapper { visibility: hidden; }
+  .app-layout:has(.alerts-signup) .map-wrapper { visibility: hidden; }
+
+  .panel-grip {
+    position: absolute;
+    top: 38%;
+    left: 50%;
+    z-index: 12;
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 44px;
+    margin: -22px 0 0 -32px;
+    padding: 0;
+    background: none;
+    border: none;
+    color: var(--text-muted);
   }
-  .sidebar-header .back-btn,
-  .sidebar-header .brand-left,
-  .sidebar-header .brand-tagline { display: none; }
-  .sidebar-header .brand { margin: 0; flex: 0 1 auto; min-width: 0; }
-  .sidebar-header .lang-toggle-wrap { padding: 0; margin: 0; flex: 0 0 auto; }
-  .sidebar-header .lang-toggle { margin-left: 0; }
+  .panel-grip svg {
+    box-sizing: content-box;
+    padding: 2px 12px;
+    background: var(--panel);
+    border: 1px solid var(--glass-border-2);
+    border-radius: var(--radius-pill);
+    box-shadow: var(--shadow-2);
+  }
+  .is-tall .panel-grip { top: auto; bottom: 10px; }
+  .app-layout[data-tab="guide"] .panel-grip { display: none; }
+  .app-layout:has(.alerts-signup) .panel-grip { display: none; }
 
   .pm25-hero {
     display: grid;
@@ -1693,6 +1800,11 @@ button { font-family: inherit; }
   .pm25-number-row { grid-column: 1; grid-row: 2; align-items: baseline; }
   .aqi-badge { grid-column: 2; grid-row: 2; justify-self: start; align-self: center; }
   .pm25-number { font-size: 56px; letter-spacing: -2.4px; }
+  .pm25-aqi-equiv,
+  .pm25-before-calib { grid-column: 1 / -1; margin: 0; }
+  .weather-station-note,
+  .weather-source-note { padding-left: 16px; padding-right: 16px; }
+  .guide-content { padding-left: 16px; padding-right: 16px; }
 
   .gauge-wrap { padding: 0 16px 8px; }
   .health-card { display: none; }
@@ -1713,54 +1825,89 @@ button { font-family: inherit; }
   .qm-metric-card { padding: 10px 12px; }
   .qm-metric-value { font-size: 19px; }
   .qm-ej-bars { padding: 0 16px; }
-  .qm-ej-bar-row { grid-template-columns: 78px 1fr 36px 46px; gap: 8px; }
-  .qm-sensor-list { padding: 0 16px; }
+  .qm-ej-bar-row { grid-template-columns: 78px 1fr 40px 62px; gap: 8px; }
+  .qm-weights .qm-ej-bar-row { grid-template-columns: 78px 1fr 40px; }
+  .qm-existing-note { margin-left: 16px; margin-right: 16px; }
+  .qm-notes { padding: 0 16px; }
   .qm-loading { padding: 40px 16px; }
+}
 
-  /* Search overlay collapsed by default */
-  .map-search-overlay {
-    display: none;
-    top: 68px;
-    right: 12px;
-    left: 12px;
-    width: auto;
+/* Small screens, upright or sideways: the header shrinks to one line, and the
+   search box folds into a button, so that it doesn't cover the map
+   (openCovers() in map/camera.js checks the same sizes, here and below). */
+@media (max-width: 700px), (max-height: 500px) {
+  /* Header in one line: back, what the panel shows, visits, language. */
+  .sidebar-header { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px 0 16px; }
+  .sidebar-header .brand-left,
+  .sidebar-header .back-btn span,
+  .sidebar-header .back-btn ~ .brand,
+  .tagline-more { display: none; }
+  .sidebar-header .brand { order: 2; margin: 0; }
+  .sidebar-header .brand-tagline {
+    order: 1;
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--text);
   }
-  .map-search-overlay.expanded { display: block; }
-
-  .mobile-search-toggle,
-  .mobile-legend-toggle {
-    position: absolute;
-    z-index: 1100;
+  .sidebar-header .lang-toggle-wrap { order: 3; margin: 0; padding: 0; }
+  .sidebar-header .back-btn {
+    position: static;
+    justify-content: center;
     width: 44px;
     height: 44px;
-    border-radius: 50%;
-    border: 1px solid var(--glass-border-2);
-    background: var(--glass-strong);
-    color: var(--text);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
+    margin: 0 -8px 0 -12px;
     padding: 0;
-    box-shadow: var(--shadow-2);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
-    transition: background var(--t-fast) var(--ease), transform var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+    color: var(--text);
   }
-  .mobile-search-toggle { top: 14px; right: 14px; }
-  .mobile-legend-toggle { bottom: 20px; right: 16px; }
+  .sidebar-header .back-btn svg { width: 18px; height: 18px; }
+  .qm-sensor-item { scroll-margin-top: 104px; }
 
-  .mobile-search-toggle:hover,
-  .mobile-search-toggle:focus-visible,
-  .mobile-legend-toggle:hover,
-  .mobile-legend-toggle:focus-visible {
-    background: var(--accent-soft);
-    color: var(--accent);
-    outline: none;
+  /* The search box is folded into a button, and opens as a sheet at the top of
+     the screen: the keyboard covers the lower half. */
+  .map-search-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    right: 0;
+    left: 0;
+    z-index: 1200;
+    width: auto;
   }
-  .mobile-search-toggle:active,
-  .mobile-legend-toggle:active { transform: scale(0.94); }
+  .map-search-overlay.expanded { display: block; animation: dropIn 160ms var(--ease-out); }
+  .is-searching .map-wrapper { z-index: 13; } /* over the panel */
+  .is-searching .panel-grip { display: none; }
+  .map-search-overlay .search-bar {
+    padding-top: calc(10px + env(safe-area-inset-top, 0px));
+    border-width: 0 0 1px;
+    border-radius: 0 0 var(--radius) var(--radius);
+  }
+  .map-search-overlay .search-tabs { margin-right: 52px; } /* the close button's place */
+  /* The open search box covers the zoom buttons. */
+  .map-search-overlay.expanded ~ .map-root .map-controls { visibility: hidden; }
 
+  .mobile-search-toggle { display: flex; }
+  .mobile-search-toggle[aria-expanded="true"] {
+    position: fixed;
+    top: calc(6px + env(safe-area-inset-top, 0px));
+    right: 8px;
+    z-index: 1201;
+    background: none;
+    border-color: transparent;
+    box-shadow: none;
+  }
+}
+
+/* Small maps, also in half of a laptop's screen: the legend folds into a button. */
+@media (max-width: 700px), (max-height: 500px), (max-width: 980px) and (max-height: 860px) {
+  .mobile-legend-toggle { display: flex; }
   .map-legend {
     display: none;
     bottom: 76px;
@@ -1768,6 +1915,37 @@ button { font-family: inherit; }
     max-height: calc(100% - 142px);
   }
   .map-legend.expanded { display: block; }
+}
+/* There the search box stays open above the legend. */
+@media (min-width: 701px) and (max-width: 980px) and (min-height: 501px) and (max-height: 860px) {
+  .map-legend { max-height: calc(100% - 218px); }
+}
+@media (min-width: 701px) and (max-height: 500px) {
+  :root { --sidebar-w: 340px; }
+}
+
+/* Tablets: a narrower panel, and the saved-copy note under the search box. */
+@media (min-width: 701px) and (max-width: 1180px) and (min-height: 501px) {
+  :root { --sidebar-w: 340px; }
+  .brand, .brand-left { gap: 9px; }
+  .brand-name { font-size: 14px; }
+  .tagline-more { display: none; }
+  .map-search-overlay { width: min(340px, calc(100% - 86px)); }
+  .map-status-overlay.is-note { z-index: 900; justify-content: flex-end; padding: 150px 16px 0 68px; }
+}
+
+/* Fingers need about 44 px. */
+@media (pointer: coarse) {
+  .sidebar-tabs { padding-top: 4px; }
+  .sidebar-tab { min-height: 44px; }
+  .search-tab { position: relative; min-height: 40px; }
+  .search-tab::after { content: ""; position: absolute; inset: -5px 0; }
+  .search-input-wrapper input,
+  .search-input-group button[type="submit"] { min-height: 44px; }
+  .lang-btn { position: relative; padding: 6px 14px; }
+  .lang-btn::after { content: ""; position: absolute; inset: -9px 0; }
+  .legend-toggle { min-height: 44px; margin: 0; }
+  .legend-toggle input[type="checkbox"] { width: 20px; height: 20px; }
 }
 
 /* Reduced motion (already set globally in index.html, repeated for component-level) */

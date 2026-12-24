@@ -267,7 +267,7 @@ function DistributionSummary({ tracts, lang }) {
   );
 }
 
-function LoadingSkeleton({ lang }) {
+function LoadingSkeleton({ lang, quiet }) {
   return (
     <div className="loading-wrap" aria-busy="true" aria-live="polite">
       <div className="sk-row">
@@ -281,7 +281,7 @@ function LoadingSkeleton({ lang }) {
         <div className="skeleton sk-card" />
         <div className="skeleton sk-card" />
       </div>
-      <div className="loading-text">{t(lang, "loading_predictions")}</div>
+      {!quiet && <div className="loading-text">{t(lang, "loading_predictions")}</div>}
     </div>
   );
 }
@@ -296,6 +296,7 @@ export default function SidePanel({
   error,
   statewide = false,
   visitCount,
+  saved = false, // drawn from the saved copy while the server wakes up
 }) {
   const { lang } = useContext(LanguageContext);
   const sources = predictions?.data_sources;
@@ -320,7 +321,7 @@ export default function SidePanel({
         </div>
       )}
 
-      {!predictions && <LoadingSkeleton lang={lang} />}
+      {!predictions && <LoadingSkeleton lang={lang} quiet={!!error} />}
 
       {selectedTract && (
         <>
@@ -340,9 +341,10 @@ export default function SidePanel({
             isLoading={weatherLoading}
             lang={lang}
           />
-          {localWeather && (
+          {/* The line is there from the start, so what is below it does not move when the weather arrives. */}
+          {(localWeather || weatherLoading) && (
             <div className="weather-source-note">
-              {lang === "es"
+              {!localWeather ? "\u00a0" : lang === "es"
                 ? "Condiciones actuales cerca de este tracto · se actualizan cada hora"
                 : "Current conditions near this tract · updates hourly"}
             </div>
@@ -372,10 +374,10 @@ export default function SidePanel({
       <div className="sidebar-footer">
         {sources && (
           <div
-            className={`footer-row live-badge ${sources.using_live_neighbors ? "is-live" : "is-fallback"}`}
+            className={`footer-row live-badge ${sources.using_live_neighbors && !saved ? "is-live" : "is-fallback"}`}
             role="status"
           >
-            {sources.using_live_neighbors
+            {saved ? t(lang, "map_showing_saved", localDateTime(predictions.generated_at, lang)) : sources.using_live_neighbors
               ? <>
                   {t(lang, "live_badge_live")}
                   {sources.live_purpleair_sensors > 0 && (
@@ -390,7 +392,7 @@ export default function SidePanel({
           <div className="footer-row">
             <span className="last-updated">
               <UpdatedAgo generatedAt={predictions.generated_at} lang={lang} />
-              {" · "}{t(lang, "refresh_note", refreshMin)}
+              {!saved && <>{" · "}{t(lang, "refresh_note", refreshMin)}</>}
             </span>
             {refreshing && (
               <span className="refresh-indicator" aria-live="polite">{t(lang, "refreshing")}</span>

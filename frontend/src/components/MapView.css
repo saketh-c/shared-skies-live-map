@@ -1,22 +1,192 @@
-/* MapView-only styles. This file loads before App.css, so selectors that
-   override App.css rules are scoped under .leaflet-container to win. */
+/* Styles of the map and of everything over it, for both map engines
+   (map/MapGL.jsx and map/MapClassic.jsx). This file loads before App.css, so
+   selectors that override App.css rules are scoped under .map-root to win.
 
-/* The legend takes its own clicks and scrolls (MapView isolates it from
-   Leaflet), so a tap on it neither selects the tract underneath nor clears
-   the current selection. */
-.leaflet-container .map-legend {
+   Nothing over the map uses backdrop-filter: the browser would have to blur
+   the moving map again for every frame. */
+
+.map-root {
+  position: absolute;
+  inset: 0;
+}
+
+/* ── The map's own canvas (MapLibre) ─────────────────────────────────────── */
+.map-fade {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 420ms var(--ease);
+}
+.map-fade.is-shown { opacity: 1; }
+.map-canvas {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+.map-canvas .maplibregl-canvas-container { position: absolute; inset: 0; }
+.map-canvas .maplibregl-canvas { position: absolute; left: 0; top: 0; }
+.map-canvas .maplibregl-canvas:focus-visible { outline-offset: -3px; }
+.map-canvas .maplibregl-interactive {
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.map-canvas .maplibregl-interactive:active { cursor: grabbing; }
+/* The map handles every finger gesture itself. */
+.map-canvas .maplibregl-touch-zoom-rotate.maplibregl-touch-drag-pan,
+.map-canvas .maplibregl-touch-zoom-rotate.maplibregl-touch-drag-pan .maplibregl-canvas { touch-action: none; }
+.map-canvas .maplibregl-marker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+.map-canvas .maplibregl-boxzoom {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1.5px solid var(--accent);
+  border-radius: 3px;
+}
+/* Reached by the keyboard and read by screen readers only (DotButtons). */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.map-canvas .maplibregl-crosshair .maplibregl-interactive,
+.map-canvas .maplibregl-crosshair .maplibregl-interactive:active { cursor: crosshair; }
+
+/* A searched place. */
+.map-pin { pointer-events: none; }
+.map-pin svg {
+  display: block;
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.55));
+  transform-origin: 50% 100%;
+  animation: pinDrop 420ms var(--ease-spring) both;
+}
+@keyframes pinDrop {
+  from { opacity: 0; transform: translateY(-14px) scale(0.7); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ── Buttons and credits ─────────────────────────────────────────────────── */
+.map-controls {
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  z-index: 500;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--glass-border-2);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: var(--shadow-2);
+  overflow: hidden;
+}
+.map-controls button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--text);
+  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+.map-controls button + button { border-top: 1px solid var(--glass-border-2); }
+@media (hover: hover) {
+  .map-controls button:hover:not([aria-disabled="true"]) { background: var(--panel-hover); color: var(--accent); }
+}
+.map-controls button:active:not([aria-disabled="true"]) { background: #17395a; }
+.map-controls button:focus-visible { outline-offset: -3px; border-radius: 10px; }
+.map-controls button[aria-disabled="true"] { color: var(--text-faint); cursor: default; }
+
+.map-credits {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 400;
+  display: flex;
+  gap: 8px;
+  max-width: 100%;
+  padding: 2px 8px 3px;
+  border-top-left-radius: 7px;
+  background: rgba(10, 16, 32, 0.72);
+  font-size: 10px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.map-credits a { color: rgba(226, 232, 240, 0.72); text-decoration: none; }
+.map-credits a:hover { color: var(--accent); text-decoration: underline; }
+
+/* ── Hover card and labels: moved by script, so they sit at the corner here ─ */
+.map-card-anchor,
+.map-tip-anchor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1200;
+  width: max-content;
+  pointer-events: none;
+  will-change: transform;
+}
+.map-card-anchor .custom-tract-tooltip { position: static; }
+.map-tip {
+  max-width: 260px;
+  padding: 7px 11px 8px;
+  background: var(--panel);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+  border-radius: 9px;
+  box-shadow: var(--shadow-3);
+  color: var(--text-strong);
+  font-size: 11.5px;
+  line-height: 1.45;
+  animation: mapTipIn 120ms var(--ease-out);
+}
+@keyframes mapTipIn { from { opacity: 0; } to { opacity: 1; } }
+.map-tip-title { font-weight: 700; }
+.map-tip-line {
+  color: var(--text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Legend ──────────────────────────────────────────────────────────────── */
+/* The legend takes its own clicks and scrolls, so a tap on it neither selects
+   the tract underneath nor clears the current selection. */
+.map-root .map-legend {
   pointer-events: auto;
   cursor: default;
 }
 
 /* Under the layer toggles: few EPA monitors are reporting inside Texas. */
 .legend-note {
-  max-width: 210px;
   margin-top: 8px;
-  font-size: 10px;
+  font-size: 10.5px;
   line-height: 1.4;
   color: var(--text-muted);
 }
+
+/* The Alerts tab's row: the border drawn around the covered area. */
+.legend-area {
+  width: 18px;
+  height: 12px;
+  border: 2px solid #ffffff;
+  border-radius: 3px;
+  box-shadow: 0 0 6px 1px var(--accent-glow);
+}
+.legend-area-row { grid-template-columns: auto 1fr; }
 
 .legend-hms-date {
   margin-top: 10px;
@@ -28,8 +198,9 @@
   color: var(--text-dim);
 }
 
-/* Tract-map status (loading / waking the server / error). Centered over the
-   map and click-through, so the basemap stays usable while tracts load. */
+/* ── Tract-map status (loading / waking the server / error) ──────────────── */
+/* Centered over the map and click-through, so the basemap stays usable while
+   tracts load. */
 .map-status-overlay {
   position: absolute;
   inset: 0;
@@ -46,26 +217,27 @@
   gap: 10px;
   max-width: 340px;
   padding: 11px 16px;
-  background: var(--glass-strong);
+  background: var(--panel);
   border: 1px solid var(--glass-border-2);
   border-radius: var(--radius);
   box-shadow: var(--shadow-2);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   color: var(--text);
   font-size: 12.5px;
   line-height: 1.4;
 }
+/* A quick load is over before this shows. */
+.map-status-card.is-pending { animation: mapTipIn 240ms 700ms var(--ease-out) both; }
 .map-status-card.is-error { border-color: rgba(239, 68, 68, 0.45); }
 /* The saved-copy note sits at the top, left of the search box, so the map
    under it stays readable. */
 .map-status-overlay.is-note {
   align-items: flex-start;
   justify-content: flex-start;
-  padding: 16px 372px 0 56px;
+  padding: 16px 372px 0 68px;
 }
-@media (max-width: 700px) {
-  .map-status-overlay.is-note { padding: 84px 12px 0; }
+@media (max-width: 700px), (max-height: 500px) {
+  .map-status-overlay.is-note { padding: 12px 68px 0 66px; }
+  .map-status-overlay.is-note .map-status-card { padding: 8px 12px; font-size: 11.5px; }
 }
 .map-status-spinner {
   flex: none;
@@ -82,6 +254,13 @@
 }
 @keyframes mapStatusSpin { to { transform: rotate(360deg); } }
 
+@media (max-width: 700px), (max-height: 500px) {
+  .map-controls { left: 12px; top: 12px; }
+  .map-controls button { width: 42px; height: 42px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .map-status-spinner { animation: none; }
+  .map-fade { transition: none; }
+  .map-pin svg, .map-tip { animation: none; }
 }

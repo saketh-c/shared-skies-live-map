@@ -48,6 +48,13 @@ export default function AlertSignup({ id, lang = "en", zipIndex, initialZip = nu
   const [serverError, setServerError] = useState(null);
   const [slow, setSlow] = useState(false);
 
+  // The form opens below the button that opened it: show it, and move the focus into it.
+  const titleRef = useRef(null);
+  useEffect(() => {
+    titleRef.current?.focus({ preventScroll: true });
+    titleRef.current?.closest(".alerts-signup")?.scrollIntoView({ block: "start" });
+  }, []);
+
   const emailRef = useRef(null);
   const zipRefs = useRef(new Map());
   const adultRef = useRef(null);
@@ -179,7 +186,7 @@ export default function AlertSignup({ id, lang = "en", zipIndex, initialZip = nu
     <section className="alerts-signup" id={id} aria-labelledby={idFor("title")}>
       <div className="alerts-signup-head">
         <div>
-          <h2 className="alerts-h2" id={idFor("title")}>{S("title")}</h2>
+          <h2 className="alerts-h2" id={idFor("title")} ref={titleRef} tabIndex={-1}>{S("title")}</h2>
           {phase !== "done" && <p className="alerts-hint">{S("intro")}</p>}
         </div>
         {onClose && (
@@ -251,7 +258,7 @@ export default function AlertSignup({ id, lang = "en", zipIndex, initialZip = nu
                 const general = i === 0 && errors?.zipsGeneral ? S("err_zip_needed") : null;
                 const errId = idFor(`zip-${row.id}-err`);
                 return (
-                  <div className="alerts-zip-row" key={row.id}>
+                  <div className={`alerts-zip-row${rows.length > 1 ? " can-remove" : ""}`} key={row.id}>
                     <div className="alerts-field">
                       <label className="alerts-label" htmlFor={idFor(`zip-${row.id}`)}>{S("zip_label", n)}</label>
                       <input
@@ -289,7 +296,7 @@ export default function AlertSignup({ id, lang = "en", zipIndex, initialZip = nu
                         ))}
                       </select>
                     </div>
-                    {rows.length > 1 ? (
+                    {rows.length > 1 && (
                       <button
                         type="button"
                         className="alerts-icon-btn"
@@ -301,8 +308,6 @@ export default function AlertSignup({ id, lang = "en", zipIndex, initialZip = nu
                           <line x1="6" y1="6" x2="18" y2="18" />
                         </svg>
                       </button>
-                    ) : (
-                      <span className="alerts-icon-spacer" aria-hidden="true" />
                     )}
                     {err && <p className="alerts-error" id={errId}>{err}</p>}
                     {general && <p className="alerts-error" id={zipsErrId}>{general}</p>}

@@ -2,11 +2,9 @@
 
 .search-bar {
   padding: 12px;
-  background: var(--glass-strong);
+  background: var(--panel);
   border-radius: var(--radius);
   border: 1px solid var(--glass-border-2);
-  backdrop-filter: blur(20px) saturate(140%);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
   box-shadow: var(--shadow-2);
 }
 
@@ -55,12 +53,10 @@
 .search-input-group {
   display: flex;
   gap: 8px;
+  position: relative; /* the list below is as wide as this row, not only the field */
 }
 
-.search-input-wrapper {
-  flex: 1;
-  position: relative;
-}
+.search-input-wrapper { flex: 1; min-width: 0; }
 
 .search-input-icon {
   position: absolute;
@@ -87,8 +83,9 @@
   transition: border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
 }
 .search-input-wrapper input::placeholder {
-  color: var(--text-faint);
+  color: var(--text-dim);
 }
+.search-input-wrapper input:placeholder-shown { text-overflow: ellipsis; }
 .search-input-wrapper input:focus {
   outline: none;
   background: rgba(148, 163, 184, 0.10);
@@ -106,15 +103,16 @@
   top: calc(100% + 6px);
   left: 0;
   right: 0;
-  background: var(--glass-strong);
+  background: var(--panel);
   border: 1px solid var(--glass-border-2);
   border-radius: var(--radius);
-  max-height: 260px;
+  max-height: min(346px, 55vh); /* six places */
   z-index: 2000;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.3) transparent;
   box-shadow: var(--shadow-3);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
   animation: dropIn 140ms var(--ease-out);
 }
 @keyframes dropIn {
@@ -207,7 +205,7 @@
 }
 
 .search-hint {
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--text-dim);
   text-align: center;
   letter-spacing: 0.1px;
@@ -216,8 +214,10 @@
 @media (max-width: 700px) {
   .search-tabs { flex-direction: row; }
   .search-tab { padding: 6px 8px; font-size: 11px; }
-  .search-input-group { flex-direction: column; }
-  .search-input-group button[type="submit"] { width: 100%; }
-  .suggestions-dropdown { max-height: 180px; }
+  .suggestions-dropdown { max-height: 260px; } /* ends above the on-screen keyboard */
 }
 
+/* iPhones zoom the whole page into a field whose text is smaller than this. */
+@media (pointer: coarse) {
+  .search-input-wrapper input { font-size: 16px; }
+}

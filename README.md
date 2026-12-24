@@ -80,11 +80,11 @@ Full results: `models/ablation_ejscreen.json`, per-fold log in `models/ablation_
 
 | Layer | Tech |
 |---|---|
-| Frontend | React + Vite, Leaflet, i18n (EN/ES) |
+| Frontend | React + Vite, MapLibre GL JS (Leaflet where a browser has no WebGL2), i18n (EN/ES) |
 | Backend | FastAPI (Python), served on Render |
 | Hosting | Vercel (frontend) + Render (backend) |
 | Data | PurpleAir API, EPA AirNow (calibration) and EPA AQS (backtest), National Weather Service api.weather.gov (displayed current conditions), Open-Meteo (weather, CC BY 4.0), Copernicus Atmosphere Monitoring Service via Open-Meteo Air Quality, NASA POWER (training weather), NOAA HMS, U.S. Census TIGER (EPA EJScreen: post-hoc analysis and sensor placement only, never a model input) |
-| Maps and search | Stadia Maps basemap (Esri fallback), OpenStreetMap data, Photon and Nominatim geocoding |
+| Maps and search | Stadia Maps basemap (OpenFreeMap as its fallback; Esri on the Leaflet map), OpenStreetMap data, Photon and Nominatim geocoding |
 | ML | scikit-learn, LightGBM, XGBoost, CatBoost, scipy; dimod + dwave-neal for sensor placement |
 
 ## Data notes
@@ -122,7 +122,9 @@ The backend runs on Render's free tier (one uvicorn process, 512 MB RAM, ephemer
 
 **PurpleAir cost.** Measured on 2026-10-20, one statewide pull returned 497 sensors and cost 3,484 points. At a 15-minute refresh that is about 335,000 points a day, or about 10M points a month; the organization balance was about 400M at the time. Raising `PURPLEAIR_CACHE_TTL_MIN` lowers the cost proportionally. Each Render restart also makes one extra pull (the snapshot disk is wiped), and a local server run with the key spends points the same way.
 
-**Cold starts.** The free instance still sleeps or restarts at times, and a cold start (boot, model load, first compute) takes a few minutes. The website does not wait for it. When the API has not answered within 4 seconds, or answers with an error, `frontend/src/App.jsx` draws the map from saved copies on `raw.githubusercontent.com` and labels it with its time. The tract shapes come from `backend/static/texas_all_tracts.geojson` on `main`. The predictions come from the `map-snapshot` tag, which `.github/workflows/map-snapshot.yml` moves to a fresh copy of `/api/texas/predictions` on every push to `main` and on a schedule. Live predictions replace the saved copy as soon as the backend answers.
+**Cold starts.** The free instance still sleeps or restarts at times, and a cold start (boot, model load, first compute) takes a few minutes. The website does not wait for it. When the API has not answered within 2 seconds, or answers with an error, `frontend/src/App.jsx` colors the map from a saved copy of the predictions and labels it with its time. (The tract shapes are part of the website.) That copy is on `raw.githubusercontent.com`, at the `map-snapshot` tag, which `.github/workflows/map-snapshot.yml` moves to a fresh copy of `/api/texas/predictions` on every push to `main` and on a schedule. Live predictions replace the saved copy as soon as the backend answers.
+
+**The map.** `frontend/src/components/map/MapGL.jsx` draws it with MapLibre GL JS on the graphics chip. The engine and the fonts are unmodified copies in `frontend/public/vendor`, each with its license. The tracts are vector tiles in `frontend/public/tracts/v1`, built by `pipeline/tract_tiles` (see its README). Browsers without WebGL2 on a real graphics chip, or where the engine fails, get the earlier Leaflet map (`MapClassic.jsx`), which reads all shapes from `frontend/public/tracts/v1/tracts.json`, a copy of `backend/static/texas_all_tracts.geojson`. Add `?map=classic` or `?map=gl` to the address to choose one. The Alerts tab's area comes from `frontend/src/data/alerts_area.json`, written by `alerts/map_area.py`.
 
 **Health.** `GET /api/health` reads only in-memory state, so it is safe as the health check, and always returns HTTP 200. `status` is `degraded` when the model is not loaded, live neighbor features are not in use, or predictions are older than three refresh intervals. It also reports `purpleair_key_configured`, `live_neighbors`, `predictions_age_min`, `purpleair_age_min`, `refresh_interval_min`, `memory_rss_mb`, the calibration state (`calibration_applied`, `calibration_mae_loo`, `airnow_monitors`, `airnow_window_end`), where the displayed weather came from (`conditions_source`: `nws`, `open-meteo` or `fallback`), the model-input grid times (`weather_grid_fetched_at`, `airquality_fetched_at`) and the per-source `data_sources` block.
 
@@ -159,7 +161,7 @@ python -m pytest
 
 The suite is offline: it needs no PurpleAir key and mocks every outbound call. CI (`.github/workflows/ci.yml`) runs it on Python 3.11 and 3.12 and builds the frontend.
 
-The frontend has its own unit tests (Vitest, in `frontend/src/**/*.test.js`), currently covering the AQI helpers in `utils/aqi.js` and the English/Spanish UI strings in `i18n.js` (`i18n.test.js`):
+The frontend has its own unit tests (Vitest, in `frontend/src/**/*.test.js`), covering the AQI helpers, the English/Spanish UI strings, the Alerts tab's logic, and the map's data, colors, labels, camera and tiles:
 
 ```
 cd frontend && npm ci && npm test

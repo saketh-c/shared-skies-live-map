@@ -163,12 +163,12 @@ function ActiveAlert({ alert, lang, now }) {
 function NoData({ reason, updatedAt, lang, now }) {
   const A = (key, ...args) => t(lang, `alerts.${key}`, ...args);
   const why = reason === "stale" ? A("no_data_stale")
-    : reason === "unavailable" ? A("status_unavailable")
+    : reason === "unavailable" ? "" // the banner above says so
       : A("no_data_body");
   return (
     <div className="alerts-nodata">
       <div className="alerts-nodata-title">{A("no_data_title")}</div>
-      <p className="alerts-text">{`${why} ${A("no_data_airnow")}`}</p>
+      <p className="alerts-text">{`${why} ${A("no_data_airnow")}`.trim()}</p>
       <div><AirNowLink lang={lang} /></div>
       {reason === "stale" && updatedAt && (
         <p className="alerts-hint">{`${A("updated_label")}: ${localStamp(updatedAt, lang, now) ?? ""}`}</p>
@@ -288,8 +288,11 @@ function StatusCard({ zip, status, phase, now, lang, headingRef, onShowSensors }
  * code lookup with that ZIP's current status, and the ZIP codes with an
  * active alert. With ?replay=<event_id> it plays a past event instead.
  * `onShowSensors(highlight)` switches to the map with a ZIP's sensors shown.
+ * While the tab is open the map shows the covered ZIP codes: `mapZip` is the
+ * last one clicked there ({zip, n}, or null), and `onZipSelect(zip)` tells the
+ * map which one is looked up here.
  */
-export default function AlertsTab({ onShowSensors }) {
+export default function AlertsTab({ onShowSensors, mapZip = null, onZipSelect }) {
   const { lang, setLang } = useContext(LanguageContext);
   const A = (key, ...args) => t(lang, `alerts.${key}`, ...args);
   const [init] = useState(initialView);
@@ -299,6 +302,7 @@ export default function AlertsTab({ onShowSensors }) {
   const [replayId, setReplayId] = useState(init.replay);
   const [signupOpen, setSignupOpen] = useState(false);
   const [focusTick, setFocusTick] = useState(0);
+  const [scrollTick, setScrollTick] = useState(0);
   const { status, phase, retry } = useAlertStatus();
   const now = useNow(status);
 
@@ -313,6 +317,7 @@ export default function AlertsTab({ onShowSensors }) {
   };
   const ctaRef = useRef(null);
   const cardHeadingRef = useRef(null);
+  const cardRef = useRef(null);
   const focusCtaRef = useRef(false);
 
   useEffect(() => {
@@ -323,9 +328,25 @@ export default function AlertsTab({ onShowSensors }) {
   // Leaving the tab takes its parameters out of the URL.
   useEffect(() => () => replaceSearch({ open: false }), []);
 
+  useEffect(() => { onZipSelect?.(selectedZip); }, [selectedZip, onZipSelect]);
+
   useEffect(() => {
     if (focusTick) cardHeadingRef.current?.focus();
   }, [focusTick]);
+
+  // A ZIP code clicked on the map: show its status and scroll to it, leaving
+  // the keyboard focus on the map.
+  useEffect(() => {
+    if (!mapZip) return;
+    setReplayId(null);
+    setSelectedZip(mapZip.zip);
+    setZipInput(mapZip.zip);
+    setInputError(null);
+    setScrollTick((n) => n + 1);
+  }, [mapZip]);
+  useEffect(() => {
+    if (scrollTick) cardRef.current?.scrollIntoView({ block: "nearest" });
+  }, [scrollTick]);
 
   useEffect(() => {
     if (!replayId && focusCtaRef.current) {
@@ -350,6 +371,7 @@ export default function AlertsTab({ onShowSensors }) {
     if (check.ok) {
       setSelectedZip(check.zip);
       setInputError(null);
+      setScrollTick((n) => n + 1);
     } else if (!value.trim()) {
       setInputError(null);
     }
@@ -502,15 +524,17 @@ export default function AlertsTab({ onShowSensors }) {
           </div>
 
           {selectedZip && (
-            <StatusCard
-              zip={selectedZip}
-              status={status}
-              phase={phase}
-              now={now}
-              lang={lang}
-              headingRef={cardHeadingRef}
-              onShowSensors={showSensors}
-            />
+            <div className="alerts-card-anchor" ref={cardRef}>
+              <StatusCard
+                zip={selectedZip}
+                status={status}
+                phase={phase}
+                now={now}
+                lang={lang}
+                headingRef={cardHeadingRef}
+                onShowSensors={showSensors}
+              />
+            </div>
           )}
 
           {status && (

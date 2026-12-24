@@ -1,18 +1,29 @@
-import { useEffect, useState, useCallback, useRef, useMemo, createContext, lazy, Suspense } from "react";
+import { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo, createContext, Suspense } from "react";
+import { flushSync } from "react-dom";
 import MapView from "./components/MapView.jsx";
+import { warmAlertsArea } from "./components/map/MapGL.jsx";
+import { preloadAlertsArea } from "./components/map/alertsArea.js";
 import SidePanel from "./components/SidePanel.jsx";
+import SidebarHeader from "./components/SidebarHeader.jsx";
 import SearchBar from "./components/SearchBar.jsx";
+import { lazyPart, LoadGuard } from "./components/LoadGuard.jsx";
 import { findNearestTract } from "./utils/geo.js";
 import { t } from "./i18n.js";
 
 // Code-split the heavy / less-used tabs so the initial bundle stays small.
-const SensorPlacement = lazy(() => import("./components/SensorPlacement.jsx"));
-const AirQualityGuide = lazy(() => import("./components/AirQualityGuide.jsx"));
-const AlertsTab = lazy(() => import("./components/alerts/AlertsTab.jsx"));
+const SensorPlacement = lazyPart(() => import("./components/SensorPlacement.jsx"));
+const AirQualityGuide = lazyPart(() => import("./components/AirQualityGuide.jsx"));
+const AlertsTab = lazyPart(() => import("./components/alerts/AlertsTab.jsx"));
 
-const preloadSensorPlacement = () => import("./components/SensorPlacement.jsx");
-const preloadAirQualityGuide = () => import("./components/AirQualityGuide.jsx");
-const preloadAlertsTab = () => import("./components/alerts/AlertsTab.jsx");
+const ignore = () => {};
+const preloadSensorPlacement = () => import("./components/SensorPlacement.jsx").catch(ignore);
+const preloadAirQualityGuide = () => import("./components/AirQualityGuide.jsx").catch(ignore);
+// The map flies to the covered area when this tab opens; both get a head start.
+const preloadAlertsTab = () => {
+  import("./components/alerts/AlertsTab.jsx").catch(ignore);
+  warmAlertsArea();
+};
+const ALERTS_PRELOAD_AFTER_MS = 4000;
 
 // Links into Shared Skies Alerts (?tab=alerts, optionally &zip=75212, or
 // ?replay=<event_id>) open the Alerts tab; the tab keeps those parameters in
@@ -37,22 +48,22 @@ const POLL_MS = 5 * 60 * 1000;
 // few minutes, so back off quickly at first and then settle at one attempt
 // per minute.
 const RETRY_DELAYS_MS = [2000, 5000, 15000, 30000, 60000];
+// Failures in a row, with nothing to draw, after which the map says that it could not load.
+const UNREACHABLE_AFTER = 4;
 const retryDelay = (attempt) => RETRY_DELAYS_MS[Math.min(attempt, RETRY_DELAYS_MS.length - 1)];
-// Failures before the map overlay stops saying "waking up" and says "error".
-const GEOJSON_WAKING_ATTEMPTS = 4;
-// While the backend is waking up, the map is drawn from saved copies instead of
-// a loading screen: the tract shapes from the repo (the same file the backend
-// serves) and the predictions from the map-snapshot tag, which
-// .github/workflows/map-snapshot.yml keeps current. Live predictions replace
-// the saved ones as soon as the backend answers.
-const RAW_REPO = "https://raw.githubusercontent.com/saketh-c/shared-skies-live-map";
-const SAVED_GEOJSON_URL = `${RAW_REPO}/main/backend/static/texas_all_tracts.geojson`;
-const SAVED_PREDICTIONS_URL = `${RAW_REPO}/map-snapshot/predictions.json`;
+// While the backend is waking up, the map is drawn from a saved copy of the
+// predictions instead of a loading screen (the tract shapes come with the site
+// itself). .github/workflows/map-snapshot.yml keeps the copy current; live
+// predictions replace it as soon as the backend answers.
+const SAVED_PREDICTIONS_URL =
+  "https://raw.githubusercontent.com/saketh-c/shared-skies-live-map/map-snapshot/predictions.json";
 // An awake backend starts answering in well under a second.
-const SAVED_COPY_AFTER_MS = 4000;
+const SAVED_COPY_AFTER_MS = 1800;
 // The first sensor-placement solve after a cold start can outlast the gateway.
 const QUANTUM_RETRY_DELAYS_MS = [5000, 15000, 30000];
 const VISIT_KEY = "ssi_visit_sent";
+const NO_TRACTS = [];
+const TABS = ["map", "quantum", "guide", "alerts"]; // in the order shown
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -76,8 +87,6 @@ export default function App() {
   const [predictions, setPredictions] = useState(null);
   // True while `predictions` is the saved copy rather than live data.
   const [showingSaved, setShowingSaved] = useState(false);
-  const [geojson, setGeojson] = useState(null);
-  const [geojsonStatus, setGeojsonStatus] = useState("loading");
   // Store only the geoid; the tract itself is derived from the latest
   // predictions so a background refresh updates the open tract too.
   const [selectedGeoid, setSelectedGeoid] = useState(null);
@@ -85,14 +94,20 @@ export default function App() {
   const [weatherLoading, setWeatherLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
+  const [unreachable, setUnreachable] = useState(false);
   const [activeTab, setActiveTab] = useState(initialTab);
   // A ZIP code's sensors shown on the map from the Alerts tab
   // ({zip, sensors, bbox, ...}); cleared when the map tab is left.
   const [alertHighlight, setAlertHighlight] = useState(null);
+  // The ZIP code looked up in the Alerts tab, outlined on the map, and the last
+  // one clicked on the map, which the tab then looks up ({zip, n}).
+  const [alertZip, setAlertZip] = useState(null);
+  const [pickedZip, setPickedZip] = useState(null);
   const mapTabRef = useRef(null);
+  const sidebarRef = useRef(null);
   const [searchMarker, setSearchMarker] = useState(null);
-  const [searchExpanded, setSearchExpanded] = useState(false);
-  const mapRef = useRef(null);
+  const [searchExpanded, setSearchExpanded] = useState(false); // small screens: the search box is open
+  const [panelTall, setPanelTall] = useState(false); // phones: the panel fills the screen
   const [visitCount, setVisitCount] = useState(null);
 
   const predictionsRef = useRef(null);
@@ -100,12 +115,7 @@ export default function App() {
   const predAttemptRef = useRef(0);
   const predInFlightRef = useRef(false);
   const lastFetchRef = useRef(0); // client time of the last successful poll
-  const geoTimerRef = useRef(null);
-  const geoAttemptRef = useRef(0);
-  const geoInFlightRef = useRef(false);
-  const geoLoadedRef = useRef(false);
-  const geoRespondedRef = useRef(false); // the backend has started sending shapes
-  const geoCtrlRef = useRef(null);
+  const liveRespondedRef = useRef(false); // the backend has started sending predictions
   const liveLoadedRef = useRef(false);
   const savedCopyRef = useRef("idle"); // idle -> loading -> done (once per page load)
   const weatherCtrlRef = useRef(null);
@@ -133,74 +143,25 @@ export default function App() {
 
   useEffect(() => { predictionsRef.current = predictions; }, [predictions]);
 
-  // Draws the map from the saved copies when the backend is slow to answer or
+  // Draws the map from the saved copy when the backend is slow to answer or
   // failing. Runs at most once per page load; the live requests keep retrying
   // meanwhile, and whatever live data arrives wins.
   const loadSavedCopy = useCallback(async () => {
-    if (savedCopyRef.current !== "idle") return;
-    const needPredictions = !liveLoadedRef.current;
-    const needShapes = !geoLoadedRef.current && !geoRespondedRef.current;
-    if (!needPredictions && !needShapes) return;
+    if (savedCopyRef.current !== "idle" || liveRespondedRef.current) return;
     savedCopyRef.current = "loading";
-    const getJson = async (url) => {
-      const res = await fetch(url);
+    try {
+      const res = await fetch(SAVED_PREDICTIONS_URL);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return res.json();
-    };
-    const [saved, shapes] = await Promise.allSettled([
-      needPredictions ? getJson(SAVED_PREDICTIONS_URL) : null,
-      needShapes ? getJson(SAVED_GEOJSON_URL) : null,
-    ]);
-    if (shapes.status === "fulfilled" && shapes.value?.features?.[0]?.geometry && !geoLoadedRef.current) {
-      geoLoadedRef.current = true;
-      clearTimeout(geoTimerRef.current);
-      geoCtrlRef.current?.abort();
-      setGeojson(shapes.value);
-      setGeojsonStatus("ready");
-    }
-    const data = saved.status === "fulfilled" ? saved.value : null;
-    if (data?.tracts?.length > 0 && data.generated_at && !liveLoadedRef.current) {
-      setPredictions(data);
-      setShowingSaved(true);
-    }
-    for (const r of [saved, shapes]) {
-      if (r.status === "rejected") console.warn("Saved map copy unavailable:", r.reason?.message);
+      const data = await res.json();
+      if (data?.tracts?.length > 0 && data.generated_at && !liveLoadedRef.current) {
+        setPredictions(data);
+        setShowingSaved(true);
+      }
+    } catch (e) {
+      console.warn("Saved map copy unavailable:", e?.message);
     }
     savedCopyRef.current = "done";
   }, []);
-
-  const fetchGeojson = useCallback(async () => {
-    if (geoLoadedRef.current || geoInFlightRef.current) return;
-    geoInFlightRef.current = true;
-    clearTimeout(geoTimerRef.current);
-    const ctrl = new AbortController();
-    geoCtrlRef.current = ctrl;
-    try {
-      const res = await fetch(`${API_BASE}/api/texas/tracts/geojson`, { signal: ctrl.signal });
-      if (!res.ok) throw new Error(`GeoJSON error ${res.status}`);
-      // The server is awake and sending shapes; the saved copy isn't needed.
-      geoRespondedRef.current = true;
-      const data = await res.json();
-      if (!(data.features?.length > 0 && data.features[0].geometry)) {
-        throw new Error("GeoJSON has no tract geometry");
-      }
-      if (geoLoadedRef.current) return; // the saved copy (same shapes) got there first
-      geoLoadedRef.current = true;
-      setGeojson(data);
-      setGeojsonStatus("ready");
-    } catch (e) {
-      geoRespondedRef.current = false;
-      if (geoLoadedRef.current) return; // aborted because the saved copy loaded
-      const attempt = geoAttemptRef.current++;
-      console.warn(`Tract GeoJSON failed (attempt ${attempt + 1}), retrying:`, e.message);
-      setGeojsonStatus(attempt + 1 < GEOJSON_WAKING_ATTEMPTS ? "retrying" : "error");
-      geoTimerRef.current = setTimeout(fetchGeojson, retryDelay(attempt));
-      loadSavedCopy();
-    } finally {
-      geoInFlightRef.current = false;
-      if (geoCtrlRef.current === ctrl) geoCtrlRef.current = null;
-    }
-  }, [loadSavedCopy]);
 
   const fetchPredictions = useCallback(async () => {
     if (predInFlightRef.current) return;
@@ -211,24 +172,26 @@ export default function App() {
     try {
       const res = await fetch(`${API_BASE}/api/texas/predictions`);
       if (!res.ok) throw new Error(`API error ${res.status}`);
+      // The server is awake and sending; the saved copy isn't needed.
+      liveRespondedRef.current = true;
       const data = await res.json();
       ok = true;
       liveLoadedRef.current = true;
       lastFetchRef.current = Date.now();
       predAttemptRef.current = 0;
       // Most polls return the batch we already have; keeping the old object
-      // avoids restyling every tract polygon for nothing. A saved copy of the
-      // same batch is the same data.
+      // avoids recoloring every tract for nothing. A saved copy of the same
+      // batch is the same data.
       setPredictions((prev) => (prev && prev.generated_at === data.generated_at ? prev : data));
       setShowingSaved(false);
       setError(null);
-      // A successful poll means the server is awake, so retry the tract
-      // shapes now instead of waiting out the backoff.
-      if (!geoLoadedRef.current) fetchGeojson();
+      setUnreachable(false);
     } catch (e) {
       console.error("Failed to fetch predictions:", e);
+      if (!liveLoadedRef.current) liveRespondedRef.current = false;
       predAttemptRef.current += 1;
       setError(e.message);
+      setUnreachable(predAttemptRef.current >= UNREACHABLE_AFTER);
       if (!liveLoadedRef.current) loadSavedCopy();
     } finally {
       predInFlightRef.current = false;
@@ -241,11 +204,10 @@ export default function App() {
         ok ? POLL_MS : retryDelay(predAttemptRef.current - 1),
       );
     }
-  }, [fetchGeojson, loadSavedCopy]);
+  }, [loadSavedCopy]);
 
   useEffect(() => {
     fetchPredictions();
-    fetchGeojson();
     const savedCopyTimer = setTimeout(loadSavedCopy, SAVED_COPY_AFTER_MS);
     const onVisibility = () => {
       clearTimeout(predTimerRef.current);
@@ -258,10 +220,9 @@ export default function App() {
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
       clearTimeout(predTimerRef.current);
-      clearTimeout(geoTimerRef.current);
       clearTimeout(savedCopyTimer);
     };
-  }, [fetchPredictions, fetchGeojson, loadSavedCopy]);
+  }, [fetchPredictions, loadSavedCopy]);
 
   // Count a visit at most once per browser session; later loads in the same
   // session only read the total. Re-tried once live predictions arrive (the
@@ -292,6 +253,20 @@ export default function App() {
       }
     })();
   }, [liveLoaded]);
+
+  // Once the page has settled, fetch what the Alerts tab needs in a quiet moment:
+  // a phone gives no warning before a tap, and the map's flight starts with it.
+  useEffect(() => {
+    if (!predictionsLoaded || navigator.connection?.saveData) return undefined;
+    const timer = setTimeout(() => {
+      const whenIdle = window.requestIdleCallback ?? ((fn) => fn());
+      whenIdle(() => {
+        import("./components/alerts/AlertsTab.jsx").catch(ignore);
+        preloadAlertsArea();
+      });
+    }, ALERTS_PRELOAD_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [predictionsLoaded]);
 
   const tractsByGeoid = useMemo(() => {
     const m = new Map();
@@ -369,14 +344,10 @@ export default function App() {
   }, []);
 
   const handleTabChange = useCallback((tab) => {
-    if (!document.startViewTransition) {
-      setActiveTab(tab);
-    } else {
-      document.startViewTransition(() => {
-        setActiveTab(tab);
-      });
-    }
+    setActiveTab(tab);
+    setPanelTall(false);
     if (tab !== "map") setAlertHighlight(null);
+    if (tab !== "alerts") setPickedZip(null);
     if (tab === "quantum" && !quantumData && !quantumLoading) fetchQuantumData();
   }, [quantumData, quantumLoading, fetchQuantumData]);
 
@@ -385,15 +356,42 @@ export default function App() {
   // that had it disappears with the Alerts tab.
   const handleShowAlertSensors = useCallback((highlight) => {
     if (!highlight) return;
+    handleDeselect(); // the panel would go on showing a tract from another place
     setAlertHighlight(highlight);
     handleTabChange("map");
     mapTabRef.current?.focus();
-  }, [handleTabChange]);
+  }, [handleTabChange, handleDeselect]);
+
+  // Every tab starts at its top, and so does a tract picked on the Map tab. The
+  // Sensors list keeps its place while its rows are tried one by one.
+  const panelView = activeTab === "map" ? `map ${selectedGeoid ?? ""}` : activeTab;
+  useLayoutEffect(() => {
+    sidebarRef.current?.scrollTo({ top: 0, behavior: "instant" });
+  }, [panelView]);
+
+  // On small screens the open search box closes when anything else is touched, or with Escape.
+  useEffect(() => {
+    if (!searchExpanded) return undefined;
+    const close = (e) => {
+      const outside = e.type === "keydown" ? e.key === "Escape" : !e.target.closest?.(".map-search-overlay, .mobile-search-toggle");
+      if (outside) setSearchExpanded(false);
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [searchExpanded]);
 
   const clearAlertHighlight = useCallback(() => setAlertHighlight(null), []);
+  const handleAlertZipPick = useCallback((zip) => {
+    setPickedZip((prev) => ({ zip, n: (prev?.n ?? 0) + 1 }));
+  }, []);
 
   const handleViewSensor = useCallback((sensor) => {
     if (sensor?.lat && sensor?.lon) {
+      setPanelTall(false);
       setSearchMarker({ lat: sensor.lat, lon: sensor.lon });
       handleTractSelect(sensor.geoid);
     }
@@ -425,6 +423,23 @@ export default function App() {
     selectNearestTract(coords);
   }, [predictions, selectNearestTract]);
 
+  // One Tab stop for the four tabs; the arrow keys move between them.
+  const onTabKey = (e) => {
+    const i = TABS.indexOf(activeTab);
+    const n = TABS.length;
+    const next = { ArrowRight: TABS[(i + 1) % n], ArrowLeft: TABS[(i + n - 1) % n], Home: TABS[0], End: TABS[n - 1] }[e.key];
+    if (!next) return;
+    e.preventDefault();
+    handleTabChange(next);
+    e.currentTarget.children[TABS.indexOf(next)].focus();
+  };
+
+  const toggleSearch = () => {
+    // Drawn at once, so that the field can take the focus inside the tap: iPhones open the keyboard only then.
+    flushSync(() => setSearchExpanded((v) => !v));
+    document.querySelector(".map-search-overlay.expanded input")?.focus();
+  };
+
   const localWeatherForTract =
     localWeather && localWeather.geoid === selectedGeoid ? localWeather.weather : null;
 
@@ -438,13 +453,14 @@ export default function App() {
 
   return (
     <LanguageContext.Provider value={langCtx}>
-      <div className="app-layout">
-        <div className="sidebar">
-          <div className="sidebar-tabs" role="tablist" aria-label={t(lang, "tabs.aria")}>
+      <div className={`app-layout${panelTall ? " is-tall" : ""}${searchExpanded ? " is-searching" : ""}`} data-tab={activeTab}>
+        <div className="sidebar" ref={sidebarRef}>
+          <div className="sidebar-tabs" role="tablist" aria-label={t(lang, "tabs.aria")} onKeyDown={onTabKey}>
             <button
               ref={mapTabRef}
               role="tab"
               aria-selected={activeTab === "map"}
+              tabIndex={activeTab === "map" ? 0 : -1}
               className={`sidebar-tab${activeTab === "map" ? " active" : ""}`}
               onClick={() => handleTabChange("map")}
             >
@@ -453,6 +469,7 @@ export default function App() {
             <button
               role="tab"
               aria-selected={activeTab === "quantum"}
+              tabIndex={activeTab === "quantum" ? 0 : -1}
               className={`sidebar-tab${activeTab === "quantum" ? " active" : ""}`}
               onClick={() => handleTabChange("quantum")}
               onMouseEnter={preloadSensorPlacement}
@@ -462,6 +479,7 @@ export default function App() {
             <button
               role="tab"
               aria-selected={activeTab === "guide"}
+              tabIndex={activeTab === "guide" ? 0 : -1}
               className={`sidebar-tab${activeTab === "guide" ? " active" : ""}`}
               onClick={() => handleTabChange("guide")}
               onMouseEnter={preloadAirQualityGuide}
@@ -471,9 +489,11 @@ export default function App() {
             <button
               role="tab"
               aria-selected={activeTab === "alerts"}
+              tabIndex={activeTab === "alerts" ? 0 : -1}
               className={`sidebar-tab${activeTab === "alerts" ? " active" : ""}`}
               onClick={() => handleTabChange("alerts")}
-              onMouseEnter={preloadAlertsTab}
+              onPointerEnter={preloadAlertsTab}
+              onFocus={preloadAlertsTab}
             >
               {t(lang, "tabs.alerts")}
             </button>
@@ -490,36 +510,50 @@ export default function App() {
               error={error}
               statewide={true}
               visitCount={visitCount}
+              saved={showingSaved}
             />
           )}
 
-          {activeTab === "quantum" && (
-            <Suspense fallback={<TabFallback />}>
-              <SensorPlacement
-                quantumData={quantumData}
-                loading={quantumLoading}
-                error={quantumError}
-                onRetry={fetchQuantumData}
-                onViewSensor={handleViewSensor}
-                selectedTract={selectedTract}
-                onDeselect={handleDeselect}
-                visitCount={visitCount}
-              />
-            </Suspense>
-          )}
-
-          {activeTab === "guide" && (
-            <Suspense fallback={<TabFallback />}>
-              <AirQualityGuide calibrated={predictions?.calibration != null} />
-            </Suspense>
-          )}
-
-          {activeTab === "alerts" && (
-            <Suspense fallback={<TabFallback />}>
-              <AlertsTab onShowSensors={handleShowAlertSensors} />
-            </Suspense>
+          {activeTab !== "map" && (
+            <LoadGuard key={activeTab} lang={lang}>
+              <Suspense fallback={<>{activeTab !== "alerts" && <SidebarHeader visitCount={visitCount} />}<TabFallback /></>}>
+                {activeTab === "quantum" && (
+                  <SensorPlacement
+                    quantumData={quantumData}
+                    loading={quantumLoading}
+                    error={quantumError}
+                    onRetry={fetchQuantumData}
+                    onViewSensor={handleViewSensor}
+                    selectedTract={selectedTract}
+                    onDeselect={handleDeselect}
+                    visitCount={visitCount}
+                  />
+                )}
+                {activeTab === "guide" && (
+                  <>
+                    <SidebarHeader visitCount={visitCount} />
+                    <AirQualityGuide calibrated={predictions?.calibration != null} />
+                  </>
+                )}
+                {activeTab === "alerts" && (
+                  <AlertsTab onShowSensors={handleShowAlertSensors} mapZip={pickedZip} onZipSelect={setAlertZip} />
+                )}
+              </Suspense>
+            </LoadGuard>
           )}
         </div>
+
+        <button
+          type="button"
+          className="panel-grip"
+          aria-expanded={panelTall}
+          aria-label={t(lang, panelTall ? "panel_less" : "panel_more")}
+          onClick={() => setPanelTall((v) => !v)}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <polyline points={panelTall ? "6 15 12 9 18 15" : "6 9 12 15 18 9"} />
+          </svg>
+        </button>
 
         <div className="map-wrapper">
           <button
@@ -527,7 +561,7 @@ export default function App() {
             className="mobile-search-toggle"
             aria-label={t(lang, searchExpanded ? "search.close" : "search.open")}
             aria-expanded={searchExpanded}
-            onClick={() => setSearchExpanded((v) => !v)}
+            onClick={toggleSearch}
           >
             {searchExpanded ? (
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -545,10 +579,7 @@ export default function App() {
             <SearchBar onSearch={handleSearch} predictionsReady={predictionsLoaded} />
           </div>
           <MapView
-            ref={mapRef}
-            geojson={geojson}
-            geojsonStatus={geojsonStatus}
-            predictions={predictions?.tracts ?? []}
+            predictions={predictions?.tracts ?? NO_TRACTS}
             onTractSelect={handleTractSelect}
             onBackgroundClick={handleDeselect}
             selectedGeoid={selectedGeoid}
@@ -562,6 +593,10 @@ export default function App() {
             liveLayersSupported={liveLayersSupported}
             alertHighlight={alertHighlight}
             onClearAlertHighlight={clearAlertHighlight}
+            alertZip={alertZip}
+            onAlertZipPick={handleAlertZipPick}
+            live={liveLoaded}
+            unreachable={unreachable}
           />
         </div>
       </div>

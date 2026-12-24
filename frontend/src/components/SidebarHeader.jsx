@@ -1,12 +1,13 @@
 import { useContext } from "react";
 import { LanguageContext } from "../App";
 import { t } from "../i18n";
+import { tractNumber } from "./map/tractTiles.js";
 
 /**
- * Shared sidebar header used by both the Map tab (SidePanel) and the Sensors
- * tab (SensorPlacement). Renders the brand row, the visit counter, the tagline
- * (which morphs into the selected-tract identifier), and the EN | ES language
- * toggle. When a tract is selected, a back button appears to deselect.
+ * Sidebar header of the Map, Sensors and Guide tabs. Renders the brand row, the
+ * visit counter, the tagline (which morphs into the selected-tract identifier),
+ * and the EN | ES language toggle. When a tract is selected, a back button
+ * appears to deselect. Small screens show it as one line (App.css).
  */
 export default function SidebarHeader({ selectedTract, visitCount, onDeselect, statewide = true }) {
   const { lang, setLang } = useContext(LanguageContext);
@@ -57,8 +58,8 @@ export default function SidebarHeader({ selectedTract, visitCount, onDeselect, s
       </div>
       <div className="brand-tagline">
         {selectedTract
-          ? `${lang === "es" ? "Tracto" : "Tract"} ${selectedTract.geoid?.slice(-6)}${countyName ? ` · ${countyName}` : ""}`
-          : t(lang, "brand_tagline_all")}
+          ? `${lang === "es" ? "Tracto" : "Tract"} ${tractNumber(selectedTract.geoid)}${countyName ? ` · ${countyName}` : ""}`
+          : <>{displayName}<span className="tagline-more"> · {t(lang, "brand_tagline_level")}</span></>}
       </div>
 
       <div className="lang-toggle-wrap">

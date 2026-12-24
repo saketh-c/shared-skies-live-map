@@ -3,6 +3,7 @@ import { LanguageContext } from "../App";
 import { t } from "../i18n";
 import SidebarHeader from "./SidebarHeader.jsx";
 import { inTexas } from "../utils/texas.js";
+import { tractNumber } from "./map/tractTiles.js";
 
 // The live sensor list the optimizer gets covers a box around Texas that
 // reaches into neighboring states and Mexico; the map draws only the sensors
@@ -150,6 +151,12 @@ export default function SensorPlacement({
   const quantum = quantumData?.methods?.quantum_annealing;
   if (!quantum) return sharedHeader;
 
+  // The picked row stays in view when a phone's panel gives the screen back to the map.
+  const pick = (sensor, row) => {
+    onViewSensor?.(sensor);
+    requestAnimationFrame(() => row.scrollIntoView({ block: "nearest" }));
+  };
+
   const quantumCov = quantum.coverage || {};
   const quantumTracts = quantum.selected_tracts || [];
   const ejQuartiles = quantumCov.coverage_by_ej_quartile || {};
@@ -260,20 +267,24 @@ export default function SensorPlacement({
           const county = s.county ? s.county.replace(/ County$/i, "") : "";
           return (
             <div
-              className="qm-sensor-item"
+              className={`qm-sensor-item${selectedTract?.geoid === s.geoid ? " is-selected" : ""}`}
               key={s.geoid}
-              onClick={() => onViewSensor?.(s)}
+              onClick={(e) => pick(s, e.currentTarget)}
               role="button"
               tabIndex={0}
-              onKeyDown={(e) => e.key === "Enter" && onViewSensor?.(s)}
-              aria-label={t(lang, "quantum.view_tract", s.geoid?.slice(-6), county)}
+              onKeyDown={(e) => {
+                if (e.key !== "Enter" && e.key !== " ") return;
+                e.preventDefault(); // the space bar would scroll the list
+                pick(s, e.currentTarget);
+              }}
+              aria-label={t(lang, "quantum.view_tract", tractNumber(s.geoid), county)}
             >
               <div className="qm-sensor-rank" data-num>#{s.placement_rank}</div>
               <div className="qm-sensor-info">
                 <div className="qm-sensor-geoid" data-num>
-                  {t(lang, "census_tract_prefix")} {s.geoid?.slice(-6)}
+                  {t(lang, "census_tract_prefix")} {tractNumber(s.geoid)}
                 </div>
-                <div className="qm-sensor-county">{county} {t(lang, "tooltip.county_suffix")}</div>
+                <div className="qm-sensor-county">{t(lang, "tooltip.county_name", county)}</div>
               </div>
               <div className="qm-sensor-scores">
                 <div className="qm-sensor-score-row">
@@ -307,7 +318,7 @@ export default function SensorPlacement({
         })}
       </div>
 
-      <div style={{ padding: "0 22px", display: "flex", flexDirection: "column", gap: 12 }}>
+      <div className="qm-notes">
         <div className="guide-explainer">
           <h4>{t(lang, "quantum.tab_intro_title")}</h4>
           {t(lang, "quantum.tab_intro_body", {

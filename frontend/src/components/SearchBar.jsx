@@ -27,6 +27,9 @@ async function fetchGeocode(query, mode, lang, signal) {
   return Array.isArray(results) ? results : [];
 }
 
+/** Where a suggestion is, without repeating its name: "Travis County, Texas" under "Austin". */
+const placeOf = ({ name, display_name: full }) => (name && full.startsWith(`${name}, `) ? full.slice(name.length + 2) : full);
+
 const PinIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
@@ -189,12 +192,12 @@ export default function SearchBar({ onSearch, predictionsReady = true }) {
   // like every mainstream map search box.
   const handleInputKeyDown = (e) => {
     if (searchType !== "address" || !showSuggestions || suggestions.length === 0) return;
-    if (e.key === "ArrowDown") {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
-      setActiveIndex((i) => (i + 1) % suggestions.length);
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setActiveIndex((i) => (i <= 0 ? suggestions.length - 1 : i - 1));
+      const n = suggestions.length;
+      const next = e.key === "ArrowDown" ? (activeIndex + 1) % n : (activeIndex <= 0 ? n : activeIndex) - 1;
+      setActiveIndex(next);
+      document.getElementById(`place-${next}`)?.scrollIntoView({ block: "nearest" });
     } else if (e.key === "Escape") {
       setShowSuggestions(false);
       setActiveIndex(-1);
@@ -263,9 +266,14 @@ export default function SearchBar({ onSearch, predictionsReady = true }) {
     }
   };
 
+  // Nothing to say about an empty field: "not found" is for something that was typed.
+  const typed = searchInput.trim();
+  const listOpen = searchType === "address" && showSuggestions && typed.length >= MIN_SUGGEST_LEN &&
+    (suggestions.length > 0 || suggestLoading || (!suggestUnavailable && suggestionsFor === typed));
+
   return (
     <div className="search-bar" ref={searchRef}>
-      <form onSubmit={handleSearch}>
+      <form onSubmit={handleSearch} noValidate>
         <div className="search-tabs" role="tablist">
           <button
             type="button"
@@ -303,30 +311,32 @@ export default function SearchBar({ onSearch, predictionsReady = true }) {
               onChange={(e) => { setSearchInput(e.target.value); setInfo(""); }}
               onFocus={() => searchType === "address" && setShowSuggestions(true)}
               onKeyDown={handleInputKeyDown}
-              required
               autoComplete="off"
+              enterKeyHint="search"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded={listOpen}
+              aria-controls={listOpen ? "place-list" : undefined}
+              aria-activedescendant={listOpen && activeIndex >= 0 ? `place-${activeIndex}` : undefined}
               aria-label={searchType === "address"
                 ? t(lang, "search.placeholder_address")
-                : t(lang, "search.placeholder_coords")}
+                : `${t(lang, "search.label_coords")} (${t(lang, "search.placeholder_coords")})`}
             />
 
-            {searchType === "address" && showSuggestions &&
-              (suggestions.length > 0 || suggestLoading ||
-                (!suggestUnavailable && suggestionsFor === searchInput.trim())) && (
-              <div className="suggestions-dropdown" role="listbox">
+            {listOpen && (
+              <div className="suggestions-dropdown" id="place-list" role="listbox" aria-label={t(lang, "search.address_tab")}>
                 {suggestions.map((s, idx) => (
                   <div
                     key={`${s.lat},${s.lon},${idx}`}
                     className={`suggestion-item${idx === activeIndex ? " active" : ""}`}
+                    id={`place-${idx}`}
                     role="option"
                     aria-selected={idx === activeIndex}
-                    tabIndex={0}
                     onClick={() => handleSuggestionClick(s)}
                     onMouseEnter={() => setActiveIndex(idx)}
-                    onKeyDown={(e) => e.key === "Enter" && handleSuggestionClick(s)}
                   >
                     <div className="suggestion-name">{s.name || s.display_name.split(",")[0]}</div>
-                    <div className="suggestion-address">{s.display_name}</div>
+                    <div className="suggestion-address">{placeOf(s)}</div>
                   </div>
                 ))}
                 {suggestions.length === 0 && (

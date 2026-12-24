@@ -34,6 +34,12 @@ for (let i = 0; i < N; i++) {
   if (lat > maxLat) maxLat = lat;
 }
 
+/** The same outline as GeoJSON, for the map's place names. */
+export const TEXAS_POLYGON = {
+  type: "Polygon",
+  coordinates: [Array.from({ length: N + 1 }, (_, i) => [RING[2 * (i % N)], RING[2 * (i % N) + 1]])],
+};
+
 const isFiniteNumber = (v) => typeof v === "number" && Number.isFinite(v);
 
 export function inTexas(lat, lon) {

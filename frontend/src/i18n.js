@@ -23,7 +23,7 @@ function esA(place) {
 
 const TRANSLATIONS = {
   en: {
-    brand_tagline_all: "All of Texas · Census Tract Level",
+    brand_tagline_level: "Census Tract Level",
     back_to: (name) => `Back to ${name}`,
     current_pm25: "Predicted PM2.5 · 24-hr avg",
     current_conditions: "Current Conditions",
@@ -47,7 +47,17 @@ const TRANSLATIONS = {
     map_waking_server: "Waking up the server. This can take a few minutes; the map will appear on its own.",
     map_showing_saved: (time) => `Showing the saved map from ${time} while the server wakes up. Live data will load on its own.`,
     map_tracts_error: "Couldn't load the tract map. Retrying...",
+    part_failed: "This part of the page didn't load, most likely because of the connection.",
+    part_reload: "Reload the page",
     legend_toggle_aria: "Show or hide the legend",
+    panel_more: "Show the whole panel",
+    panel_less: "Show the map",
+    map_aria: "Map of PM2.5 by census tract in Texas",
+    map_controls_aria: "Map controls",
+    map_zoom_in: "Zoom in",
+    map_zoom_out: "Zoom out",
+    map_home: "Show all of Texas",
+    map_home_alerts: "Show the whole alerts area",
     lang_selector_aria: "Language",
     tabs: {
       aria: "Tabs",
@@ -121,8 +131,9 @@ const TRANSLATIONS = {
     search: {
       address_tab: "Address",
       coordinates_tab: "Coordinates",
-      placeholder_address: "Enter address (e.g., Austin, TX)",
-      placeholder_coords: "Latitude, Longitude (e.g., 30.2672, -97.7431)",
+      placeholder_address: "Enter address or city",
+      placeholder_coords: "e.g. 30.2672, -97.7431",
+      label_coords: "Latitude, longitude",
       search_button: "Search",
       searching: "Searching...",
       loading: "Loading...",
@@ -141,7 +152,7 @@ const TRANSLATIONS = {
       hint_coords: "Enter latitude and longitude separated by comma",
     },
     tooltip: {
-      county_suffix: "County",
+      county_name: (name) => `${name} County`,
       updating: "Updating...",
       aqi_label: "AQI",
       modeled_note: "Model prediction · 24-hr average",
@@ -247,7 +258,7 @@ const TRANSLATIONS = {
       retry: "Try again",
       lookup_title: "Check a ZIP code",
       lookup_label: "Dallas County ZIP code",
-      lookup_placeholder: "e.g. 75212",
+      lookup_placeholder: "75212",
       lookup_button: "Check",
       lookup_hint: (n) => `Any of the ${n} ZIP codes in Dallas County.`,
       err_zip: {
@@ -310,6 +321,8 @@ const TRANSLATIONS = {
       map_sensor_title: (id) => `PurpleAir sensor ${id}`,
       map_sensor_used: (place) => `Used for ${place}`,
       map_sensor_nearest: (place, km) => `Closest sensor to ${place}, about ${km} km away`,
+      map_zip_hint: "Click to see its current air",
+      map_area_legend: "Area covered by alerts",
       signup: {
         title: "Get air alerts by email",
         intro: "Choose up to 3 Dallas County ZIP codes. We email you when the air there is likely to turn unhealthy or a nearby sensor already shows it, and again when it improves.",
@@ -413,7 +426,7 @@ const TRANSLATIONS = {
     },
   },
   es: {
-    brand_tagline_all: "Todo Texas · Nivel de tracto censal",
+    brand_tagline_level: "Nivel de tracto censal",
     back_to: (name) => `Volver a ${name}`,
     current_pm25: "PM2.5 previsto · media 24 h",
     current_conditions: "Condiciones actuales",
@@ -437,7 +450,17 @@ const TRANSLATIONS = {
     map_waking_server: "Activando el servidor. Esto puede tardar unos minutos; el mapa aparecerá automáticamente.",
     map_showing_saved: (time) => `Mostrando el mapa guardado (${time}) mientras se activa el servidor. Los datos en vivo se cargarán automáticamente.`,
     map_tracts_error: "No se pudo cargar el mapa de tractos. Reintentando...",
+    part_failed: "Esta parte de la página no se cargó, probablemente por la conexión.",
+    part_reload: "Recargar la página",
     legend_toggle_aria: "Mostrar u ocultar la leyenda",
+    panel_more: "Mostrar todo el panel",
+    panel_less: "Mostrar el mapa",
+    map_aria: "Mapa de PM2.5 por tracto censal en Texas",
+    map_controls_aria: "Controles del mapa",
+    map_zoom_in: "Acercar",
+    map_zoom_out: "Alejar",
+    map_home: "Mostrar todo Texas",
+    map_home_alerts: "Mostrar toda el área de alertas",
     lang_selector_aria: "Idioma",
     tabs: {
       aria: "Pestañas",
@@ -508,8 +531,9 @@ const TRANSLATIONS = {
     search: {
       address_tab: "Dirección",
       coordinates_tab: "Coordenadas",
-      placeholder_address: "Introduce dirección (p. ej., Austin, TX)",
-      placeholder_coords: "Latitud, Longitud (p. ej., 30.2672, -97.7431)",
+      placeholder_address: "Dirección o ciudad",
+      placeholder_coords: "p. ej., 30.2672, -97.7431",
+      label_coords: "Latitud, longitud",
       search_button: "Buscar",
       searching: "Buscando...",
       loading: "Cargando...",
@@ -528,7 +552,7 @@ const TRANSLATIONS = {
       hint_coords: "Introduce latitud y longitud separadas por coma",
     },
     tooltip: {
-      county_suffix: "Condado",
+      county_name: (name) => `Condado de ${name}`,
       updating: "Actualizando...",
       aqi_label: "AQI",
       modeled_note: "Predicción del modelo · media de 24 h",
@@ -631,7 +655,7 @@ const TRANSLATIONS = {
       retry: "Intentar de nuevo",
       lookup_title: "Consultar un código postal",
       lookup_label: "Código postal del condado de Dallas",
-      lookup_placeholder: "p. ej., 75212",
+      lookup_placeholder: "75212",
       lookup_button: "Consultar",
       lookup_hint: (n) => `Cualquiera de los ${n} códigos postales del condado de Dallas.`,
       err_zip: {
@@ -694,6 +718,8 @@ const TRANSLATIONS = {
       map_sensor_title: (id) => `Sensor PurpleAir ${id}`,
       map_sensor_used: (place) => `Usado para ${place}`,
       map_sensor_nearest: (place, km) => `Sensor más cercano ${esA(place)}, a unos ${km} km`,
+      map_zip_hint: "Haga clic para ver su aire actual",
+      map_area_legend: "Área cubierta por las alertas",
       signup: {
         title: "Reciba alertas del aire por correo electrónico",
         intro: "Elija hasta 3 códigos postales del condado de Dallas. Le escribimos cuando es probable que el aire ahí se vuelva insalubre o un sensor cercano ya lo muestra, y otra vez cuando mejore.",

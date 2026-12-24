@@ -77,6 +77,7 @@
 }
 .alerts-link {
   color: var(--accent);
+  font-size: 12.5px;
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -148,6 +149,10 @@
   color: var(--accent);
   box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35) inset;
 }
+.alerts-btn-primary.alerts-cta[aria-expanded="true"]:hover {
+  transform: none;
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35) inset;
+}
 
 .alerts-back { text-decoration: none; align-self: flex-start; margin-bottom: 0; }
 
@@ -178,7 +183,7 @@
   font-family: inherit;
   transition: border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
 }
-.alerts-input::placeholder { color: rgba(226, 232, 240, 0.45); }
+.alerts-input::placeholder { color: var(--text-dim); }
 .alerts-input:focus,
 .alerts-select:focus {
   outline: none;
@@ -264,6 +269,8 @@
   flex-direction: column;
   gap: 14px;
 }
+/* Scrolled to when its ZIP code is clicked on the map: below the sticky header. */
+.alerts-card-anchor { scroll-margin: 176px 0 14px; }
 .alerts-card::before {
   content: "";
   position: absolute;
@@ -499,7 +506,9 @@
   flex-direction: column;
   gap: 14px;
   position: relative;
+  scroll-margin-top: 186px; /* below the sticky header */
 }
+.alerts-signup .alerts-h2:focus { outline: none; }
 .alerts-signup-head {
   display: flex;
   justify-content: space-between;
@@ -552,12 +561,14 @@
   margin-bottom: 10px;
 }
 
+/* A ZIP code is 5 digits; the label gets the rest of the row. */
 .alerts-zip-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  grid-template-columns: 104px minmax(0, 1fr);
   gap: 8px;
   align-items: end;
 }
+.alerts-zip-row.can-remove { grid-template-columns: 104px minmax(0, 1fr) auto; }
 .alerts-zip-row .alerts-field { gap: 4px; }
 .alerts-zip-row .alerts-label { font-weight: 500; color: var(--text-muted); font-size: 11px; }
 .alerts-zip-row .alerts-error { grid-column: 1 / -1; margin-top: -2px; }
@@ -574,7 +585,6 @@
   transition: color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
 }
 .alerts-icon-btn:hover { color: #fca5a5; background: var(--danger-soft); }
-.alerts-icon-spacer { width: 38px; }
 .alerts-add {
   align-self: flex-start;
   display: inline-flex;
@@ -964,7 +974,12 @@
 
 /* ── Map chip (MapView, while a ZIP's sensors are highlighted) ───────────── */
 .alerts-map-chip-wrap {
+  position: absolute;
+  left: 12px;
+  bottom: 24px;
+  z-index: 1160;
   max-width: min(340px, max(180px, calc(100% - 280px)));
+  pointer-events: none;
 }
 .alerts-map-chip {
   pointer-events: auto;
@@ -972,12 +987,10 @@
   align-items: center;
   gap: 10px;
   padding: 8px 8px 8px 12px;
-  background: var(--glass-strong);
+  background: var(--panel);
   border: 1px solid rgba(56, 189, 248, 0.35);
   border-radius: var(--radius);
   box-shadow: var(--shadow-2);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
   color: var(--text);
   font-size: 12px;
   line-height: 1.4;
@@ -1013,9 +1026,33 @@
   .alerts-signup,
   .alerts-foot { margin-left: 16px; margin-right: 16px; }
   .alerts-signup { padding: 14px; }
+  .alerts-intro .alerts-cta { order: -1; } /* in view without scrolling */
   .alerts-stage { gap: 12px; padding: 12px; }
   .alerts-bigdot { width: 52px; height: 52px; }
   .alerts-map-chip-wrap { max-width: calc(100% - 88px); }
+}
+@media (max-width: 700px), (max-height: 500px) {
+  /* The one-line header: just the name, and the language. */
+  .alerts-header .brand { flex: 1 1 0; min-width: 0; }
+  .alerts-header .brand-left { display: flex; }
+  .alerts-header .brand-icon,
+  .alerts-header .brand-tagline { display: none; }
+  .alerts-header .brand-name { font-size: 14px; letter-spacing: -0.2px; }
+  .alerts-card-anchor,
+  .alerts-signup { scroll-margin-top: 106px; }
+}
+/* Tablets: under the search box; beside the legend it would be four lines tall. */
+@media (min-width: 701px) and (max-width: 1180px) and (min-height: 501px) {
+  .alerts-map-chip-wrap { top: 150px; right: 16px; bottom: auto; left: auto; max-width: min(340px, calc(100% - 86px)); }
+}
+/* Fingers need about 44 px. */
+@media (pointer: coarse) {
+  .alerts-btn, .alerts-btn-primary, .alerts-add, .alerts-chip,
+  .alerts-input, .alerts-select, .alerts-seg span { min-height: 44px; }
+  .alerts-seg span { display: grid; place-items: center; }
+  .alerts-close, .alerts-icon-btn { width: 44px; height: 44px; }
+  .alerts-check { min-height: 44px; align-items: center; }
+  .alerts-map-chip button { min-height: 44px; min-width: 56px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1027,4 +1064,9 @@
   .alerts-chip,
   .alerts-choice,
   .alerts-seg span { transition: none; }
+}
+
+/* iPhones zoom the whole page into a field whose text is smaller than this. */
+@media (pointer: coarse) {
+  .alerts-input, .alerts-select { font-size: 16px; }
 }
