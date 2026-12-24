@@ -328,3 +328,8 @@ left a choice open and we had to pick. Update the written report to match.
     `--force-test-alert` sample uses the test inbox's language and label only when its subscription is confirmed,
     so someone else's sign-up for that address never shows in the log. On Render, whose logs are private, printed
     emails show a masked address.
+41. **What starts the hourly job.** The spec asks for a scheduled GitHub Actions job. The schedule is there
+    (`7 * * * *`), but GitHub started it only 3 or 4 times a day in the first two days, up to 8 hours apart, so each
+    run now also sets a timer that starts the next one about an hour later (`timer.py`; *Keeping it hourly* in the
+    README). The report can say the job runs every hour from 2026-12-24 on; before that, "designed to run hourly" is
+    accurate.

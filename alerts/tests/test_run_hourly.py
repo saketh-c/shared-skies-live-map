@@ -2129,7 +2129,8 @@ def test_the_run_ends_within_about_13_of_the_jobs_20_minutes():
     one_send = (E.RETRIES_ON_429 + 1) * E.TIMEOUT_S + E.RETRIES_ON_429 * E.MAX_WAIT_S
     assert R.RUN_BUDGET_S + max(one_send, M.LLM_TIMEOUT_S) <= 13 * 60
     workflow = (C.ROOT.parent / ".github" / "workflows" / "alerts_hourly.yml").read_text()
-    assert re.findall(r"(?m)^    timeout-minutes: (\d+)$", workflow) == ["20"]
+    run_job = re.search(r"(?ms)^  run:\n(.*?)(?=^  \S|\Z)", workflow).group(1)
+    assert re.findall(r"(?m)^    timeout-minutes: (\d+)$", run_job) == ["20"]
 
 
 def test_a_run_without_failed_calls_prints_no_note_about_them(env, static, monkeypatch, capsys):

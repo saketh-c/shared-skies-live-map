@@ -1,8 +1,9 @@
 name: Alerts tests
 
-# Besides alerts/ and the backend that mounts its API, the tests read two files elsewhere: the
-# Alerts tab's copy of the ZIP index (test_zip_index) and the hourly workflow's time limit
-# (test_run_hourly), so a change to either runs them too.
+# Besides alerts/ and the backend that mounts its API, the tests read three files elsewhere: the
+# Alerts tab's copy of the ZIP index (test_zip_index), the hourly workflow (its time limit in
+# test_run_hourly, its timer in test_timer) and the timer workflow (test_timer), so a change to
+# any of them runs them too.
 on:
   push:
     paths:
@@ -11,6 +12,7 @@ on:
       - "frontend/src/data/alerts_zip_index.json"
       - ".github/workflows/alerts_tests.yml"
       - ".github/workflows/alerts_hourly.yml"
+      - ".github/workflows/alerts_timer.yml"
   pull_request:
     paths:
       - "alerts/**"
@@ -18,6 +20,7 @@ on:
       - "frontend/src/data/alerts_zip_index.json"
       - ".github/workflows/alerts_tests.yml"
       - ".github/workflows/alerts_hourly.yml"
+      - ".github/workflows/alerts_timer.yml"
 
 permissions:
   contents: read

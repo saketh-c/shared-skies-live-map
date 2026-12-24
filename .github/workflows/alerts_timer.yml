@@ -1,0 +1,37 @@
+name: Alerts timer
+
+# Starts the next "Alerts hourly" run about an hour after the last one, because GitHub starts this
+# repository's scheduled workflows only a few times a day. alerts/timer.py explains the chain and
+# its limits: one timer at a time, no start without a real wait, and at most 36 runs in 24 hours.
+#
+# To stop it: set the repository variable ALERTS_TIMER to "off" (Settings, Secrets and variables,
+# Actions, Variables). To start it again: remove the variable and run "Alerts hourly" by hand.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: alerts-timer
+  cancel-in-progress: false
+
+jobs:
+  start_next_run:
+    name: Start the next hourly run
+    if: ${{ vars.ALERTS_TIMER != 'off' && github.ref == 'refs/heads/main' }}
+    # The wait itself: this environment has a 55-minute wait timer, and a waiting job uses no
+    # runner. "deployment: false" keeps an entry per hour out of the repository's Deployments list.
+    environment:
+      name: alerts-timer
+      deployment: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: write   # to read the runs and start the next one
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start it at 7 minutes past the hour
+        run: python3 -m alerts.timer start
+        env:
+          GH_TOKEN: ${{ github.token }}

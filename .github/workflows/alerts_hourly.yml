@@ -3,7 +3,9 @@ name: Alerts hourly
 # Shared Skies Alerts: every hour, read the Dallas County sensors, forecast,
 # decide alerts per ZIP code, write alert_status and send email (spec Phase 2).
 # Heavy work (LightGBM) runs here, never in the Render web service.
-# Scheduled workflows run only from the default branch.
+# Scheduled workflows run only from the default branch, and GitHub starts this repository's
+# only a few times a day. So each normal run also sets a timer that starts the next one about an
+# hour later (alerts_timer.yml); the schedule is the backup that starts the chain again.
 on:
   schedule:
     - cron: "7 * * * *"
@@ -74,3 +76,21 @@ jobs:
           else
             python -m alerts.run_hourly
           fi
+
+  # Sets the timer for the next run, also after a failed run. Not after a forced test alert or a run
+  # someone cancelled, and not while the repository variable ALERTS_TIMER is "off".
+  set_timer:
+    name: Set the timer for the next run
+    needs: run
+    if: ${{ !cancelled() && !github.event.inputs.force_test_alert && vars.ALERTS_TIMER != 'off' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write   # to see whether a timer is waiting, and to start one
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set the timer, unless one is already waiting
+        run: python3 -m alerts.timer set
+        env:
+          GH_TOKEN: ${{ github.token }}

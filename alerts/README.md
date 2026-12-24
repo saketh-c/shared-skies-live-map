@@ -29,7 +29,8 @@ written by a script from a JSON file. Anything that differs from the build spec 
    2026-11-30, with 20% of sensors held out. Methods are simulated hour by hour with the report's event,
    hit, lead-time and false-alarm definitions (`events.py`, `evaluate.py`), and `report.py` writes
    `eval/REPORT_NUMBERS.md`.
-5. **Every hour** (`run_hourly.py`, run by `.github/workflows/alerts_hourly.yml`): fetch the new hourly values
+5. **Every hour** (`run_hourly.py`, run by `.github/workflows/alerts_hourly.yml`, which `timer.py` starts again
+   about an hour after each run; see *Keeping it hourly* below): fetch the new hourly values
    of the sensors the ZIP codes use, in and around Dallas County (the counts by county are in
    `eval/REPORT_NUMBERS.md`), and of their neighbors within 10 km, forecast for the sensors the ZIP codes use,
    and for each ZIP code decide:
@@ -215,14 +216,32 @@ GitHub runs scheduled workflows only from the default branch.
    `ANTHROPIC_API_KEY`, `RESEND_API_KEY`, `DATABASE_URL`, `EMAIL_ENCRYPTION_KEY`, `EMAIL_HASH_PEPPER`,
    `ALERTS_TEST_INBOX`, and the variables `ALERTS_FROM_EMAIL`, `PUBLIC_BASE_URL`, `ALERTS_API_BASE_URL`,
    `ALERTS_DRY_RUN` (`true` at first), `ALERTS_SEND_TO_SUBSCRIBERS` (`false`), optionally `ALERTS_LLM_MODEL`.
-   The *Alerts hourly* workflow then runs at 7 minutes past every hour (GitHub may start scheduled runs late
-   or skip some when it is busy) and can be started by hand, with an optional ZIP for a test alert.
+   In *Settings, Environments* create the environment `alerts-timer` with a wait timer of 55 minutes (or, with
+   the `gh` tool: `gh api -X PUT repos/OWNER/REPO/environments/alerts-timer -F wait_timer=55`). Then run the
+   *Alerts hourly* workflow once by hand; from then on it runs at about 7 minutes past every hour. It can also
+   be started by hand at any time, with an optional ZIP for a test alert.
 6. **Turning on email, in this order, on Render and in the GitHub Actions variables alike:** dry run first:
    run the *Alerts hourly* workflow by hand with a ZIP code in `force_test_alert` and read the sample email it
    prints in the job log (sign-up is closed in dry run, so the hourly runs have nobody to email); then
    `ALERTS_DRY_RUN=false` with `ALERTS_TEST_INBOX` set (only that inbox gets email, and only that address can
    sign up); then, only after the authors approve, `ALERTS_SEND_TO_SUBSCRIBERS=true` (sign-up opens to
    everyone).
+
+### Keeping it hourly
+
+GitHub starts this repository's scheduled workflows only a few times a day, whatever their cron says (1 to 6
+times a day in December 2026), and the Alerts tab shows no status once the last run is more than 3 hours old. So
+each normal run ends by starting the *Alerts timer* workflow (`.github/workflows/alerts_timer.yml`), which waits
+55 minutes on the `alerts-timer` environment, using no runner, and then starts the next run at 7 minutes past the
+hour. The cron schedule stays as the backup that starts the chain again if a link is lost.
+
+It cannot run away (`timer.py`): only one timer waits at a time; a timer that did not really wait (a deleted
+environment, say) starts nothing and shows as a failed run; and no timer starts a run when 36 have started in the
+last 24 hours. An hour costs 200 to 240 PurpleAir points by PurpleAir's published prices (40 sensors, one new hour
+each), about 145,000 to 175,000 a month, and a second run in the same hour asks only for what is still missing.
+
+To stop it, set the repository variable `ALERTS_TIMER` to `off`. To start it again, delete that variable and run
+*Alerts hourly* by hand.
 
 ## 10-minute test plan
 
@@ -314,7 +333,7 @@ published for these steps, should replace ours word for word.
 | `sensors.py`, `download.py`, `purpleair.py` | sensor list, history quote and the gated download |
 | `weather.py`, `geo.py`, `zips.py`, `income.py` | Open-Meteo, Census boundaries, the ZIP index, tract income |
 | `dataset.py`, `train.py`, `events.py`, `evaluate.py`, `report.py` | Phase 1 |
-| `run_hourly.py` | the hourly engine |
+| `run_hourly.py`, `timer.py` | the hourly engine, and the timer that starts it again each hour |
 | `templates.py`, `messages.py`, `message_test.py` | fixed text, Claude messages and their checks |
 | `db.py`, `sql/schema_postgres.sql`, `crypto.py`, `emailer.py`, `email_render.py`, `api.py` | storage, email, API |
 | `static/` | `sensors.json`, `zip_index.json` (committed) |
