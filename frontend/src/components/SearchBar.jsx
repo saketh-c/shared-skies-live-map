@@ -1,374 +1,352 @@
-import React, { useState, useRef, useEffect, useContext } from "react";
+import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import "./SearchBar.css";
 import { LanguageContext } from "../App";
 import { t } from "../i18n";
+import { combine, locate, searchAround, searchFully, searchHere, wantsMore } from "../search/search.js";
+import { loadPlaces } from "../search/texasPlaces.js";
+import { plain } from "../search/words.js";
+import { ClearIcon, BackIcon, PlaceIcon, SearchIcon } from "./SearchIcons.jsx";
 
-const API_BASE = import.meta.env.VITE_API_URL || "";
-// Matches the backend contract: q is capped at 100 chars (422 beyond that).
-const MAX_QUERY_LEN = 100;
-const MIN_SUGGEST_LEN = 3;
-const SUGGEST_DEBOUNCE_MS = 350;
+const MAX_LETTERS = 100;
+// Between two keys, before the place search is asked: a quick typist sends one request, not ten.
+const PAUSE_MS = 140;
+const RECENT = 5;
+const EXACT = 88; // a score that only the full name of a place in the page's own list gets
 
-// mode=suggest is Photon only; mode=submit may also fall back to Nominatim,
-// which has a strict usage policy, so it is reserved for explicit searches.
-// Returns [] for any non-2xx (429 rate limit, 422, 5xx) so callers can treat
-// it as "no results" without special cases.
-async function fetchGeocode(query, mode, lang, signal) {
-  const res = await fetch(
-    `${API_BASE}/api/geocode?q=${encodeURIComponent(query)}&mode=${mode}`,
-    { headers: { "Accept-Language": lang === "es" ? "es" : "en" }, signal }
-  );
-  if (!res.ok) {
-    const err = new Error(`Geocode error ${res.status}`);
-    err.status = res.status;
-    throw err;
+/** What a result is called and what stands under it. */
+function describe(place, lang) {
+  const county = (name) => t(lang, "tooltip.county_name", name);
+  const context = (place.context ?? "").replace(/^(.+) County$/, (_, name) => county(name));
+  const kind = (key, where) => [t(lang, `search.kinds.${key}`), where].filter(Boolean).join(" · ");
+  switch (place.kind) {
+    case "county": return { name: county(place.name), detail: kind("county") };
+    case "city":
+    case "community": return { name: place.name, detail: kind(place.kind, county(place.county)) };
+    case "zip": return { name: place.name, detail: kind("zip", place.city ?? county(place.county)) };
+    case "tract": return { name: t(lang, "search.tract_name", place.name), detail: county(place.context) };
+    case "coordinates": return { name: place.name, detail: kind("coordinates") };
+    case "area":
+    case "street": return { name: place.name, detail: kind(place.kind, context) };
+    default: return { name: place.name, detail: context };
   }
-  const results = await res.json();
-  return Array.isArray(results) ? results : [];
 }
 
-/** Where a suggestion is, without repeating its name: "Travis County, Texas" under "Austin". */
-const placeOf = ({ name, display_name: full }) => (name && full.startsWith(`${name}, `) ? full.slice(name.length + 2) : full);
+const keyOf = (row) => [row.kind, row.id ?? row.geoid, row.name, row.county ?? row.context].join("|");
 
-const PinIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-    <circle cx="12" cy="10" r="3" />
-  </svg>
-);
+/** The name with the letters that were typed in bold. */
+function Marked({ name, typed }) {
+  const wanted = plain(typed).split(" ").filter(Boolean);
+  return name.split(/([\s/-]+)/).map((part, i) => {
+    const own = plain(part);
+    const n = Math.max(0, ...wanted.filter((w) => own.startsWith(w)).map((w) => w.length));
+    // Letters that plain() drops, such as the & of "A&M", make its count too short; then the whole part counts.
+    const cut = n && own.length !== part.length ? part.length : n;
+    return cut ? <React.Fragment key={i}><b>{part.slice(0, cut)}</b>{part.slice(cut)}</React.Fragment> : part;
+  });
+}
 
-const CompassIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <circle cx="12" cy="12" r="10" />
-    <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
-  </svg>
-);
-
-const SearchIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="search-input-icon">
-    <circle cx="11" cy="11" r="7" />
-    <line x1="21" y1="21" x2="16.65" y2="16.65" />
-  </svg>
-);
-
-const AlertIcon = () => (
-  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <circle cx="12" cy="12" r="10" />
-    <line x1="12" y1="8" x2="12" y2="12" />
-    <line x1="12" y1="16" x2="12.01" y2="16" />
-  </svg>
-);
-
-export default function SearchBar({ onSearch, predictionsReady = true }) {
+/**
+ * The search box over the map: one field for addresses, cities, counties, ZIP
+ * codes, places, census tracts and coordinates.
+ *
+ * onSearch({lat, lon, bounds?, geoid?, label}) goes to a place and answers "ok",
+ * or "pending" while the map has no data yet. `near()` is the middle of the map
+ * when it shows less than a region, or null. `shown`: the label of the place on
+ * the map, if it came from here. `expanded`, `onClose`: small screens, where the
+ * box opens over the whole screen.
+ */
+export default function SearchBar({
+  onSearch, onClear, onClose, near, tracts, shown = null, predictionsReady = true, expanded = false,
+}) {
   const { lang } = useContext(LanguageContext);
-  const [searchInput, setSearchInput] = useState("");
-  const [searchType, setSearchType] = useState("address");
-  const [suggestions, setSuggestions] = useState([]);
-  const [showSuggestions, setShowSuggestions] = useState(false);
-  const [suggestLoading, setSuggestLoading] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(-1);
-  // Set when suggestions are unavailable (rate limit / server error), so the
-  // dropdown doesn't claim "address not found".
-  const [suggestUnavailable, setSuggestUnavailable] = useState(false);
-  // The query the current suggestions belong to. Enter only reuses them, and
-  // the dropdown only says "not found", when they match what is typed.
-  const [suggestionsFor, setSuggestionsFor] = useState("");
-  const [error, setError] = useState("");
-  const [info, setInfo] = useState("");
-  const [isSearching, setIsSearching] = useState(false);
-  const searchRef = useRef(null);
-  const inputRef = useRef(null);
-  const timeoutRef = useRef(null);
-  // Picking a suggestion writes its name into the input; that write must not
-  // start a new lookup and reopen the dropdown.
-  const skipNextQueryRef = useRef(false);
+  const [text, setText] = useState("");
+  const [typed, setTyped] = useState(false); // false: `text` is the name of a place that was picked
+  const [open, setOpen] = useState(false);
+  const [active, setActive] = useState(null); // the key of the row chosen with the arrow keys
+  const [list, setList] = useState(null); // the Texas places, loaded when the box is first touched
+  const [more, setMore] = useState(null); // the place search's last answer
+  const [full, setFull] = useState(null); // {for, places}: a full search that found nothing exact
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState(null); // {key, alert}
+  const [recent, setRecent] = useState([]); // of this visit only; never stored
+  const root = useRef(null);
+  const input = useRef(null);
+  const listBox = useRef(null);
+  const turn = useRef(0); // counts what the visitor does, so that a slow answer to something earlier is dropped
 
-  const abortControllerRef = useRef(null);
+  /** The Texas places, or null when they can't be had. */
+  const getList = () => (list ? Promise.resolve(list) : loadPlaces().then((l) => { setList(l); return l; }, () => null));
 
-  // Debounced typo-tolerant suggestions (backend proxies Photon w/ Texas bias;
-  // no need to append ", Texas" because the server scopes results to the TX bbox).
+  const query = typed ? text.trim() : "";
+  const here = useMemo(() => (query ? searchHere(query, { list, tracts }) : []), [query, list, tracts]);
+  const asks = query !== "" && wantsMore(query, here);
+  const waiting = asks && more?.for !== query;
+
   useEffect(() => {
-    const query = searchInput.trim();
-    if (skipNextQueryRef.current) {
-      skipNextQueryRef.current = false;
-      setSuggestLoading(false);
-      return;
-    }
-    if (searchType !== "address" || query.length < MIN_SUGGEST_LEN) {
-      setSuggestions([]);
-      setSuggestionsFor("");
-      setSuggestLoading(false);
-      setSuggestUnavailable(false);
-      setActiveIndex(-1);
-      return;
-    }
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    setSuggestLoading(true);
-    timeoutRef.current = setTimeout(async () => {
-      if (abortControllerRef.current) abortControllerRef.current.abort();
-      abortControllerRef.current = new AbortController();
-
+    if (!asks) return undefined;
+    let current = true;
+    const timer = setTimeout(async () => {
+      let answer;
       try {
-        const results = await fetchGeocode(query, "suggest", lang, abortControllerRef.current.signal);
-        setSuggestions(results);
-        setSuggestionsFor(query);
-        setSuggestUnavailable(false);
-        setActiveIndex(-1);
-        // Only open if the user is still in the box (e.g. not after a
-        // language switch re-ran this effect).
-        if (document.activeElement === inputRef.current) setShowSuggestions(true);
-        setSuggestLoading(false);
-      } catch (err) {
-        if (err.name !== 'AbortError') {
-          if (!err.status) console.error("Autocomplete error:", err);
-          setSuggestions([]);
-          setSuggestionsFor("");
-          setSuggestUnavailable(true);
-          setSuggestLoading(false);
-        }
+        answer = await searchAround(query, { list, near: near?.() });
+      } catch {
+        answer = { places: [], text: query, failed: true };
       }
-    }, SUGGEST_DEBOUNCE_MS);
-    return () => {
-      clearTimeout(timeoutRef.current);
-      if (abortControllerRef.current) abortControllerRef.current.abort();
-    };
-  }, [searchInput, searchType, lang]);
+      if (current) setMore({ for: query, ...answer });
+    }, PAUSE_MS);
+    return () => { current = false; clearTimeout(timer); };
+    // Not again when the map moves: the list would change under the pointer.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, asks, list]);
 
-  // The "still loading" note is moot once predictions arrive and App selects
-  // the pending location.
+  const exactly = full?.for === query && query !== "" ? full.places : null;
+  const items = useMemo(() => {
+    if (!query) return recent.filter((r) => r.label !== text);
+    return exactly ?? combine(query, here, asks ? more : null, list);
+  }, [query, text, recent, exactly, here, asks, more, list]);
+  // The list can end with a full search for the typed words, when nothing found fits them.
+  const offersFull = query.length > 2 && !waiting && !exactly && !items.some((p) => p.sure);
+  const rows = offersFull ? [...items, { kind: "search" }] : items;
+  const showing = open && (rows.length > 0 || (waiting && query.length > 2));
+  // A row stays the chosen one when later answers move it.
+  const activeRow = showing && active !== null ? rows.findIndex((row) => keyOf(row) === active) : -1;
+  const heading = !query ? t(lang, "search.recent")
+    : exactly ? t(lang, "search.not_exact")
+      : asks && more?.for === query && more.text !== query && items.length ? t(lang, "search.showing_for", more.text) : null;
+
+  // The "still loading" note is moot once predictions arrive and the app selects the place.
+  useEffect(() => { if (predictionsReady) setNote((n) => (n?.key === "search.pending" ? null : n)); }, [predictionsReady]);
+
+  const reset = () => {
+    turn.current++;
+    setText("");
+    setTyped(false);
+    setActive(null);
+    setFull(null);
+    setNote(null);
+    setBusy(false);
+  };
+  // The place's name goes when its pin does: back to all of Texas, or a sensor picked in the list.
   useEffect(() => {
-    if (predictionsReady) setInfo("");
-  }, [predictionsReady]);
+    if (!shown && !typed && text) { reset(); setOpen(false); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shown]);
 
-  const runSearch = (coords) => {
-    const status = onSearch(coords);
-    setInfo(status === "pending" ? t(lang, "search.pending") : "");
+  // The list closes when anything else is touched or gets the keyboard focus.
+  useEffect(() => {
+    if (!open) return undefined;
+    const leave = (e) => { if (!root.current?.contains(e.target)) { setOpen(false); setActive(null); } };
+    document.addEventListener("pointerdown", leave);
+    document.addEventListener("focusin", leave);
+    return () => {
+      document.removeEventListener("pointerdown", leave);
+      document.removeEventListener("focusin", leave);
+    };
+  }, [open]);
+
+  // On small screens the box fills the part of the screen that the keyboard leaves free.
+  useEffect(() => {
+    const view = window.visualViewport;
+    if (!expanded || !view) return undefined;
+    const fit = () => {
+      root.current?.style.setProperty("--sheet-height", `${Math.round(view.height)}px`);
+      root.current?.style.setProperty("--sheet-top", `${Math.round(view.offsetTop)}px`);
+    };
+    fit();
+    view.addEventListener("resize", fit);
+    view.addEventListener("scroll", fit);
+    return () => {
+      view.removeEventListener("resize", fit);
+      view.removeEventListener("scroll", fit);
+    };
+  }, [expanded]);
+
+  const fail = (key) => { setBusy(false); setNote({ key, alert: true }); };
+
+  const pick = async (place) => {
+    const mine = ++turn.current;
+    const { name, detail } = describe(place, lang);
+    const label = place.kind === "address" && detail ? `${name}, ${detail}` : name;
+    setText(label);
+    setTyped(false);
+    setOpen(false);
+    setActive(null);
+    setFull(null);
+    setNote(null);
+    if (place.outside) return fail("search.errors.outside");
+    let at = place;
+    if (at.lat == null) {
+      setBusy(true);
+      at = await locate(place, { lang }).catch(() => null);
+      if (mine !== turn.current) return undefined;
+      if (!at) return fail("search.errors.failed");
+    }
+    setBusy(false);
+    const { lat, lon, bounds, geoid } = at;
+    const kept = { ...at, label };
+    setRecent((all) => [kept, ...all.filter((r) => r.label !== label)].slice(0, RECENT));
+    if (onSearch({ lat, lon, bounds, geoid, label }) === "pending") setNote({ key: "search.pending" });
+    // A finger is done with the keyboard; with a real one, the next search is typed over this one.
+    if (window.matchMedia?.("(pointer: coarse)").matches) input.current?.blur();
+    else if (expanded) onClose?.();
+    else requestAnimationFrame(() => { if (document.activeElement === input.current) input.current.select(); });
+    return undefined;
   };
 
-  // Click-outside
-  useEffect(() => {
-    const handle = (e) => {
-      if (searchRef.current && !searchRef.current.contains(e.target)) {
-        setShowSuggestions(false);
-      }
-    };
-    document.addEventListener("mousedown", handle);
-    return () => document.removeEventListener("mousedown", handle);
-  }, []);
-
-  const geocodeAddress = async (address, lat, lon) => {
+  // Enter: the first suggestion if it fits, or else a full search.
+  const go = async (always = false) => {
+    if (!query) {
+      if (!text) { setNote({ key: "search.errors.empty", alert: true }); input.current?.focus(); }
+      return;
+    }
+    const mine = ++turn.current;
+    setNote(null);
+    let best = items;
+    let places = list;
+    if (waiting || !list) {
+      setBusy(true);
+      places = await getList();
+      if (mine !== turn.current) return;
+      const own = searchHere(query, { list: places, tracts });
+      // The exact name of a city, a county or a ZIP code needs no place search.
+      if (own[0]?.sure && own[0].score >= EXACT) { pick(own[0]); return; }
+      const answer = wantsMore(query, own) ? await searchAround(query, { list: places, near: near?.() }).catch(() => null) : null;
+      if (mine !== turn.current) return;
+      if (answer) setMore({ for: query, ...answer });
+      best = combine(query, own, answer && { for: query, ...answer }, places);
+    }
+    if (!always && best[0]?.sure) { pick(best[0]); return; }
+    setBusy(true);
     try {
-      setIsSearching(true);
-      setError("");
-      if (lat < 25.8 || lat > 36.5 || lon < -106.6 || lon > -93.5) {
-        setError(t(lang, "search.errors.address_outside"));
-        setIsSearching(false);
-        return;
-      }
-      runSearch({ lat, lon, address });
-      setShowSuggestions(false);
-    } catch (err) {
-      setError(t(lang, "search.errors.search_failed"));
-      console.error(err);
-    } finally {
-      setIsSearching(false);
+      const found = await searchFully(query, { list: places, lang });
+      if (mine !== turn.current) return;
+      if (found[0]?.sure) { pick(found[0]); return; }
+      setBusy(false);
+      if (!found.length && !best.length) { setOpen(false); fail("search.errors.not_found"); return; }
+      setFull({ for: query, places: found.length ? found : best });
+      setActive(null);
+      setOpen(true);
+    } catch {
+      if (mine !== turn.current) return;
+      fail(best.length ? "search.errors.not_found" : "search.errors.failed");
     }
   };
 
-  const handleSuggestionClick = (suggestion) => {
-    const label = suggestion.name || suggestion.display_name.split(",")[0];
-    clearTimeout(timeoutRef.current);
-    if (abortControllerRef.current) abortControllerRef.current.abort();
-    setSuggestLoading(false);
-    if (label !== searchInput) skipNextQueryRef.current = true;
-    setSearchInput(label);
-    setSuggestions([]);
-    setSuggestionsFor("");
-    setActiveIndex(-1);
-    geocodeAddress(suggestion.display_name, parseFloat(suggestion.lat), parseFloat(suggestion.lon));
-  };
+  const choose = (row) => (row.kind === "search" ? go(true) : pick(row));
 
-  // Keyboard navigation over the dropdown (ArrowUp/Down + Enter + Escape),
-  // like every mainstream map search box.
-  const handleInputKeyDown = (e) => {
-    if (searchType !== "address" || !showSuggestions || suggestions.length === 0) return;
+  const onKeyDown = (e) => {
+    if (e.nativeEvent.isComposing) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
-      const n = suggestions.length;
-      const next = e.key === "ArrowDown" ? (activeIndex + 1) % n : (activeIndex <= 0 ? n : activeIndex) - 1;
-      setActiveIndex(next);
-      document.getElementById(`place-${next}`)?.scrollIntoView({ block: "nearest" });
-    } else if (e.key === "Escape") {
-      setShowSuggestions(false);
-      setActiveIndex(-1);
-    } else if (e.key === "Enter" && activeIndex >= 0 && activeIndex < suggestions.length) {
+      setOpen(true);
+      const n = rows.length;
+      if (!n) return;
+      // Past either end lies the field itself, with what was typed.
+      const next = e.key === "ArrowDown" ? (activeRow + 2) % (n + 1) - 1 : (activeRow < 0 ? n : activeRow) - 1;
+      setActive(next < 0 ? null : keyOf(rows[next]));
+      listBox.current?.children[next]?.scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Enter" && activeRow >= 0) {
       e.preventDefault();
-      handleSuggestionClick(suggestions[activeIndex]);
+      choose(rows[activeRow]);
+    } else if (e.key === "Escape" && !expanded) {
+      if (showing) setOpen(false);
+      else if (text) { reset(); onClear?.(); }
+      setActive(null);
     }
   };
 
-  const handleSearch = async (e) => {
-    e.preventDefault();
-    setError("");
-
-    if (searchType === "address") {
-      const query = searchInput.trim();
-      if (!query) {
-        setError(t(lang, "search.errors.enter_address"));
-        return;
-      }
-      const fresh = suggestions.length > 0 && suggestionsFor === query;
-      if (fresh && activeIndex >= 0 && activeIndex < suggestions.length) {
-        handleSuggestionClick(suggestions[activeIndex]);
-      } else if (fresh) {
-        handleSuggestionClick(suggestions[0]);
-      } else {
-        // No suggestions for this exact text (instant Enter, or Photon found
-        // nothing): one explicit submit query, which may use the Nominatim
-        // fallback server-side.
-        clearTimeout(timeoutRef.current);
-        if (abortControllerRef.current) abortControllerRef.current.abort();
-        setSuggestLoading(false);
-        setShowSuggestions(false);
-        setIsSearching(true);
-        try {
-          const results = await fetchGeocode(query, "submit", lang);
-          if (results.length > 0) {
-            const r = results[0];
-            geocodeAddress(r.display_name, parseFloat(r.lat), parseFloat(r.lon));
-          } else {
-            setError(t(lang, "search.errors.address_not_found"));
-          }
-        } catch (err) {
-          setError(t(lang, "search.errors.search_failed"));
-        } finally {
-          setIsSearching(false);
-        }
-      }
-    } else {
-      const coords = searchInput.trim().split(",");
-      if (coords.length !== 2) {
-        setError(t(lang, "search.errors.coords_format"));
-        return;
-      }
-      const lat = parseFloat(coords[0].trim());
-      const lon = parseFloat(coords[1].trim());
-      if (isNaN(lat) || isNaN(lon)) {
-        setError(t(lang, "search.errors.coords_invalid"));
-        return;
-      }
-      if (lat < 25.8 || lat > 36.5 || lon < -106.6 || lon > -93.5) {
-        setError(t(lang, "search.errors.coords_out_of_bounds"));
-        return;
-      }
-      runSearch({ lat, lon });
-      setError("");
-    }
+  const onType = (e) => {
+    turn.current++;
+    getList();
+    setText(e.target.value);
+    setTyped(true);
+    setOpen(true);
+    setActive(null);
+    setFull(null);
+    setNote(null);
+    setBusy(false);
   };
-
-  // Nothing to say about an empty field: "not found" is for something that was typed.
-  const typed = searchInput.trim();
-  const listOpen = searchType === "address" && showSuggestions && typed.length >= MIN_SUGGEST_LEN &&
-    (suggestions.length > 0 || suggestLoading || (!suggestUnavailable && suggestionsFor === typed));
 
   return (
-    <div className="search-bar" ref={searchRef}>
-      <form onSubmit={handleSearch} noValidate>
-        <div className="search-tabs" role="group" aria-label={t(lang, "search.mode_aria")}>
+    <form
+      ref={root}
+      className={`search-bar${showing ? " is-open" : ""}`}
+      role="search"
+      noValidate
+      onSubmit={(e) => { e.preventDefault(); go(); }}
+      onPointerEnter={getList}
+    >
+      <div className="search-field">
+        <button type="button" className="search-back" aria-label={t(lang, "search.close")} onClick={onClose}><BackIcon /></button>
+        <button type="submit" className="search-go" aria-label={t(lang, "search.go")} aria-busy={busy || undefined}>
+          {busy ? <span className="search-spinner" /> : <SearchIcon />}
+        </button>
+        <input
+          ref={input}
+          type="text"
+          value={text}
+          maxLength={MAX_LETTERS}
+          placeholder={t(lang, "search.placeholder")}
+          aria-label={t(lang, "search.label")}
+          onChange={onType}
+          onFocus={() => { getList(); setOpen(true); }}
+          onClick={(e) => { setOpen(true); if (!typed) e.target.select(); }}
+          onKeyDown={onKeyDown}
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="words"
+          spellCheck={false}
+          enterKeyHint="search"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={showing}
+          aria-controls="search-list"
+          aria-activedescendant={activeRow >= 0 ? `search-row-${activeRow}` : undefined}
+        />
+        {text !== "" && (
           <button
             type="button"
-            aria-pressed={searchType === "address"}
-            className={`search-tab ${searchType === "address" ? "active" : ""}`}
-            onClick={() => { setSearchType("address"); setSearchInput(""); setSuggestions([]); setError(""); setInfo(""); }}
+            className="search-clear"
+            aria-label={t(lang, "search.clear")}
+            onClick={() => { reset(); onClear?.(); input.current?.focus(); }}
           >
-            <PinIcon />
-            <span>{t(lang, "search.address_tab")}</span>
+            <ClearIcon />
           </button>
-          <button
-            type="button"
-            aria-pressed={searchType === "coordinates"}
-            className={`search-tab ${searchType === "coordinates" ? "active" : ""}`}
-            onClick={() => { setSearchType("coordinates"); setSearchInput(""); setSuggestions([]); setError(""); setInfo(""); }}
-          >
-            <CompassIcon />
-            <span>{t(lang, "search.coordinates_tab")}</span>
-          </button>
-        </div>
-
-        <div className="search-input-group">
-          <div className="search-input-wrapper">
-            <SearchIcon />
-            <input
-              ref={inputRef}
-              type="text"
-              maxLength={MAX_QUERY_LEN}
-              placeholder={searchType === "address"
-                ? t(lang, "search.placeholder_address")
-                : t(lang, "search.placeholder_coords")}
-              value={searchInput}
-              onChange={(e) => { setSearchInput(e.target.value); setError(""); setInfo(""); }}
-              onFocus={() => searchType === "address" && setShowSuggestions(true)}
-              onKeyDown={handleInputKeyDown}
-              autoComplete="off"
-              enterKeyHint="search"
-              role="combobox"
-              aria-autocomplete="list"
-              aria-expanded={listOpen}
-              aria-controls={listOpen ? "place-list" : undefined}
-              aria-activedescendant={listOpen && activeIndex >= 0 ? `place-${activeIndex}` : undefined}
-              aria-label={searchType === "address"
-                ? t(lang, "search.placeholder_address")
-                : `${t(lang, "search.label_coords")} (${t(lang, "search.placeholder_coords")})`}
-            />
-
-            {listOpen && (
-              <div className="suggestions-dropdown" id="place-list" role="listbox" aria-label={t(lang, "search.address_tab")}>
-                {suggestions.map((s, idx) => (
-                  <div
-                    key={`${s.lat},${s.lon},${idx}`}
-                    className={`suggestion-item${idx === activeIndex ? " active" : ""}`}
-                    id={`place-${idx}`}
-                    role="option"
-                    aria-selected={idx === activeIndex}
-                    onClick={() => handleSuggestionClick(s)}
-                    onMouseEnter={() => setActiveIndex(idx)}
-                  >
-                    <div className="suggestion-name">{s.name || s.display_name.split(",")[0]}</div>
-                    <div className="suggestion-address">{placeOf(s)}</div>
-                  </div>
-                ))}
-                {suggestions.length === 0 && (
-                  <div className="suggestion-status" aria-live="polite">
-                    {suggestLoading
-                      ? t(lang, "search.searching")
-                      : t(lang, "search.errors.address_not_found")}
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
-          <button type="submit" disabled={isSearching}>
-            {isSearching ? t(lang, "search.searching") : t(lang, "search.search_button")}
-          </button>
-        </div>
-
-        {error && (
-          <div className="search-error" role="alert">
-            <AlertIcon />
-            <span>{error}</span>
-          </div>
         )}
-        {!error && info && (
-          <div className="search-info" role="status">
-            <span>{info}</span>
-          </div>
-        )}
-      </form>
-
-      <div className="search-hint">
-        {searchType === "coordinates" ? t(lang, "search.hint_coords") : ""}
       </div>
-    </div>
+
+      {note && (
+        <p className={`search-note${note.alert ? " is-alert" : ""}`} role={note.alert ? "alert" : "status"}>{t(lang, note.key)}</p>
+      )}
+
+      <div className="search-results" hidden={!showing}>
+        {heading && <p className="search-heading">{heading}</p>}
+        <ul ref={listBox} id="search-list" role="listbox" aria-label={t(lang, "search.results")}>
+          {showing && rows.map((row, i) => {
+            const { name, detail } = row.kind === "search" ? { name: t(lang, "search.search_for", query) } : describe(row, lang);
+            return (
+              <li
+                key={keyOf(row)}
+                id={`search-row-${i}`}
+                role="option"
+                aria-selected={i === activeRow}
+                className={`search-row${i === activeRow ? " is-active" : ""}`}
+                onMouseDown={(e) => e.preventDefault()} // keeps the focus in the field
+                onClick={() => choose(row)}
+              >
+                <PlaceIcon kind={query ? row.kind : "recent"} />
+                <span className="search-row-text">
+                  <span className="search-row-name">{row.kind === "search" ? name : <Marked name={name} typed={more?.for === query ? more.text : query} />}</span>
+                  {detail && <span className="search-row-detail">{detail}</span>}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+        {rows.length === 0 && <p className="search-heading">{t(lang, "search.searching")}</p>}
+      </div>
+      <p className="search-hint">{t(lang, "search.hint")}</p>
+      <span className="search-count" role="status">{showing && query && !waiting ? t(lang, "search.count", items.length) : ""}</span>
+    </form>
   );
 }

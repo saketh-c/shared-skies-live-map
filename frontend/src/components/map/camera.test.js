@@ -30,7 +30,8 @@ describe("fitZoom", () => {
 const BOTH = COVERS.mouse;
 const BOTH_TOUCH = COVERS.touch;
 const SEARCH_ONLY = { ...BOTH, legend: null };
-const NONE = { search: null, legend: null };
+const PHONE = COVERS.phone; // held upright: the search field from side to side
+const NONE = { search: null, legend: null }; // held sideways: only buttons
 
 describe("stateView", () => {
   const coast = { houston: [-95.37, 29.76], sabine: [-93.84, 29.68], galveston: [-94.72, 29.33], matagorda: [-95.98, 28.6], corpus: [-97.2, 27.6], brownsville: [-97.15, 25.96] };
@@ -47,7 +48,7 @@ describe("stateView", () => {
     }
     for (const [name, at] of Object.entries(northeast)) {
       const [x, y] = project(at, view, width, height);
-      expect(covers.search !== null && x > width - 356 && y < covers.search.height - 10, `${name} is under the search box`).toBe(false);
+      expect(covers.search !== null && x > width - covers.search.width + 10 && y < covers.search.height - 10, `${name} is under the search box`).toBe(false);
     }
     return view;
   };
@@ -72,16 +73,23 @@ describe("stateView", () => {
       expect(zoom).toBeGreaterThan(fitZoom(TEXAS, width, height, 14) - 0.5);
     },
   );
-  it("centers the state on a phone, where both are folded away", () => {
-    const view = expectClear(390, 523, NONE);
-    const [w, n] = project([TEXAS[0], TEXAS[3]], view, 390, 523);
-    const [e, s] = project([TEXAS[2], TEXAS[1]], view, 390, 523);
-    expect(w).toBeCloseTo(390 - e, 3);
-    expect(n).toBeCloseTo(523 - s, 3);
-    expect(w).toBeCloseTo(14, 3);
+  it("centers the state where both are folded away, as on a phone held sideways", () => {
+    const view = expectClear(480, 360, NONE);
+    const [w, n] = project([TEXAS[0], TEXAS[3]], view, 480, 360);
+    const [e, s] = project([TEXAS[2], TEXAS[1]], view, 480, 360);
+    expect(w).toBeCloseTo(480 - e, 3);
+    expect(n).toBeCloseTo(360 - s, 3);
+    expect(n).toBeCloseTo(14, 3);
   });
+  it.each([[320, 330], [360, 400], [375, 414], [390, 523], [412, 567], [430, 578], [600, 595]])(
+    "shows the state below the search field on a phone, on a %i x %i map", (width, height) => {
+      const view = expectClear(width, height, PHONE);
+      expect(project([TEXAS[0], TEXAS[3]], view, width, height)[1]).toBeGreaterThanOrEqual(PHONE.search.height);
+      expect(view.zoom).toBeGreaterThan(fitZoom(TEXAS, width, height, 14) - 0.5);
+    },
+  );
   it("gives an answer for any size", () => {
-    for (const covers of [BOTH, BOTH_TOUCH, SEARCH_ONLY, NONE]) {
+    for (const covers of [BOTH, BOTH_TOUCH, SEARCH_ONLY, PHONE, NONE]) {
       for (const [w, h] of [[1, 1], [120, 60], [444, 390], [420, 1180], [5000, 400]]) {
         const { center, zoom } = stateView(w, h, covers);
         expect([...center, zoom].every(Number.isFinite)).toBe(true);
@@ -98,16 +106,16 @@ describe("clearPadding", () => {
     ...[[380, 800], [428, 730], [620, 640]].map((s) => [...s, SEARCH_ONLY]),
   ];
   it("leaves room for the place on every common size", () => {
-    for (const [w, h, covers] of [...SIZES, [390, 523, NONE], [504, 390, NONE]]) {
+    for (const [w, h, covers] of [...SIZES, [360, 400, PHONE], [390, 523, PHONE], [504, 390, NONE]]) {
       const [fw, fh] = free(clearPadding(DALLAS, w, h, covers), w, h);
       expect(fw).toBeGreaterThan(200);
       expect(fh).toBeGreaterThan(200);
     }
   });
   it("goes beside or below the search box, never under it", () => {
-    for (const [w, h, covers] of SIZES) {
+    for (const [w, h, covers] of [...SIZES, [390, 523, PHONE]]) {
       const p = clearPadding(DALLAS, w, h, covers);
-      expect(p.right >= 366 || p.top >= covers.search.height, `${w} x ${h}`).toBe(true);
+      expect(p.right >= covers.search.width || p.top >= covers.search.height, `${w} x ${h}`).toBe(true);
     }
   });
   it("goes beside or above the legend where that is open", () => {
@@ -126,6 +134,8 @@ describe("inClearView", () => {
     expect(inClearView(900, 800, 1040, 900, BOTH)).toBe(false);
     expect(inClearView(900, 800, 1040, 900, SEARCH_ONLY)).toBe(true);
     expect(inClearView(300, 60, 390, 523, NONE)).toBe(true);
+    expect(inClearView(300, 60, 390, 523, PHONE)).toBe(false);
+    expect(inClearView(300, 90, 390, 523, PHONE)).toBe(true);
   });
 });
 

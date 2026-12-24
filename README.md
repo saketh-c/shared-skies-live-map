@@ -84,7 +84,7 @@ Full results: `models/ablation_ejscreen.json`, per-fold log in `models/ablation_
 | Backend | FastAPI (Python), served on Render |
 | Hosting | Vercel (frontend) + Render (backend) |
 | Data | PurpleAir API, EPA AirNow (calibration) and EPA AQS (backtest), National Weather Service api.weather.gov (displayed current conditions), Open-Meteo (weather, CC BY 4.0), Copernicus Atmosphere Monitoring Service via Open-Meteo Air Quality, NASA POWER (training weather), NOAA HMS, U.S. Census TIGER (EPA EJScreen: post-hoc analysis and sensor placement only, never a model input) |
-| Maps and search | Stadia Maps basemap (OpenFreeMap as its fallback; Esri on the Leaflet map), OpenStreetMap data, Photon and Nominatim geocoding |
+| Maps and search | Stadia Maps basemap (OpenFreeMap as its fallback; Esri on the Leaflet map), OpenStreetMap data, Stadia Maps place search, Nominatim and Photon as its fallback |
 | ML | scikit-learn, LightGBM, XGBoost, CatBoost, scipy; dimod + dwave-neal for sensor placement |
 
 ## Data notes
@@ -126,6 +126,8 @@ The backend runs on Render's free tier (one uvicorn process, 512 MB RAM, ephemer
 
 **The map.** `frontend/src/components/map/MapGL.jsx` draws it with MapLibre GL JS on the graphics chip. The engine and the fonts are unmodified copies in `frontend/public/vendor`, each with its license. The tracts are vector tiles in `frontend/public/tracts/v1`, built by `pipeline/tract_tiles` (see its README). Browsers without WebGL2 on a real graphics chip, or where the engine fails, get the earlier Leaflet map (`MapClassic.jsx`), which reads all shapes from `frontend/public/tracts/v1/tracts.json`, a copy of `backend/static/texas_all_tracts.geojson`. Add `?map=classic` or `?map=gl` to the address to choose one. The Alerts tab's area comes from `frontend/src/data/alerts_area.json`, written by `alerts/map_area.py`.
 
+**Search.** `frontend/src/search` answers the search box in two steps. Cities, counties, ZIP codes, census tracts and coordinates are found in the page itself, at once and also when misspelled, from `frontend/src/data/places.json` (built by `pipeline/place_list`, see its README). Addresses, streets, neighborhoods, schools, hospitals, parks and landmarks come from the [Stadia Maps place search](https://docs.stadiamaps.com/geocoding-search-autocomplete/), which the visitor's browser asks directly. Like the basemap, it is allowed by the site's address and needs no key, and it uses the same monthly credits: 1 for a look while someone types, 20 for the position of the place they pick, 20 for a full search. When the credits are gone or Stadia does not answer, the page's own list still works, and Enter asks the backend (`/api/geocode?mode=submit`). The census tract of a found place is read from the map's tiles (`frontend/src/components/map/tractAt.js`), since the tract with the nearest center is often a neighbor of the right one.
+
 **Health.** `GET /api/health` reads only in-memory state, so it is safe as the health check, and always returns HTTP 200. `status` is `degraded` when the model is not loaded, live neighbor features are not in use, or predictions are older than three refresh intervals. It also reports `purpleair_key_configured`, `live_neighbors`, `predictions_age_min`, `purpleair_age_min`, `refresh_interval_min`, `memory_rss_mb`, the calibration state (`calibration_applied`, `calibration_mae_loo`, `airnow_monitors`, `airnow_window_end`), where the displayed weather came from (`conditions_source`: `nws`, `open-meteo` or `fallback`), the model-input grid times (`weather_grid_fetched_at`, `airquality_fetched_at`) and the per-source `data_sources` block.
 
 ## Running locally
@@ -161,7 +163,7 @@ python -m pytest
 
 The suite is offline: it needs no PurpleAir key and mocks every outbound call. CI (`.github/workflows/ci.yml`) runs it on Python 3.11 and 3.12 and builds the frontend.
 
-The frontend has its own unit tests (Vitest, in `frontend/src/**/*.test.js`), covering the AQI helpers, the English/Spanish UI strings, the Alerts tab's logic, and the map's data, colors, labels, camera and tiles:
+The frontend has its own unit tests (Vitest, in `frontend/src/**/*.test.js`), covering the AQI helpers, the English/Spanish UI strings, the search, the Alerts tab's logic, and the map's data, colors, labels, camera and tiles:
 
 ```
 cd frontend && npm ci && npm test

@@ -6,8 +6,10 @@ import { preloadAlertsArea } from "./components/map/alertsArea.js";
 import SidePanel from "./components/SidePanel.jsx";
 import SidebarHeader from "./components/SidebarHeader.jsx";
 import SearchBar from "./components/SearchBar.jsx";
+import { SearchIcon } from "./components/SearchIcons.jsx";
 import { lazyPart, LoadGuard } from "./components/LoadGuard.jsx";
 import { findNearestTract } from "./utils/geo.js";
+import { tractAt } from "./components/map/tractAt.js";
 import { t } from "./i18n.js";
 import { useDismiss } from "./utils/useDismiss.js";
 
@@ -63,6 +65,10 @@ const SAVED_COPY_AFTER_MS = 1800;
 // The first sensor-placement solve after a cold start can outlast the gateway.
 const QUANTUM_RETRY_DELAYS_MS = [5000, 15000, 30000];
 const VISIT_KEY = "ssi_visit_sent";
+// How long a searched place waits for the exact tract shapes before the nearest tract is shown instead.
+const TRACT_PATIENCE_MS = 1500;
+// Zoomed in this far, the map shows one region: a search then puts places there first.
+const REGION_ZOOM = 8;
 const NO_TRACTS = [];
 const TABS = ["map", "quantum", "guide", "alerts"]; // in the order shown
 
@@ -106,7 +112,7 @@ export default function App() {
   const [pickedZip, setPickedZip] = useState(null);
   const mapTabRef = useRef(null);
   const sidebarRef = useRef(null);
-  const [searchMarker, setSearchMarker] = useState(null);
+  const [searchMarker, setSearchMarker] = useState(null); // {lat, lon, bounds?, label?, pin?}
   const [searchExpanded, setSearchExpanded] = useState(false); // small screens: the search box is open
   const [panelTall, setPanelTall] = useState(false); // phones: the panel fills the screen
   const [visitCount, setVisitCount] = useState(null);
@@ -121,6 +127,8 @@ export default function App() {
   const savedCopyRef = useRef("idle"); // idle -> loading -> done (once per page load)
   const weatherCtrlRef = useRef(null);
   const pendingSearchRef = useRef(null);
+  const picksRef = useRef(0); // counts tract picks, so that a slow search cannot override a later click
+  const viewRef = useRef(null); // set by the map: () => {lat, lon, zoom} of its middle
   const visitStateRef = useRef("idle");
 
   // Quantum sensor placement state
@@ -279,6 +287,7 @@ export default function App() {
   const handleTractSelect = useCallback(async (geoid) => {
     if (!predictionsRef.current?.tracts?.some((tr) => tr.geoid === geoid)) return;
 
+    picksRef.current++;
     // Only the newest request may write weather or clear the loading badge,
     // so a slow response for an earlier click can't land on this tract.
     weatherCtrlRef.current?.abort();
@@ -305,6 +314,7 @@ export default function App() {
   }, []);
 
   const handleDeselect = useCallback(() => {
+    picksRef.current++;
     weatherCtrlRef.current?.abort();
     weatherCtrlRef.current = null;
     setSelectedGeoid(null);
@@ -400,31 +410,55 @@ export default function App() {
     }
   }, [handleTractSelect]);
 
-  const selectNearestTract = useCallback((coords) => {
-    const nearest = findNearestTract(coords.lat, coords.lon, predictionsRef.current?.tracts);
-    if (nearest) handleTractSelect(nearest.geoid);
+  // Opens the tract that a searched place lies in. The nearest center, which
+  // belongs to a neighboring tract for one address in four, is only for when the
+  // shapes don't arrive.
+  const selectTractAt = useCallback(async ({ lat, lon, geoid }) => {
+    const picks = ++picksRef.current;
+    const exact = geoid ?? await Promise.race([
+      tractAt(lat, lon).catch(() => null),
+      sleep(TRACT_PATIENCE_MS).then(() => null),
+    ]);
+    if (picks !== picksRef.current) return;
+    const tracts = predictionsRef.current?.tracts;
+    const found = tracts?.find((tr) => tr.geoid === exact) ?? findNearestTract(lat, lon, tracts);
+    if (found) handleTractSelect(found.geoid);
   }, [handleTractSelect]);
 
   // Returns "ok", or "pending" when predictions haven't loaded yet: the map
   // still flies to the place and the tract is selected once data arrives.
-  const handleSearch = useCallback((coords) => {
-    setSearchMarker({ lat: coords.lat, lon: coords.lon });
+  const handleSearch = useCallback((place) => {
+    setSearchMarker(place);
+    setSearchExpanded(false);
     if (!predictionsRef.current?.tracts?.length) {
-      pendingSearchRef.current = coords;
+      pendingSearchRef.current = place;
       return "pending";
     }
     pendingSearchRef.current = null;
-    selectNearestTract(coords);
-    setSearchExpanded(false);
+    selectTractAt(place);
     return "ok";
-  }, [selectNearestTract]);
+  }, [selectTractAt]);
+
+  // The box was emptied: the pin goes, what the panel shows stays.
+  const clearSearch = useCallback(() => {
+    pendingSearchRef.current = null;
+    setSearchMarker(null);
+  }, []);
+  const closeSearch = useCallback(() => {
+    flushSync(() => setSearchExpanded(false));
+    document.querySelector(".mobile-search-toggle")?.focus();
+  }, []);
+  const nearby = useCallback(() => {
+    const view = viewRef.current?.();
+    return view?.zoom >= REGION_ZOOM ? view : null;
+  }, []);
 
   useEffect(() => {
     if (!predictions?.tracts?.length || !pendingSearchRef.current) return;
-    const coords = pendingSearchRef.current;
+    const place = pendingSearchRef.current;
     pendingSearchRef.current = null;
-    selectNearestTract(coords);
-  }, [predictions, selectNearestTract]);
+    selectTractAt(place);
+  }, [predictions, selectTractAt]);
 
   // One Tab stop for the four tabs; the arrow keys move between them.
   const onTabKey = (e) => {
@@ -437,9 +471,9 @@ export default function App() {
     e.currentTarget.children[TABS.indexOf(next)].focus();
   };
 
-  const toggleSearch = () => {
+  const openSearch = () => {
     // Drawn at once, so that the field can take the focus inside the tap: iPhones open the keyboard only then.
-    flushSync(() => setSearchExpanded((v) => !v));
+    flushSync(() => setSearchExpanded(true));
     document.querySelector(".map-search-overlay.expanded input")?.focus();
   };
 
@@ -562,24 +596,26 @@ export default function App() {
           <button
             type="button"
             className="mobile-search-toggle"
-            aria-label={t(lang, searchExpanded ? "search.close" : "search.open")}
+            aria-label={t(lang, "search.open")}
             aria-expanded={searchExpanded}
-            onClick={toggleSearch}
+            onClick={openSearch}
           >
-            {searchExpanded ? (
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <line x1="18" y1="6" x2="6" y2="18" />
-                <line x1="6" y1="6" x2="18" y2="18" />
-              </svg>
-            ) : (
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <circle cx="11" cy="11" r="7" />
-                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
-            )}
+            <SearchIcon />
+            <span className={`mobile-search-text${searchMarker?.label ? " is-place" : ""}`} aria-hidden="true">
+              {searchMarker?.label ?? t(lang, "search.placeholder")}
+            </span>
           </button>
           <div className={`map-search-overlay${searchExpanded ? " expanded" : ""}`}>
-            <SearchBar onSearch={handleSearch} predictionsReady={predictionsLoaded} />
+            <SearchBar
+              onSearch={handleSearch}
+              onClear={clearSearch}
+              onClose={closeSearch}
+              near={nearby}
+              tracts={predictions?.tracts}
+              shown={searchMarker?.label}
+              predictionsReady={predictionsLoaded}
+              expanded={searchExpanded}
+            />
           </div>
           <MapView
             predictions={predictions?.tracts ?? NO_TRACTS}
@@ -600,6 +636,7 @@ export default function App() {
             onAlertZipPick={handleAlertZipPick}
             onOutsideAlerts={leaveAlerts}
             homeAsks={homeAsks}
+            viewRef={viewRef}
             live={liveLoaded}
             unreachable={unreachable}
           />

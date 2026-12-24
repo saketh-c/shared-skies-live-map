@@ -162,8 +162,24 @@ function FlyToHandler({ target }) {
     const last = lastTargetRef.current;
     if (last && last.lat === target.lat && last.lon === target.lon) return;
     lastTargetRef.current = { lat: target.lat, lon: target.lon };
-    map.flyTo([target.lat, target.lon], 13, { duration: 1.8, easeLinearity: 0.2 });
+    const options = { duration: 1.8, easeLinearity: 0.2 };
+    const [w, s, e, n] = target.bounds ?? [];
+    const box = target.bounds && [[s, w], [n, e]];
+    // A city or a county is shown whole, anything smaller from close by.
+    if (box && map.getBoundsZoom(box) < 13) map.flyToBounds(box, options);
+    else map.flyTo([target.lat, target.lon], 13, options);
   }, [target, map]);
+  return null;
+}
+
+// Where the map looks, for a search that starts with what is near. Zooms here are one more than the new map's.
+function ViewReader({ viewRef }) {
+  const map = useMap();
+  useEffect(() => {
+    if (!viewRef) return undefined;
+    viewRef.current = () => ({ lat: map.getCenter().lat, lon: map.getCenter().lng, zoom: map.getZoom() - 1 });
+    return () => { viewRef.current = null; };
+  }, [map, viewRef]);
   return null;
 }
 
@@ -458,7 +474,7 @@ const MapClassic = forwardRef(function MapClassic({
   live = false, predictions, onTractSelect, onBackgroundClick, selectedGeoid, searchMarker,
   sensorMarkers, existingSensors, activeTab = "map", generatedAt = null, savedAt = null,
   liveLayersSupported = false, alertHighlight = null, onClearAlertHighlight, alertZip = null,
-  onOutsideAlerts, homeAsks = 0, unreachable = false,
+  onOutsideAlerts, homeAsks = 0, viewRef = null, unreachable = false,
 }, _ref) {
   const { lang } = useContext(LanguageContext);
   const langRef = useRef(lang);
@@ -793,6 +809,7 @@ const MapClassic = forwardRef(function MapClassic({
 
         <FlyToHandler target={searchMarker} />
         <HomeHandler asks={homeAsks} />
+        <ViewReader viewRef={viewRef} />
         <AdaptiveWheelZoom />
         <MapLifecycle />
         <BackgroundClickHandler onBackgroundClick={onBackgroundClick} justClickedRef={justClickedRef} />

@@ -1,224 +1,131 @@
-/* Search bar: refined glass + sky-blue accent */
+/* The search box: one field, and the results in the same card under it. Its place
+   over the map, and how it folds away on small screens, are in App.css. */
 
 .search-bar {
-  padding: 12px;
+  overflow: hidden;
   background: var(--panel);
-  border-radius: var(--radius);
   border: 1px solid var(--glass-border-2);
+  border-radius: var(--radius);
   box-shadow: var(--shadow-2);
+  transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-base) var(--ease);
+}
+.search-bar:focus-within {
+  border-color: rgba(56, 189, 248, 0.6);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14), var(--shadow-3);
 }
 
-.search-bar form {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-/* Tabs */
-.search-tabs {
-  display: flex;
-  gap: 4px;
-  background: rgba(148, 163, 184, 0.06);
-  border-radius: var(--radius-pill);
-  padding: 3px;
-}
-
-.search-tab {
+/* The field */
+.search-field { display: flex; align-items: center; height: 48px; }
+.search-field input {
   flex: 1;
-  display: inline-flex;
+  min-width: 0;
+  height: 100%;
+  padding: 0 14px 0 0;
+  background: none;
+  border: none;
+  outline: none; /* the whole card shows the focus */
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+.search-field input::placeholder { color: var(--text-dim); font-weight: 400; opacity: 1; }
+.search-field button {
+  flex: none;
+  display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 6px 10px;
-  background: transparent;
+  height: 100%;
+  padding: 0;
+  background: none;
   border: none;
   color: var(--text-muted);
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: 0.2px;
   cursor: pointer;
-  transition: color var(--t-fast) var(--ease), background var(--t-fast) var(--ease);
-  font-family: inherit;
-  border-radius: var(--radius-pill);
-}
-.search-tab svg { width: 13px; height: 13px; flex-shrink: 0; }
-.search-tab:hover { color: var(--text); }
-.search-tab.active {
-  color: var(--accent);
-  background: var(--accent-soft);
-  box-shadow: 0 0 0 1px rgba(56,189,248,0.18) inset;
-}
-
-/* Input row */
-.search-input-group {
-  display: flex;
-  gap: 8px;
-  position: relative; /* the list below is as wide as this row, not only the field */
-}
-
-.search-input-wrapper { flex: 1; min-width: 0; }
-
-.search-input-icon {
-  position: absolute;
-  left: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  pointer-events: none;
-  color: var(--text-dim);
-  width: 14px;
-  height: 14px;
   transition: color var(--t-fast) var(--ease);
 }
+.search-field button:focus-visible { outline-offset: -5px; border-radius: 12px; }
+@media (hover: hover) {
+  .search-field button:hover { color: var(--accent); }
+}
+.search-go { width: 46px; }
+.search-bar:focus-within .search-go { color: var(--accent); }
+.search-clear { width: 42px; }
+.search-clear svg { padding: 1px; }
+.search-back { display: none !important; width: 48px; } /* small screens only, see App.css */
 
-.search-input-wrapper input {
-  width: 100%;
-  padding: 11px 12px 11px 34px;
-  background: rgba(148, 163, 184, 0.06);
-  border: 1px solid var(--glass-border);
-  border-radius: var(--radius-sm);
-  color: var(--text);
-  font-size: 13px;
-  font-family: inherit;
-  box-sizing: border-box;
-  transition: border-color var(--t-fast) var(--ease), background var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
+.search-spinner {
+  width: 17px;
+  height: 17px;
+  border: 2px solid rgba(56, 189, 248, 0.25);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: search-spin 700ms linear infinite;
 }
-.search-input-wrapper input::placeholder {
-  color: var(--text-dim);
-}
-.search-input-wrapper input:placeholder-shown { text-overflow: ellipsis; }
-.search-input-wrapper input:focus {
-  outline: none;
-  background: rgba(148, 163, 184, 0.10);
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
-}
-.search-input-wrapper input:focus ~ .search-input-icon,
-.search-input-wrapper:focus-within .search-input-icon {
-  color: var(--accent);
-}
+@keyframes search-spin { to { transform: rotate(360deg); } }
 
-/* Suggestions */
-.suggestions-dropdown {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  right: 0;
-  background: var(--panel);
-  border: 1px solid var(--glass-border-2);
-  border-radius: var(--radius);
-  max-height: min(346px, 55vh); /* six places */
-  z-index: 2000;
+/* The results */
+.search-results {
+  max-height: min(420px, calc(100vh - 130px));
+  padding: 6px;
+  border-top: 1px solid var(--glass-border);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: rgba(148, 163, 184, 0.3) transparent;
-  box-shadow: var(--shadow-3);
-  animation: dropIn 140ms var(--ease-out);
+  animation: search-in 120ms var(--ease-out);
 }
-@keyframes dropIn {
-  from { opacity: 0; transform: translateY(-3px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
+@keyframes search-in { from { opacity: 0; } }
+.search-results ul { margin: 0; padding: 0; list-style: none; }
+.search-heading { padding: 6px 10px 7px; font-size: 12px; color: var(--text-muted); }
 
-.suggestion-item {
-  padding: 10px 14px;
-  cursor: pointer;
-  border-bottom: 1px solid var(--glass-border);
-  transition: background var(--t-fast) var(--ease);
-}
-.suggestion-item:last-child { border-bottom: none; }
-.suggestion-item:hover,
-.suggestion-item.active {
-  background: var(--accent-soft);
-}
-.suggestion-status {
-  padding: 12px 14px;
-  color: var(--text-dim);
-  font-size: 12px;
-  text-align: center;
-}
-.suggestion-name {
-  color: var(--accent);
-  font-size: 13px;
-  font-weight: 600;
-  margin-bottom: 2px;
-}
-.suggestion-address {
-  color: var(--text-dim);
-  font-size: 11px;
-  line-height: 1.35;
-}
-
-/* Submit button */
-.search-input-group button[type="submit"] {
-  padding: 11px 18px;
-  background: linear-gradient(135deg, var(--accent), var(--accent-strong));
-  border: none;
-  border-radius: var(--radius-sm);
-  color: #001220;
-  font-size: 12.5px;
-  font-weight: 700;
-  cursor: pointer;
-  font-family: inherit;
-  white-space: nowrap;
-  letter-spacing: 0.2px;
-  transition: transform var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), filter var(--t-fast) var(--ease);
-  box-shadow: 0 4px 14px rgba(56, 189, 248, 0.30);
-}
-.search-input-group button[type="submit"]:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(56, 189, 248, 0.42);
-  filter: brightness(1.05);
-}
-.search-input-group button[type="submit"]:active:not(:disabled) {
-  transform: translateY(0);
-}
-.search-input-group button[type="submit"]:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-  box-shadow: none;
-}
-
-/* Error / hint */
-.search-error {
-  color: #fca5a5;
-  font-size: 11px;
-  font-weight: 500;
-  padding: 8px 10px;
-  background: var(--danger-soft);
-  border-radius: var(--radius-sm);
-  border: 1px solid rgba(239, 68, 68, 0.25);
+.search-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 12px;
+  min-height: 48px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  cursor: pointer;
 }
+.search-row.is-active { background: var(--accent-soft); }
+@media (hover: hover) {
+  .search-row:hover { background: var(--accent-soft); }
+  .search-row:hover .search-row-icon { color: var(--accent); }
+}
+.search-row:active { background: rgba(56, 189, 248, 0.22); }
+.search-row-icon { flex: none; display: flex; color: var(--text-dim); }
+.search-row.is-active .search-row-icon { color: var(--accent); }
+.search-row-text { min-width: 0; }
+.search-row-name,
+.search-row-detail { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-row-name { font-size: 14px; line-height: 1.35; color: var(--text-muted); }
+.search-row-name b { font-weight: 600; color: var(--text-strong); }
+.search-row-detail { margin-top: 1px; font-size: 12px; line-height: 1.35; color: var(--text-dim); }
 
-.search-info {
-  color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 500;
-  padding: 8px 10px;
-  background: var(--accent-soft);
-  border-radius: var(--radius-sm);
-  border: 1px solid rgba(56, 189, 248, 0.25);
+/* What went wrong, or that the map is still loading */
+.search-note {
+  padding: 9px 14px 11px;
+  border-top: 1px solid var(--glass-border);
+  font-size: 12.5px;
   line-height: 1.45;
+  color: var(--text-muted);
 }
+.search-note.is-alert { background: var(--danger-soft); color: #fecaca; }
 
-.search-hint:not(:empty) { margin-top: 10px; }
-.search-hint {
-  font-size: 11px;
-  color: var(--text-dim);
-  text-align: center;
-  letter-spacing: 0.1px;
-}
+.search-hint { display: none; } /* what can be searched for: on small screens, where there is room for it */
 
-@media (max-width: 559px), (max-width: 700px) and (min-height: 501px) {
-  .search-tabs { flex-direction: row; }
-  .search-tab { padding: 6px 8px; font-size: 11px; }
-  .suggestions-dropdown { max-height: 260px; } /* ends above the on-screen keyboard */
+.search-count {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* iPhones zoom the whole page into a field whose text is smaller than this. */
 @media (pointer: coarse) {
-  .search-input-wrapper input { font-size: 16px; }
+  .search-field input { font-size: 16px; }
+  .search-row { min-height: 52px; }
 }

@@ -104,7 +104,7 @@ export default memo(function MapGL({
   predictions, onTractSelect, onBackgroundClick, selectedGeoid, searchMarker,
   sensorMarkers, existingSensors, activeTab = "map", generatedAt = null, savedAt = null,
   liveLayersSupported = false, alertHighlight = null, onClearAlertHighlight,
-  alertZip = null, onAlertZipPick, onOutsideAlerts, homeAsks = 0, unreachable = false, onFail,
+  alertZip = null, onAlertZipPick, onOutsideAlerts, homeAsks = 0, viewRef = null, unreachable = false, onFail,
 }) {
   const { lang } = useContext(LanguageContext);
   const live = useLiveLayers({ generatedAt, liveLayersSupported, activeTab });
@@ -618,14 +618,26 @@ export default memo(function MapGL({
     el.setAttribute("aria-hidden", "true");
     el.innerHTML = '<svg width="30" height="40" viewBox="0 0 30 40"><path d="M15 38.5C15 38.5 27.5 24 27.5 14.5A12.5 12.5 0 0 0 2.5 14.5C2.5 24 15 38.5 15 38.5Z" fill="#0077b6" stroke="#fff" stroke-width="2.4"/><circle cx="15" cy="14.5" r="4.6" fill="#fff"/></svg>';
     if (searchMarker.pin !== false) pin.marker = new libRef.current.Marker({ element: el, anchor: "bottom" }).setLngLat(at).addTo(map);
-    flyTo({ center: at, zoom: SEARCH_ZOOM });
+    // A city or a county is shown whole, anything smaller from close by.
+    const frame = map.getContainer();
+    const box = searchMarker.bounds;
+    const padding = box && paddingIn(frame, box);
+    if (box && fitZoom(box, frame.clientWidth, frame.clientHeight, padding) < SEARCH_ZOOM) flyToBounds(box, { padding });
+    else flyTo({ center: at, zoom: SEARCH_ZOOM });
     // In the Alerts tab, a searched address also looks up its ZIP code.
     if (trip.current) trip.current.moved = true;
     const { area: covered, activeTab: tab } = now.current;
     const zip = tab === "alerts" && covered ? zipAtPlace(covered, at.lng, at.lat) : null;
     if (zip) now.current.onAlertZipPick?.(zip);
     else if (tab === "alerts" && covered) now.current.onOutsideAlerts?.();
-  }, [map, drawable, searchMarker, flyTo, pin]);
+  }, [map, drawable, searchMarker, flyTo, flyToBounds, pin]);
+
+  // Where the map looks, for a search that starts with what is near.
+  useEffect(() => {
+    if (!map || !viewRef) return undefined;
+    viewRef.current = () => ({ lat: map.getCenter().lat, lon: map.getCenter().lng, zoom: map.getZoom() });
+    return () => { viewRef.current = null; };
+  }, [map, viewRef]);
 
   // "Show sensors on map" in the Alerts tab: fit them once. Not repeated for a
   // new language, and skipped by the Alerts tab's own way back (below).

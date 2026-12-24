@@ -1026,7 +1026,7 @@ html { overscroll-behavior: none; }
   box-shadow: var(--shadow-2);
   width: 242px;
   /* On short screens, stop below the search box and scroll instead of sliding under it. */
-  max-height: calc(100% - 164px);
+  max-height: calc(100% - 106px);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -1238,11 +1238,11 @@ html { overscroll-behavior: none; }
   top: 16px;
   right: 16px;
   z-index: 1000;
-  width: 340px;
+  width: 360px;
 }
 
-/* The round buttons that open the search box and the legend. Shown only where
-   those are folded away (see "Small screens" and "Small maps" below). */
+/* The buttons that open the search box and the legend. Shown only where those
+   are folded away (see "Small screens" and "Small maps" below). */
 .mobile-search-toggle,
 .mobile-legend-toggle {
   display: none;
@@ -1262,6 +1262,7 @@ html { overscroll-behavior: none; }
   transition: background var(--t-fast) var(--ease), transform var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
 }
 .mobile-search-toggle { top: 14px; right: 14px; }
+.mobile-search-text { display: none; }
 .mobile-legend-toggle { bottom: 20px; right: 16px; }
 .mobile-search-toggle:focus-visible,
 .mobile-legend-toggle:focus-visible {
@@ -1779,7 +1780,7 @@ html { overscroll-behavior: none; }
     place-items: center;
     align-content: start;
     width: 64px;
-    height: 44px;
+    height: 38px;
     margin: -11px 0 0 -32px; /* it hangs from the panel's edge: over the map, not over the text */
     padding: 10px 0 0;
     background: none;
@@ -1805,7 +1806,7 @@ html { overscroll-behavior: none; }
     height: calc(56px + env(safe-area-inset-bottom, 0px));
   }
   .app-layout[data-tab="guide"] .panel-grip { display: none; }
-  .map-status-overlay.is-note { padding-top: 28px; } /* clear of the handle */
+  .map-status-overlay.is-note { padding: 78px 14px 0 66px; } /* below the search field */
   .app-layout:has(.alerts-signup) .panel-grip { display: none; }
 
   .pm25-hero {
@@ -1892,8 +1893,7 @@ html { overscroll-behavior: none; }
   .sidebar-header .back-btn svg { width: 18px; height: 18px; }
   .qm-sensor-item { scroll-margin-top: 104px; }
 
-  /* The search box is folded into a button, and opens as a sheet at the top of
-     the screen: the keyboard covers the lower half. */
+  /* The search box is folded into a button, and opens over the whole screen. */
   .map-search-overlay {
     display: none;
     position: fixed;
@@ -1903,28 +1903,57 @@ html { overscroll-behavior: none; }
     z-index: 1200;
     width: auto;
   }
-  .map-search-overlay.expanded { display: block; animation: dropIn 160ms var(--ease-out); }
+  .map-search-overlay.expanded { display: block; animation: search-in 140ms var(--ease-out); }
   .is-searching .map-wrapper { z-index: 13; } /* over the panel */
   .is-searching .panel-grip { display: none; }
   .map-search-overlay .search-bar {
-    padding-top: calc(10px + env(safe-area-inset-top, 0px));
-    border-width: 0 0 1px;
-    border-radius: 0 0 var(--radius) var(--radius);
-  }
-  .map-search-overlay .search-tabs { margin-right: 52px; } /* the close button's place */
-  /* The open search box covers the zoom buttons. */
-  .map-search-overlay.expanded ~ .map-root .map-controls { visibility: hidden; }
-
-  .mobile-search-toggle { display: flex; }
-  .mobile-search-toggle[aria-expanded="true"] {
-    position: fixed;
-    top: calc(6px + env(safe-area-inset-top, 0px));
-    right: 8px;
-    z-index: 1201;
-    background: none;
-    border-color: transparent;
+    display: flex;
+    flex-direction: column;
+    height: var(--sheet-height, 100vh); /* what the keyboard leaves free */
+    margin-top: var(--sheet-top, 0);
+    padding-top: env(safe-area-inset-top, 0px);
+    border: none;
+    border-radius: 0;
     box-shadow: none;
   }
+  .map-search-overlay .search-field { flex: none; height: 56px; border-bottom: 1px solid var(--glass-border-2); }
+  .map-search-overlay .search-back { display: flex !important; }
+  /* The keyboard has its own search key; the button shows only that something is on its way. */
+  .map-search-overlay .search-go { display: none; }
+  .map-search-overlay .search-go[aria-busy] { display: flex; order: 1; }
+  .map-search-overlay .search-clear { order: 2; width: 48px; }
+  .map-search-overlay .search-results { flex: 1; max-height: none; border-top: none; }
+  .map-search-overlay .search-note { border-top: none; }
+  .map-search-overlay .search-bar:not(.is-open) .search-hint {
+    display: block;
+    padding: 16px 20px;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--text-muted);
+  }
+
+  .mobile-search-toggle { display: flex; }
+}
+
+/* Phones held upright: that button looks like the search field it opens, beside
+   the zoom buttons and below the panel's handle (COVERS in map/camera.js). */
+@media (max-width: 559px), (max-width: 700px) and (min-height: 501px) {
+  .map-controls { top: 28px; }
+  .mobile-search-toggle {
+    top: 28px;
+    justify-content: flex-start;
+    gap: 11px;
+    width: min(420px, calc(100% - 80px));
+    padding: 0 14px;
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 14.5px;
+    text-align: left;
+  }
+  .mobile-search-toggle svg { flex: none; color: var(--accent); }
+  .mobile-search-toggle:active { transform: scale(0.985); }
+  .mobile-search-text { display: block; overflow: hidden; color: var(--text-muted); text-overflow: ellipsis; white-space: nowrap; }
+  .mobile-search-text.is-place { color: var(--text); font-weight: 500; }
 }
 
 /* Small maps, also in half of a laptop's screen: the legend folds into a button. */
@@ -1940,7 +1969,7 @@ html { overscroll-behavior: none; }
 }
 /* There the search box stays open above the legend. */
 @media (min-width: 701px) and (max-width: 980px) and (min-height: 501px) and (max-height: 860px) {
-  .map-legend { max-height: calc(100% - 218px); }
+  .map-legend { max-height: calc(100% - 154px); }
 }
 @media (min-width: 560px) and (max-height: 500px) {
   :root { --sidebar-w: clamp(280px, 45vw, 340px); }
@@ -1959,19 +1988,13 @@ html { overscroll-behavior: none; }
   .brand-tagline, .lang-toggle-wrap { padding-left: 43px; } /* under the name */
   .tagline-more { display: none; }
   .map-search-overlay { width: min(340px, calc(100% - 86px)); }
-  .search-input-wrapper input { padding-right: 8px; }
-  .search-input-group button[type="submit"] { padding: 11px 14px; }
-  .map-status-overlay.is-note { z-index: 900; justify-content: flex-end; padding: 150px 16px 0 68px; }
+  .map-status-overlay.is-note { z-index: 900; justify-content: flex-end; padding: 78px 16px 0 68px; }
 }
 
 /* Fingers need about 44 px. */
 @media (pointer: coarse) {
   .sidebar-tabs { padding-top: 4px; }
   .sidebar-tab { min-height: 44px; }
-  .search-tab { position: relative; min-height: 40px; }
-  .search-tab::after { content: ""; position: absolute; inset: -5px 0; }
-  .search-input-wrapper input,
-  .search-input-group button[type="submit"] { min-height: 44px; }
   .lang-btn { position: relative; padding: 6px 14px; }
   .lang-btn::after { content: ""; position: absolute; inset: -9px 0; }
   .legend-toggle { min-height: 44px; margin: 0; }

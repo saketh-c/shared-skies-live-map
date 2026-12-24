@@ -45,16 +45,20 @@ const northReach = (y) => (y <= 0 ? 0 : y < 0.18 ? 0.51 : 1);
 
 // What lies over the map, measured from the map's corners: the search box (top
 // right) and the legend with all its rows (bottom right; taller in the Alerts
-// tab). For fingers, App.css makes their buttons and rows taller.
+// tab). For fingers, App.css makes the legend's rows taller. On a phone held
+// upright, the search field takes the whole width beside the zoom buttons.
+const SEARCH = { width: 386, height: 74 };
 export const COVERS = {
-  mouse: { search: { width: 366, height: 134 }, legend: { width: 258, height: 301, inAlerts: 334 } },
-  touch: { search: { width: 366, height: 152 }, legend: { width: 258, height: 355, inAlerts: 388 } },
+  mouse: { search: SEARCH, legend: { width: 258, height: 301, inAlerts: 334 } },
+  touch: { search: SEARCH, legend: { width: 258, height: 355, inAlerts: 388 } },
+  phone: { search: { width: Infinity, height: 76 }, legend: null },
 };
 const matches = (query) => window.matchMedia?.(query).matches === true;
 
 /** The two as they are now, or null: App.css folds them into buttons at the same window sizes. */
 export function openCovers() {
   const { search, legend } = matches("(pointer: coarse)") ? COVERS.touch : COVERS.mouse;
+  if (matches("(max-width: 559px), (max-width: 700px) and (min-height: 501px)")) return COVERS.phone;
   if (matches("(max-width: 700px), (max-height: 500px)")) return { search: null, legend: null };
   return { search, legend: matches("(max-width: 980px) and (max-height: 860px)") ? null : legend };
 }
@@ -104,8 +108,8 @@ export function stateView(width, height, { search, legend }) {
  * cover a corner.
  */
 export function clearPadding(bounds, width, height, { search, legend }) {
-  // Below the search button; the zoom buttons then sit beside the place's corner.
-  if (!search) return { top: 62, right: 14, bottom: 22, left: 14 };
+  // Below the search button or field; the zoom buttons then sit beside the place's corner.
+  if (!search || search.width === Infinity) return { top: search?.height ?? 62, right: 14, bottom: 22, left: 14 };
   const zoom = (padding) => fitZoom(bounds, width, height, padding);
   const larger = (a, b) => (zoom(b) > zoom(a) ? b : a);
   const below = { top: search.height + 8, right: 24, bottom: 36, left: 72 };
@@ -114,7 +118,7 @@ export function clearPadding(bounds, width, height, { search, legend }) {
   const best = [
     { ...below, right: legend.width + 4 }, { ...below, bottom: legend.inAlerts + 8 },
   ].reduce(larger, beside);
-  return zoom(best) > zoom(below) - 0.7 ? best : below;
+  return zoom(best) > zoom(below) - 0.8 ? best : below;
 }
 
 /** clearPadding() for the map in the element `el`. */
