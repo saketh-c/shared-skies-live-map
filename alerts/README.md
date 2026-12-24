@@ -127,6 +127,7 @@ python -m alerts.download --approved   # approval gate 1: the history download (
 python -m alerts.weather          # Open-Meteo archive for the training cells
 python -m alerts.dataset          # panel, training table, eval/dataset_summary.json
 python -m alerts.zips             # static/zip_index.json and its frontend copy (needs the panel)
+python -m alerts.map_area         # the area the Alerts tab outlines on the map (frontend/src/data/alerts_area.json)
 python -m alerts.train            # models/forecast_v1*, eval/training.json, eval/training_curve.png
 python -m alerts.evaluate         # eval/evaluation.json, charts, replay/*.json, eval/message_cases.json
 python -m alerts.message_test     # needs ANTHROPIC_API_KEY: the 200-message test
@@ -332,6 +333,7 @@ published for these steps, should replace ours word for word.
 | `aqi.py`, `features.py` | cleaning, correction, NowCast, AQI; the shared feature module |
 | `sensors.py`, `download.py`, `purpleair.py` | sensor list, history quote and the gated download |
 | `weather.py`, `geo.py`, `zips.py`, `income.py` | Open-Meteo, Census boundaries, the ZIP index, tract income |
+| `map_area.py` | the covered area's shapes for the map in the Alerts tab |
 | `dataset.py`, `train.py`, `events.py`, `evaluate.py`, `report.py` | Phase 1 |
 | `run_hourly.py`, `timer.py` | the hourly engine, and the timer that starts it again each hour |
 | `templates.py`, `messages.py`, `message_test.py` | fixed text, Claude messages and their checks |
