@@ -312,6 +312,14 @@ export default function App() {
     setWeatherLoading(false);
   }, []);
 
+  // "Back to all of Texas": the panel, the pin of a search, and the map.
+  const [homeAsks, setHomeAsks] = useState(0);
+  const backToTexas = useCallback(() => {
+    handleDeselect();
+    setSearchMarker(null);
+    setHomeAsks((n) => n + 1);
+  }, [handleDeselect]);
+
   const fetchQuantumData = useCallback(async () => {
     setQuantumLoading(true);
     setQuantumError(null);
@@ -381,10 +389,13 @@ export default function App() {
     setPickedZip((prev) => ({ zip, n: (prev?.n ?? 0) + 1 }));
   }, []);
 
+  // A searched place that alerts don't cover: the Map tab has its value.
+  const leaveAlerts = useCallback(() => handleTabChange("map"), [handleTabChange]);
+
   const handleViewSensor = useCallback((sensor) => {
     if (sensor?.lat && sensor?.lon) {
       setPanelTall(false);
-      setSearchMarker({ lat: sensor.lat, lon: sensor.lon });
+      setSearchMarker({ lat: sensor.lat, lon: sensor.lon, pin: false }); // it has its numbered dot
       handleTractSelect(sensor.geoid);
     }
   }, [handleTractSelect]);
@@ -496,7 +507,7 @@ export default function App() {
               predictions={predictions}
               selectedTract={selectedTract}
               localWeather={localWeatherForTract}
-              onDeselect={handleDeselect}
+              onDeselect={backToTexas}
               refreshing={refreshing}
               weatherLoading={weatherLoading}
               error={error}
@@ -517,7 +528,7 @@ export default function App() {
                     onRetry={fetchQuantumData}
                     onViewSensor={handleViewSensor}
                     selectedTract={quantumSensors?.some((s) => s.geoid === selectedGeoid) ? selectedTract : null}
-                    onDeselect={handleDeselect}
+                    onDeselect={backToTexas}
                     visitCount={visitCount}
                   />
                 )}
@@ -587,6 +598,8 @@ export default function App() {
             onClearAlertHighlight={clearAlertHighlight}
             alertZip={alertZip}
             onAlertZipPick={handleAlertZipPick}
+            onOutsideAlerts={leaveAlerts}
+            homeAsks={homeAsks}
             live={liveLoaded}
             unreachable={unreachable}
           />

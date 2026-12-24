@@ -157,12 +157,25 @@ function FlyToHandler({ target }) {
   const map = useMap();
   const lastTargetRef = useRef(null);
   useEffect(() => {
+    if (!target) lastTargetRef.current = null; // back to all of Texas: the same place can be searched again
     if (!target || isNaN(target.lat) || isNaN(target.lon)) return;
     const last = lastTargetRef.current;
     if (last && last.lat === target.lat && last.lon === target.lon) return;
     lastTargetRef.current = { lat: target.lat, lon: target.lon };
     map.flyTo([target.lat, target.lon], 13, { duration: 1.8, easeLinearity: 0.2 });
   }, [target, map]);
+  return null;
+}
+
+// "Back to all of Texas" in the panel.
+function HomeHandler({ asks }) {
+  const map = useMap();
+  const lastRef = useRef(asks);
+  useEffect(() => {
+    if (lastRef.current === asks) return;
+    lastRef.current = asks;
+    map.flyTo(TEXAS_CENTER, TEXAS_ZOOM, { duration: 1.2 });
+  }, [asks, map]);
   return null;
 }
 
@@ -445,7 +458,7 @@ const MapClassic = forwardRef(function MapClassic({
   live = false, predictions, onTractSelect, onBackgroundClick, selectedGeoid, searchMarker,
   sensorMarkers, existingSensors, activeTab = "map", generatedAt = null, savedAt = null,
   liveLayersSupported = false, alertHighlight = null, onClearAlertHighlight, alertZip = null,
-  unreachable = false,
+  onOutsideAlerts, homeAsks = 0, unreachable = false,
 }, _ref) {
   const { lang } = useContext(LanguageContext);
   const langRef = useRef(lang);
@@ -697,8 +710,8 @@ const MapClassic = forwardRef(function MapClassic({
   }, []);
 
   const searchCenter = useMemo(
-    () => (searchMarker ? [searchMarker.lat, searchMarker.lon] : null),
-    [searchMarker?.lat, searchMarker?.lon]
+    () => (searchMarker && searchMarker.pin !== false ? [searchMarker.lat, searchMarker.lon] : null),
+    [searchMarker?.lat, searchMarker?.lon, searchMarker?.pin]
   );
 
   // existing_sensors entries may lack sensor_id, so key on position too. Only
@@ -779,6 +792,7 @@ const MapClassic = forwardRef(function MapClassic({
         />
 
         <FlyToHandler target={searchMarker} />
+        <HomeHandler asks={homeAsks} />
         <AdaptiveWheelZoom />
         <MapLifecycle />
         <BackgroundClickHandler onBackgroundClick={onBackgroundClick} justClickedRef={justClickedRef} />
@@ -852,6 +866,7 @@ const MapClassic = forwardRef(function MapClassic({
           open={activeTab === "alerts"}
           zip={alertZip}
           target={searchMarker}
+          onOutside={onOutsideAlerts}
           leaveView={Boolean(alertHighlight)}
         />
 

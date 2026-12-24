@@ -8,6 +8,7 @@ import { useMap } from "react-leaflet";
 import L from "leaflet";
 import { whenAlertsArea } from "./alertsArea.js";
 import { paddingIn } from "./camera.js";
+import { zipAtPlace } from "./mapData.js";
 
 export const AREA_PANE = "alertsAreaPane";
 const WORLD = [[-85, -180], [-85, 180], [85, 180], [85, -180]];
@@ -24,7 +25,7 @@ const flight = (duration) => ({
  * the searched place, which the map flies to by itself. leaveView: something
  * else moves the map when the tab closes.
  */
-export default function ClassicAlertsArea({ open, zip, target, leaveView }) {
+export default function ClassicAlertsArea({ open, zip, target, onOutside, leaveView }) {
   const map = useMap();
   const [area, setArea] = useState(null);
   const moved = useRef(false); // since the tab opened, by the visitor
@@ -32,7 +33,10 @@ export default function ClassicAlertsArea({ open, zip, target, leaveView }) {
   leaveViewRef.current = leaveView;
 
   useEffect(() => (open && !area ? whenAlertsArea(setArea) : undefined), [open, area]);
-  useEffect(() => { moved.current = true; }, [target]);
+  useEffect(() => {
+    moved.current = true;
+    if (open && area && target && !zipAtPlace(area, target.lon, target.lat)) onOutside?.();
+  }, [target]);
 
   useEffect(() => {
     if (!open || !area) return undefined;

@@ -74,6 +74,7 @@
   font-size: 11.5px;
   line-height: 1.45;
   color: #fca5a5;
+  scroll-margin-bottom: 12px;
 }
 .alerts-link {
   color: var(--accent);

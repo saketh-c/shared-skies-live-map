@@ -1,4 +1,5 @@
-const locale = (lang) => (lang === "es" ? "es-US" : "en-US");
+// es-MX, because Safari writes es-US dates in the English order ("dic 23").
+const locale = (lang) => (lang === "es" ? "es-MX" : "en-US");
 
 // Local clock time of an ISO timestamp, e.g. "2:53 PM"; null if unparseable.
 export function localTime(iso, lang) {
@@ -7,6 +8,7 @@ export function localTime(iso, lang) {
   return new Date(ts).toLocaleTimeString(locale(lang), {
     hour: "numeric",
     minute: "2-digit",
+    hourCycle: "h12",
   });
 }
 
@@ -19,6 +21,7 @@ export function localDateTime(iso, lang) {
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",
+    hourCycle: "h12",
   });
 }
 

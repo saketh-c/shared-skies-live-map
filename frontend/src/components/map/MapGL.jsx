@@ -104,7 +104,7 @@ export default memo(function MapGL({
   predictions, onTractSelect, onBackgroundClick, selectedGeoid, searchMarker,
   sensorMarkers, existingSensors, activeTab = "map", generatedAt = null, savedAt = null,
   liveLayersSupported = false, alertHighlight = null, onClearAlertHighlight,
-  alertZip = null, onAlertZipPick, unreachable = false, onFail,
+  alertZip = null, onAlertZipPick, onOutsideAlerts, homeAsks = 0, unreachable = false, onFail,
 }) {
   const { lang } = useContext(LanguageContext);
   const live = useLiveLayers({ generatedAt, liveLayersSupported, activeTab });
@@ -139,7 +139,7 @@ export default memo(function MapGL({
   const now = useRef({});
   now.current = {
     lang, activeTab, predById, live, sensorMarkers, alertHighlight, tractColor, area,
-    alertZip, onTractSelect, onBackgroundClick, onAlertZipPick, onFail,
+    alertZip, onTractSelect, onBackgroundClick, onAlertZipPick, onOutsideAlerts, onFail,
   };
   // Pointer and hover bookkeeping, outside React on purpose.
   const hover = useRef({
@@ -379,6 +379,7 @@ export default memo(function MapGL({
         } else if (m.getZoom() < minZoomRef.current) {
           m.jumpTo({ zoom: minZoomRef.current });
         }
+        onZoom(); // the limit has moved, so the zoom-out button may be back in use
       });
       undo.push(onScreenChange(sharpen));
 
@@ -603,24 +604,27 @@ export default memo(function MapGL({
     if (camera) flyTo(camera);
   }, [map, flyTo]);
 
-  // A searched place, or a recommended sensor picked in the list: once per target.
+  // A searched place, or a recommended sensor picked in the list (no pin): once per target.
   const pin = useRef({ target: null, marker: null }).current;
   useEffect(() => {
-    if (!drawable() || !searchMarker || pin.target === searchMarker) return;
+    if (!drawable() || pin.target === searchMarker) return;
     pin.target = searchMarker;
-    const at = new libRef.current.LngLat(searchMarker.lon, searchMarker.lat);
     pin.marker?.remove();
+    pin.marker = null;
+    if (!searchMarker) return;
+    const at = new libRef.current.LngLat(searchMarker.lon, searchMarker.lat);
     const el = document.createElement("div");
     el.className = "map-pin";
     el.setAttribute("aria-hidden", "true");
     el.innerHTML = '<svg width="30" height="40" viewBox="0 0 30 40"><path d="M15 38.5C15 38.5 27.5 24 27.5 14.5A12.5 12.5 0 0 0 2.5 14.5C2.5 24 15 38.5 15 38.5Z" fill="#0077b6" stroke="#fff" stroke-width="2.4"/><circle cx="15" cy="14.5" r="4.6" fill="#fff"/></svg>';
-    pin.marker = new libRef.current.Marker({ element: el, anchor: "bottom" }).setLngLat(at).addTo(map);
+    if (searchMarker.pin !== false) pin.marker = new libRef.current.Marker({ element: el, anchor: "bottom" }).setLngLat(at).addTo(map);
     flyTo({ center: at, zoom: SEARCH_ZOOM });
     // In the Alerts tab, a searched address also looks up its ZIP code.
     if (trip.current) trip.current.moved = true;
     const { area: covered, activeTab: tab } = now.current;
     const zip = tab === "alerts" && covered ? zipAtPlace(covered, at.lng, at.lat) : null;
     if (zip) now.current.onAlertZipPick?.(zip);
+    else if (tab === "alerts" && covered) now.current.onOutsideAlerts?.();
   }, [map, drawable, searchMarker, flyTo, pin]);
 
   // "Show sensors on map" in the Alerts tab: fit them once. Not repeated for a
@@ -729,6 +733,13 @@ export default memo(function MapGL({
     const view = viewOf(map, bounds);
     if (view) flyTo(view, { bounds });
   };
+  // "Back to all of Texas" in the panel.
+  const homeAsked = useRef(homeAsks);
+  useEffect(() => {
+    if (homeAsked.current === homeAsks) return;
+    homeAsked.current = homeAsks;
+    goHome();
+  });
 
   // The keyboard has reached an EPA dot: its label opens, and the map goes there
   // if the dot is out of sight, or closer when it is picked.

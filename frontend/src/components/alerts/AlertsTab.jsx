@@ -345,8 +345,16 @@ export default function AlertsTab({ onShowSensors, mapZip = null, onZipSelect })
     setScrollTick((n) => n + 1);
   }, [mapZip]);
   useEffect(() => {
-    if (scrollTick) cardRef.current?.scrollIntoView({ block: "nearest" });
+    const card = cardRef.current;
+    if (!scrollTick || !card) return;
+    // "nearest" would leave a card that fills the panel where it is, its name out of sight.
+    const nameHidden = card.getBoundingClientRect().top < parseFloat(getComputedStyle(card).scrollMarginTop);
+    card.scrollIntoView({ block: nameHidden ? "start" : "nearest" });
   }, [scrollTick]);
+  // On small phones the message for a wrong ZIP code would be below the panel's edge.
+  useEffect(() => {
+    if (inputError) document.getElementById(ids.inputError)?.scrollIntoView({ block: "nearest" });
+  }, [inputError, ids.inputError]);
 
   useEffect(() => {
     if (!replayId && focusCtaRef.current) {
@@ -391,6 +399,7 @@ export default function AlertsTab({ onShowSensors, mapZip = null, onZipSelect })
   const closeSignup = () => {
     setSignupOpen(false);
     ctaRef.current?.focus();
+    ctaRef.current?.closest(".sidebar")?.scrollTo({ top: 0 }); // or the header would cover the button
   };
 
   const closeReplay = () => {

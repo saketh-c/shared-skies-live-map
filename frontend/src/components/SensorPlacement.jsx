@@ -151,10 +151,10 @@ export default function SensorPlacement({
   const quantum = quantumData?.methods?.quantum_annealing;
   if (!quantum) return sharedHeader;
 
-  // The picked row stays in view when a phone's panel gives the screen back to the map.
+  // The picked row stays in view once a phone's panel has glided shut (240 ms, App.css).
   const pick = (sensor, row) => {
     onViewSensor?.(sensor);
-    requestAnimationFrame(() => row.scrollIntoView({ block: "nearest" }));
+    setTimeout(() => row.scrollIntoView({ block: "nearest" }), 260);
   };
 
   const quantumCov = quantum.coverage || {};
