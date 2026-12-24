@@ -759,7 +759,7 @@ export default memo(function MapGL({
 
   const status = tractsFailed && !tractsReady ? "error"
     : !map || !tractsReady ? "loading"
-      : !hasColors ? (unreachable ? "error" : "waiting") : null;
+      : !hasColors ? (unreachable ? "unreachable" : "waiting") : null;
 
   return (
     <div className="map-root">

@@ -262,6 +262,9 @@ export default function SensorPlacement({
       </div>
 
       <div className="section-header">{t(lang, "quantum.recommended_locations")}</div>
+      <p className="qm-list-key">
+        {t(lang, "quantum.score_key")} <b>{t(lang, "quantum.ej_abbr")}</b>: {t(lang, "quantum.ej_abbr_title")}. <b>{t(lang, "quantum.cov_abbr")}</b>: {t(lang, "quantum.cov_abbr_title")}.
+      </p>
       <div className="qm-sensor-list">
         {quantumTracts.slice(0, numSensors).map((s) => {
           const county = s.county ? s.county.replace(/ County$/i, "") : "";

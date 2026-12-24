@@ -274,11 +274,10 @@ export default function SearchBar({ onSearch, predictionsReady = true }) {
   return (
     <div className="search-bar" ref={searchRef}>
       <form onSubmit={handleSearch} noValidate>
-        <div className="search-tabs" role="tablist">
+        <div className="search-tabs" role="group" aria-label={t(lang, "search.mode_aria")}>
           <button
             type="button"
-            role="tab"
-            aria-selected={searchType === "address"}
+            aria-pressed={searchType === "address"}
             className={`search-tab ${searchType === "address" ? "active" : ""}`}
             onClick={() => { setSearchType("address"); setSearchInput(""); setSuggestions([]); setError(""); setInfo(""); }}
           >
@@ -287,8 +286,7 @@ export default function SearchBar({ onSearch, predictionsReady = true }) {
           </button>
           <button
             type="button"
-            role="tab"
-            aria-selected={searchType === "coordinates"}
+            aria-pressed={searchType === "coordinates"}
             className={`search-tab ${searchType === "coordinates" ? "active" : ""}`}
             onClick={() => { setSearchType("coordinates"); setSearchInput(""); setSuggestions([]); setError(""); setInfo(""); }}
           >
@@ -308,7 +306,7 @@ export default function SearchBar({ onSearch, predictionsReady = true }) {
                 ? t(lang, "search.placeholder_address")
                 : t(lang, "search.placeholder_coords")}
               value={searchInput}
-              onChange={(e) => { setSearchInput(e.target.value); setInfo(""); }}
+              onChange={(e) => { setSearchInput(e.target.value); setError(""); setInfo(""); }}
               onFocus={() => searchType === "address" && setShowSuggestions(true)}
               onKeyDown={handleInputKeyDown}
               autoComplete="off"

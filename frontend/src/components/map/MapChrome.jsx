@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { BREAKPOINTS } from "../../utils/aqi.js";
 import { t, translateCategory } from "../../i18n.js";
 import { localStamp } from "../../utils/time.js";
+import { useDismiss } from "../../utils/useDismiss.js";
 import { alertPlace } from "./tips.js";
 
 // Below this many EPA monitors reporting inside Texas, the legend says so.
@@ -27,7 +28,8 @@ function LayerSwitch({ name, marker, label, live }) {
 }
 
 export function MapLegend({ lang, live, children }) {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(false); // small screens: opened with its button
+  useDismiss(expanded, ".map-legend", ".mobile-legend-toggle", setExpanded);
   const few = live.layers.monitors && live.texasMonitorCount !== null && live.texasMonitorCount < FEW_TEXAS_MONITORS;
   return (
     <>
@@ -53,7 +55,7 @@ export function MapLegend({ lang, live, children }) {
       </button>
       <div className={`map-legend${expanded ? " expanded" : ""}`}>
         {/* The title is uppercased; keep the unit as-is or µg reads as "MG". */}
-        <div className="legend-title">PM2.5 <span style={{ textTransform: "none" }}>µg/m³</span></div>
+        <div className="legend-title">PM2.5 <span style={{ textTransform: "none" }}>µg/m³</span><span className="legend-avg">{t(lang, "legend_avg")}</span></div>
         {BREAKPOINTS.map((b) => (
           <div className="legend-row" key={b.category}>
             <div className="legend-swatch" style={{ background: b.color }} />
@@ -91,6 +93,7 @@ export function AreaLegend({ lang }) {
 /**
  * The message over the map. `status`: "loading" (the tract shapes), "waiting"
  * (the predictions, which a sleeping server can hold up), "retrying", "error",
+ * "unreachable" (the predictions failed several times in a row),
  * or null once the map is drawn. savedAt: the time of the saved copy the map is drawn from, if it is.
  */
 export function MapStatus({ status, savedAt, lang }) {
@@ -104,7 +107,8 @@ export function MapStatus({ status, savedAt, lang }) {
 
   const key = pending ? (slow && status === "waiting" ? "map_waking_server" : "map_loading_tracts")
     : status === "retrying" ? "map_waking_server"
-      : status === "error" ? "map_tracts_error" : null;
+      : status === "error" ? "map_tracts_error"
+        : status === "unreachable" ? "predictions_error_title" : null;
   // The map is drawn from the saved copy: say how old it is, out of the way at
   // the top, until live data replaces it.
   const note = !key && savedAt ? t(lang, "map_showing_saved", localStamp(savedAt, lang) ?? "") : null;
@@ -112,7 +116,7 @@ export function MapStatus({ status, savedAt, lang }) {
   return (
     <div className={`map-status-overlay${note ? " is-note" : ""}`} role="status" aria-live="polite">
       {(key || note) && (
-        <div className={`map-status-card${pending ? " is-pending" : ""}${status === "error" ? " is-error" : ""}`}>
+        <div className={`map-status-card${pending ? " is-pending" : ""}${status === "error" || status === "unreachable" ? " is-error" : ""}`}>
           <span className="map-status-spinner" aria-hidden="true" />
           <span>{key ? t(lang, key) : note}</span>
         </div>
@@ -154,7 +158,7 @@ export function TractCard({ tip, domRef, style, lang }) {
     <div ref={domRef} className="custom-tract-tooltip" style={style}>
       <div className="ctt-name">{tip.name}</div>
       <div className="ctt-pm25" style={{ color: tip.color }}>
-        {tip.pm25} <span className="ctt-unit">µg/m³</span>
+        {tip.pm25?.toFixed(2)} <span className="ctt-unit">µg/m³</span>
         <span className="ctt-aqi"> · {t(lang, "tooltip.aqi_label")} {tip.epaAqi}</span>
       </div>
       <div className="ctt-cat">{translateCategory(lang, tip.category)}</div>

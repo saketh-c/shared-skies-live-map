@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  clearPadding, easeInOut, fitZoom, flightMs, inClearView, keepOnTexas, MAX_ZOOM, minZoomFor, stateView, TEXAS,
+  clearPadding, COVERS, easeInOut, fitZoom, flightMs, inClearView, keepOnTexas, MAX_ZOOM, minZoomFor, stateView, TEXAS,
 } from "./camera.js";
 
 const DALLAS = [-97.16, 32.33, -96.47, 33.09];
@@ -27,9 +27,10 @@ describe("fitZoom", () => {
   });
 });
 
-const BOTH = { search: true, legend: true };
-const SEARCH_ONLY = { search: true, legend: false };
-const NONE = { search: false, legend: false };
+const BOTH = COVERS.mouse;
+const BOTH_TOUCH = COVERS.touch;
+const SEARCH_ONLY = { ...BOTH, legend: null };
+const NONE = { search: null, legend: null };
 
 describe("stateView", () => {
   const coast = { houston: [-95.37, 29.76], sabine: [-93.84, 29.68], galveston: [-94.72, 29.33], matagorda: [-95.98, 28.6], corpus: [-97.2, 27.6], brownsville: [-97.15, 25.96] };
@@ -42,11 +43,11 @@ describe("stateView", () => {
     expect(Math.min(w, n, width - e, height - s)).toBeGreaterThanOrEqual(12);
     for (const [name, at] of Object.entries(coast)) {
       const [x, y] = project(at, view, width, height);
-      expect(covers.legend && x > width - 258 && y > height - 301, `${name} is under the legend`).toBe(false);
+      expect(covers.legend !== null && x > width - 258 && y > height - covers.legend.height, `${name} is under the legend`).toBe(false);
     }
     for (const [name, at] of Object.entries(northeast)) {
       const [x, y] = project(at, view, width, height);
-      expect(covers.search && x > width - 356 && y < 124, `${name} is under the search box`).toBe(false);
+      expect(covers.search !== null && x > width - 356 && y < covers.search.height - 10, `${name} is under the search box`).toBe(false);
     }
     return view;
   };
@@ -55,6 +56,15 @@ describe("stateView", () => {
     [480, 1180], [428, 954], [404, 1080], [361, 900], [620, 950], // tablets held upright, half of a large screen
   ])("shows all of Texas, clear of the search box and the legend, on a %i x %i map", (width, height) => {
     expectClear(width, height, BOTH);
+  });
+  it.each([
+    [428, 1024], [450, 1133], [480, 1180], [494, 1194], [684, 1366], [664, 768], [820, 820], [834, 834], [1006, 1024],
+  ])("does so on a %i x %i map on a tablet, where both are taller", (width, height) => {
+    expectClear(width, height, BOTH_TOUCH);
+  });
+  it("uses the room it has in a window just too wide for the phone layout", () => {
+    const { zoom } = expectClear(372, 1138, BOTH);
+    expect(zoom).toBeGreaterThan(fitZoom(TEXAS, 372, 1138, 14) - 0.1);
   });
   it.each([[380, 800], [428, 730], [460, 770], [480, 730], [620, 640], [560, 600], [400, 620]])(
     "does so on a %i x %i map, half of a laptop's screen, where the legend is folded away", (width, height) => {
@@ -71,7 +81,7 @@ describe("stateView", () => {
     expect(w).toBeCloseTo(14, 3);
   });
   it("gives an answer for any size", () => {
-    for (const covers of [BOTH, SEARCH_ONLY, NONE]) {
+    for (const covers of [BOTH, BOTH_TOUCH, SEARCH_ONLY, NONE]) {
       for (const [w, h] of [[1, 1], [120, 60], [444, 390], [420, 1180], [5000, 400]]) {
         const { center, zoom } = stateView(w, h, covers);
         expect([...center, zoom].every(Number.isFinite)).toBe(true);
@@ -84,6 +94,7 @@ describe("clearPadding", () => {
   const free = (p, w, h) => [w - p.left - p.right, h - p.top - p.bottom];
   const SIZES = [
     ...[[1040, 900], [880, 720], [1520, 1080], [900, 1200], [624, 768], [480, 1180], [428, 954], [361, 900], [620, 950]].map((s) => [...s, BOTH]),
+    ...[[428, 1024], [480, 1180], [664, 768], [820, 820], [1006, 1024]].map((s) => [...s, BOTH_TOUCH]),
     ...[[380, 800], [428, 730], [620, 640]].map((s) => [...s, SEARCH_ONLY]),
   ];
   it("leaves room for the place on every common size", () => {
@@ -96,13 +107,13 @@ describe("clearPadding", () => {
   it("goes beside or below the search box, never under it", () => {
     for (const [w, h, covers] of SIZES) {
       const p = clearPadding(DALLAS, w, h, covers);
-      expect(p.right >= 366 || p.top >= 134, `${w} x ${h}`).toBe(true);
+      expect(p.right >= 366 || p.top >= covers.search.height, `${w} x ${h}`).toBe(true);
     }
   });
   it("goes beside or above the legend where that is open", () => {
     for (const [w, h, covers] of SIZES.filter((s) => s[2].legend)) {
       const p = clearPadding(DALLAS, w, h, covers);
-      expect(p.right >= 258 || p.bottom >= 334, `${w} x ${h}`).toBe(true);
+      expect(p.right >= 258 || p.bottom >= covers.legend.inAlerts, `${w} x ${h}`).toBe(true);
     }
   });
 });

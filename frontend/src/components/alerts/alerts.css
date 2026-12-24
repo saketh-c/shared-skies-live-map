@@ -1017,7 +1017,7 @@
 .alerts-map-chip button:hover { background: var(--accent-soft); color: var(--accent); }
 
 /* ── Mobile (≤700px), same breakpoint as App.css ─────────────────────────── */
-@media (max-width: 700px) {
+@media (max-width: 559px), (max-width: 700px) and (min-height: 501px) {
   .alerts-intro,
   .alerts-section,
   .alerts-replay { padding-left: 16px; padding-right: 16px; }
@@ -1026,12 +1026,15 @@
   .alerts-signup,
   .alerts-foot { margin-left: 16px; margin-right: 16px; }
   .alerts-signup { padding: 14px; }
-  .alerts-intro .alerts-cta { order: -1; } /* in view without scrolling */
   .alerts-stage { gap: 12px; padding: 12px; }
   .alerts-bigdot { width: 52px; height: 52px; }
-  .alerts-map-chip-wrap { max-width: calc(100% - 88px); }
 }
 @media (max-width: 700px), (max-height: 500px) {
+  /* The two things to do here are in view without scrolling; what the service is follows. */
+  .alerts-intro { display: contents; }
+  .alerts-intro .alerts-cta { width: auto; margin: 14px 22px 0; }
+  .alerts-intro .alerts-text { order: 1; padding: 20px 22px 0; }
+  .alerts-foot { order: 2; }
   /* The one-line header: just the name, and the language. */
   .alerts-header .brand { flex: 1 1 0; min-width: 0; }
   .alerts-header .brand-left { display: flex; }
@@ -1040,10 +1043,20 @@
   .alerts-header .brand-name { font-size: 14px; letter-spacing: -0.2px; }
   .alerts-card-anchor,
   .alerts-signup { scroll-margin-top: 106px; }
+  .alerts-map-chip-wrap { max-width: calc(100% - 88px); } /* the legend is folded away */
+}
+@media (max-width: 559px), (max-width: 700px) and (min-height: 501px) {
+  .alerts-intro .alerts-cta { margin: 14px 16px 0; }
+  .alerts-intro .alerts-text { padding: 20px 16px 0; }
 }
 /* Tablets: under the search box; beside the legend it would be four lines tall. */
 @media (min-width: 701px) and (max-width: 1180px) and (min-height: 501px) {
   .alerts-map-chip-wrap { top: 150px; right: 16px; bottom: auto; left: auto; max-width: min(340px, calc(100% - 86px)); }
+}
+/* Panels of 340 px or less: beside a remove button there is no room for the label. */
+@media (max-height: 500px), (min-width: 701px) and (max-width: 1180px) {
+  .alerts-zip-row.can-remove { grid-template-columns: minmax(0, 1fr) auto; }
+  .alerts-zip-row.can-remove .alerts-field:nth-child(2) { grid-row: 2; grid-column: 1 / -1; }
 }
 /* Fingers need about 44 px. */
 @media (pointer: coarse) {

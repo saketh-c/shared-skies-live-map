@@ -9,6 +9,7 @@ import SearchBar from "./components/SearchBar.jsx";
 import { lazyPart, LoadGuard } from "./components/LoadGuard.jsx";
 import { findNearestTract } from "./utils/geo.js";
 import { t } from "./i18n.js";
+import { useDismiss } from "./utils/useDismiss.js";
 
 // Code-split the heavy / less-used tabs so the initial bundle stays small.
 const SensorPlacement = lazyPart(() => import("./components/SensorPlacement.jsx"));
@@ -366,23 +367,14 @@ export default function App() {
   // Sensors list keeps its place while its rows are tried one by one.
   const panelView = activeTab === "map" ? `map ${selectedGeoid ?? ""}` : activeTab;
   useLayoutEffect(() => {
-    sidebarRef.current?.scrollTo({ top: 0, behavior: "instant" });
+    const toTop = () => sidebarRef.current?.scrollTo({ top: 0, behavior: "instant" });
+    toTop();
+    const again = requestAnimationFrame(toTop); // ends a smooth scroll that was still running
+    return () => cancelAnimationFrame(again);
   }, [panelView]);
 
   // On small screens the open search box closes when anything else is touched, or with Escape.
-  useEffect(() => {
-    if (!searchExpanded) return undefined;
-    const close = (e) => {
-      const outside = e.type === "keydown" ? e.key === "Escape" : !e.target.closest?.(".map-search-overlay, .mobile-search-toggle");
-      if (outside) setSearchExpanded(false);
-    };
-    document.addEventListener("pointerdown", close);
-    document.addEventListener("keydown", close);
-    return () => {
-      document.removeEventListener("pointerdown", close);
-      document.removeEventListener("keydown", close);
-    };
-  }, [searchExpanded]);
+  useDismiss(searchExpanded, ".map-search-overlay", ".mobile-search-toggle", setSearchExpanded);
 
   const clearAlertHighlight = useCallback(() => setAlertHighlight(null), []);
   const handleAlertZipPick = useCallback((zip) => {
@@ -524,7 +516,7 @@ export default function App() {
                     error={quantumError}
                     onRetry={fetchQuantumData}
                     onViewSensor={handleViewSensor}
-                    selectedTract={selectedTract}
+                    selectedTract={quantumSensors?.some((s) => s.geoid === selectedGeoid) ? selectedTract : null}
                     onDeselect={handleDeselect}
                     visitCount={visitCount}
                   />

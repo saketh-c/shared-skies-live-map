@@ -204,6 +204,7 @@
   line-height: 1.45;
 }
 
+.search-hint:not(:empty) { margin-top: 10px; }
 .search-hint {
   font-size: 11px;
   color: var(--text-dim);
@@ -211,7 +212,7 @@
   letter-spacing: 0.1px;
 }
 
-@media (max-width: 700px) {
+@media (max-width: 559px), (max-width: 700px) and (min-height: 501px) {
   .search-tabs { flex-direction: row; }
   .search-tab { padding: 6px 8px; font-size: 11px; }
   .suggestions-dropdown { max-height: 260px; } /* ends above the on-screen keyboard */

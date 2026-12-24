@@ -726,7 +726,7 @@ const MapClassic = forwardRef(function MapClassic({
   // can be slow ("loading").
   let status = null;
   if (shapesStatus === "retrying" || shapesStatus === "error") status = shapesStatus;
-  else if (predictions.length === 0) status = unreachable ? "error" : "waiting";
+  else if (predictions.length === 0) status = unreachable ? "unreachable" : "waiting";
   else if (shapesStatus === "loading") status = live ? "loading" : "waiting";
 
   // The Clear button disappears with the alerts chip it is on, so keyboard

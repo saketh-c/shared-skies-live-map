@@ -61,7 +61,7 @@ function Credits({ lang, predictions }) {
   );
 }
 
-const PM25Hero = memo(function PM25Hero({ pm25, pm25Model, epaAqi, color, category, lang }) {
+const PM25Hero = memo(function PM25Hero({ pm25, pm25Model, epaAqi, color, category, generatedAt, lang }) {
   const gaugePct = pm25ToGaugePct(pm25);
   const aqi = epaAqi ?? pm25ToEpaAqi(pm25);
   return (
@@ -78,7 +78,10 @@ const PM25Hero = memo(function PM25Hero({ pm25, pm25Model, epaAqi, color, catego
           </div>
           <div className="pm25-unit">µg/m³</div>
         </div>
-        <div className="pm25-aqi-equiv" data-num>{t(lang, "aqi_equiv", aqi)}</div>
+        <div className="pm25-aqi-equiv" data-num>
+          <span>{t(lang, "aqi_equiv", aqi)}</span>
+          <span className="pm25-age"><UpdatedAgo generatedAt={generatedAt} lang={lang} /></span>
+        </div>
         {/* Raw model value, shown only when calibration actually moved it. */}
         {pm25Model != null && pm25 != null && Math.abs(pm25Model - pm25) >= 0.1 && (
           <div className="pm25-before-calib" data-num>
@@ -331,6 +334,7 @@ export default function SidePanel({
             epaAqi={selectedTract.epa_aqi}
             color={selectedTract.color}
             category={selectedTract.category}
+            generatedAt={predictions.generated_at}
             lang={lang}
           />
           <div className="health-card">
@@ -360,6 +364,7 @@ export default function SidePanel({
             epaAqi={predictions.avg_epa_aqi}
             color={predictions.avg_info?.color ?? "#10b981"}
             category={predictions.avg_info?.category ?? "Good"}
+            generatedAt={predictions.generated_at}
             lang={lang}
           />
           <div className="health-card">

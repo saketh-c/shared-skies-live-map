@@ -44,15 +44,19 @@ function southReach(y) {
 const northReach = (y) => (y <= 0 ? 0 : y < 0.18 ? 0.51 : 1);
 
 // What lies over the map, measured from the map's corners: the search box (top
-// right) and the legend with all its rows (bottom right; taller in the Alerts tab).
-const SEARCH = { width: 366, height: 134 };
-const LEGEND = { width: 258, height: 301, inAlerts: 334 };
+// right) and the legend with all its rows (bottom right; taller in the Alerts
+// tab). For fingers, App.css makes their buttons and rows taller.
+export const COVERS = {
+  mouse: { search: { width: 366, height: 134 }, legend: { width: 258, height: 301, inAlerts: 334 } },
+  touch: { search: { width: 366, height: 152 }, legend: { width: 258, height: 355, inAlerts: 388 } },
+};
 const matches = (query) => window.matchMedia?.(query).matches === true;
 
-/** Which of the two are open: App.css folds them into buttons at the same window sizes. */
+/** The two as they are now, or null: App.css folds them into buttons at the same window sizes. */
 export function openCovers() {
-  const small = matches("(max-width: 700px), (max-height: 500px)");
-  return { search: !small, legend: !small && !matches("(max-width: 980px) and (max-height: 860px)") };
+  const { search, legend } = matches("(pointer: coarse)") ? COVERS.touch : COVERS.mouse;
+  if (matches("(max-width: 700px), (max-height: 500px)")) return { search: null, legend: null };
+  return { search, legend: matches("(max-width: 980px) and (max-height: 860px)") ? null : legend };
 }
 
 /**
@@ -83,8 +87,8 @@ export function stateView(width, height, { search, legend }) {
     // In the middle if possible, or else as near to it as the two allow.
     for (let shift = 0; shift === 0 || shift <= y - margin; shift += 4) {
       for (const y1 of [y - shift, y + shift]) {
-        const besideLegend = legend ? width - LEGEND.width - southReach((height - LEGEND.height - y1) / h) * w : x;
-        const besideSearch = search ? width - SEARCH.width - northReach((SEARCH.height - y1) / h) * w : x;
+        const besideLegend = legend ? width - legend.width - southReach((height - legend.height - y1) / h) * w : x;
+        const besideSearch = search && y1 < search.height ? width - search.width - northReach((search.height - y1) / h) * w : x;
         const x1 = Math.min(x, besideLegend, besideSearch);
         if (x1 >= Math.min(margin, x)) return view(zoom, x1, y1);
       }
@@ -104,11 +108,11 @@ export function clearPadding(bounds, width, height, { search, legend }) {
   if (!search) return { top: 62, right: 14, bottom: 22, left: 14 };
   const zoom = (padding) => fitZoom(bounds, width, height, padding);
   const larger = (a, b) => (zoom(b) > zoom(a) ? b : a);
-  const below = { top: SEARCH.height + 8, right: 24, bottom: 36, left: 72 };
-  const beside = { ...below, top: 32, right: SEARCH.width + 10 };
+  const below = { top: search.height + 8, right: 24, bottom: 36, left: 72 };
+  const beside = { ...below, top: 32, right: search.width + 10 };
   if (!legend) return larger(below, beside);
   const best = [
-    { ...below, right: LEGEND.width + 4 }, { ...below, bottom: LEGEND.inAlerts + 8 },
+    { ...below, right: legend.width + 4 }, { ...below, bottom: legend.inAlerts + 8 },
   ].reduce(larger, beside);
   return zoom(best) > zoom(below) - 0.7 ? best : below;
 }
@@ -119,8 +123,8 @@ export const paddingIn = (el, bounds) => clearPadding(bounds, el.clientWidth, el
 /** Whether a point of the map (in pixels) can be seen: on screen, and not under the search box or the legend. */
 export function inClearView(x, y, width, height, { search, legend }) {
   if (x < 24 || y < 24 || x > width - 24 || y > height - 24) return false;
-  return !(search && x > width - SEARCH.width && y < SEARCH.height)
-    && !(legend && x > width - LEGEND.width && y > height - LEGEND.inAlerts);
+  return !(search && x > width - search.width && y < search.height)
+    && !(legend && x > width - legend.width && y > height - legend.inAlerts);
 }
 
 /** The furthest out the map goes: the whole state with some room around it. */

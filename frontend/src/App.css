@@ -283,7 +283,9 @@ html { overscroll-behavior: none; }
   text-transform: uppercase;
   padding-left: 46px;
   margin-top: 2px;
+  line-height: 15px; /* the same for both kinds, so that picking a tract moves nothing */
 }
+.brand-tagline.is-place { color: var(--text-strong); font-size: 13px; letter-spacing: 0; text-transform: none; }
 
 /* Language toggle (segmented) */
 .lang-toggle-wrap {
@@ -889,7 +891,10 @@ html { overscroll-behavior: none; }
 }
 
 /* ── Map overrides ───────────────────────────────────────────────────────── */
-.leaflet-container { background: #050810 !important; }
+.pm25-aqi-equiv { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; }
+.pm25-age { font: 500 11px/1.2 'Inter', system-ui, sans-serif; letter-spacing: 0; color: var(--text-muted); }
+.leaflet-container { background: #050810 !important; font-family: inherit; line-height: normal; }
+@media (hover: none) { .custom-tract-tooltip { display: none !important; } } /* a tap fills the panel with the same numbers */
 .leaflet-interactive:focus { outline: none; }
 
 .leaflet-control-attribution {
@@ -898,7 +903,6 @@ html { overscroll-behavior: none; }
   font-size: 9.5px !important;
   border-radius: 6px !important;
   padding: 2px 6px !important;
-  backdrop-filter: blur(8px);
 }
 .leaflet-control-attribution a { color: var(--accent) !important; }
 
@@ -916,7 +920,6 @@ html { overscroll-behavior: none; }
   height: 32px !important;
   line-height: 32px !important;
   font-size: 16px !important;
-  backdrop-filter: blur(12px);
   transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
 }
 .leaflet-control-zoom a:hover {
@@ -1036,6 +1039,7 @@ html { overscroll-behavior: none; }
   color: var(--text-dim);
   margin-bottom: 10px;
 }
+.legend-avg { float: right; text-transform: none; }
 .legend-row {
   display: grid;
   grid-template-columns: 12px 1fr auto;
@@ -1286,6 +1290,10 @@ html { overscroll-behavior: none; }
   gap: 16px;
 }
 
+/* The gap belongs above a heading, not between it and what it names. */
+.qm-container > .section-header { margin-bottom: -16px; }
+.qm-container > .qm-existing-note { margin-top: -8px; }
+.qm-container > .qm-list-key { margin: 0 22px -6px; font-size: 11px; line-height: 1.45; color: var(--text-muted); }
 .qm-header { padding: 14px 22px 0; }
 
 .qm-title {
@@ -1378,6 +1386,7 @@ html { overscroll-behavior: none; }
 }
 
 .qm-metric-value {
+  margin-top: auto; /* beside a label of two lines */
   font-family: var(--font-display);
   font-size: 24px;
   font-weight: 700;
@@ -1720,7 +1729,6 @@ html { overscroll-behavior: none; }
   font-size: 11px !important;
   padding: 6px 10px !important;
   box-shadow: var(--shadow-3) !important;
-  backdrop-filter: blur(12px);
 }
 .sensor-tooltip::before {
   border-top-color: rgba(56, 189, 248, 0.30) !important;
@@ -1736,29 +1744,31 @@ html { overscroll-behavior: none; }
 /* ════════════════════════════════════════════════════════════════════════════
    Mobile (≤700px)
    ════════════════════════════════════════════════════════════════════════════ */
-@media (max-width: 700px) {
+@media (max-width: 559px), (max-width: 700px) and (min-height: 501px) {
   :root { --sidebar-w: 100%; }
 
   .app-layout { flex-direction: column; position: relative; }
+  /* The panel lies over the page and can grow over the map, which keeps its
+     size: with its handle, for the guide, and for the sign-up form. (Rules with
+     :has() stand alone: a browser without it drops the whole rule.) */
   .sidebar {
+    position: absolute;
+    inset: 0 0 auto;
     width: 100%;
     min-width: 0;
     height: 38%;
+    background: linear-gradient(var(--glass), var(--glass)) var(--bg-base); /* opaque: the map is under it while it moves */
     border-right: none;
     border-bottom: 1px solid var(--glass-border);
+    transition: height 240ms var(--ease-out);
   }
   .map-wrapper { flex: none; height: 62%; margin-top: auto; }
-
-  /* Reading the guide and filling in the sign-up form need no map, and any
-     other tab can be pulled open. The panel then lies over the map, which
-     keeps its size. (Rules with :has() stand alone: a browser without it
-     drops the whole rule.) */
   .app-layout.is-tall .sidebar,
-  .app-layout[data-tab="guide"] .sidebar { position: absolute; inset: 0; height: 100%; border-bottom: none; }
-  .app-layout:has(.alerts-signup) .sidebar { position: absolute; inset: 0; height: 100%; border-bottom: none; }
+  .app-layout[data-tab="guide"] .sidebar { height: 100%; border-bottom: none; }
+  .app-layout:has(.alerts-signup) .sidebar { height: 100%; border-bottom: none; }
   .app-layout.is-tall .map-wrapper,
-  .app-layout[data-tab="guide"] .map-wrapper { visibility: hidden; }
-  .app-layout:has(.alerts-signup) .map-wrapper { visibility: hidden; }
+  .app-layout[data-tab="guide"] .map-wrapper { visibility: hidden; transition: visibility 0s 240ms; }
+  .app-layout:has(.alerts-signup) .map-wrapper { visibility: hidden; transition: visibility 0s 240ms; }
 
   .panel-grip {
     position: absolute;
@@ -1767,24 +1777,35 @@ html { overscroll-behavior: none; }
     z-index: 12;
     display: grid;
     place-items: center;
+    align-content: start;
     width: 64px;
     height: 44px;
-    margin: -22px 0 0 -32px;
-    padding: 0;
+    margin: -11px 0 0 -32px; /* it hangs from the panel's edge: over the map, not over the text */
+    padding: 10px 0 0;
     background: none;
     border: none;
     color: var(--text-muted);
+    transition: top 240ms var(--ease-out); /* with the panel */
   }
   .panel-grip svg {
     box-sizing: content-box;
     padding: 2px 12px;
     background: var(--panel);
     border: 1px solid var(--glass-border-2);
-    border-radius: var(--radius-pill);
+    border-top: 0;
+    border-radius: 0 0 14px 14px;
     box-shadow: var(--shadow-2);
   }
-  .is-tall .panel-grip { top: auto; bottom: 10px; }
+  .is-tall .panel-grip svg { border-top: 1px solid var(--glass-border-2); border-radius: var(--radius-pill); }
+  .is-tall .panel-grip { top: calc(100% - 32px - env(safe-area-inset-bottom, 0px)); }
+  /* Room at the end, or the handle would cover the last lines for good. */
+  .app-layout.is-tall .sidebar::after {
+    content: "";
+    flex: none;
+    height: calc(56px + env(safe-area-inset-bottom, 0px));
+  }
   .app-layout[data-tab="guide"] .panel-grip { display: none; }
+  .map-status-overlay.is-note { padding-top: 28px; } /* clear of the handle */
   .app-layout:has(.alerts-signup) .panel-grip { display: none; }
 
   .pm25-hero {
@@ -1827,7 +1848,8 @@ html { overscroll-behavior: none; }
   .qm-ej-bars { padding: 0 16px; }
   .qm-ej-bar-row { grid-template-columns: 78px 1fr 40px 62px; gap: 8px; }
   .qm-weights .qm-ej-bar-row { grid-template-columns: 78px 1fr 40px; }
-  .qm-existing-note { margin-left: 16px; margin-right: 16px; }
+  .qm-existing-note,
+  .qm-container > .qm-list-key { margin-left: 16px; margin-right: 16px; }
   .qm-notes { padding: 0 16px; }
   .qm-loading { padding: 40px 16px; }
 }
@@ -1837,7 +1859,7 @@ html { overscroll-behavior: none; }
    (openCovers() in map/camera.js checks the same sizes, here and below). */
 @media (max-width: 700px), (max-height: 500px) {
   /* Header in one line: back, what the panel shows, visits, language. */
-  .sidebar-header { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px 0 16px; }
+  .sidebar-header { display: flex; align-items: center; gap: 8px; min-height: 45px; padding: 0 16px; }
   .sidebar-header .brand-left,
   .sidebar-header .back-btn span,
   .sidebar-header .back-btn ~ .brand,
@@ -1914,14 +1936,19 @@ html { overscroll-behavior: none; }
     right: 16px;
     max-height: calc(100% - 142px);
   }
-  .map-legend.expanded { display: block; }
+  .map-legend.expanded { display: block; animation: panelIn 160ms var(--ease-out); }
 }
 /* There the search box stays open above the legend. */
 @media (min-width: 701px) and (max-width: 980px) and (min-height: 501px) and (max-height: 860px) {
   .map-legend { max-height: calc(100% - 218px); }
 }
-@media (min-width: 701px) and (max-height: 500px) {
-  :root { --sidebar-w: 340px; }
+@media (min-width: 560px) and (max-height: 500px) {
+  :root { --sidebar-w: clamp(280px, 45vw, 340px); }
+  .sidebar-header { padding: 0 22px; } /* like the content below it */
+}
+@media (min-width: 560px) and (max-width: 700px) and (max-height: 500px) {
+  .sidebar-header:not(.alerts-header) .brand { display: none; } /* the visit count would cut the name */
+  .qm-sensor-geoid { white-space: normal; } /* a cut number would name another tract */
 }
 
 /* Tablets: a narrower panel, and the saved-copy note under the search box. */
@@ -1931,6 +1958,8 @@ html { overscroll-behavior: none; }
   .brand-name { font-size: 14px; }
   .tagline-more { display: none; }
   .map-search-overlay { width: min(340px, calc(100% - 86px)); }
+  .search-input-wrapper input { padding-right: 8px; }
+  .search-input-group button[type="submit"] { padding: 11px 14px; }
   .map-status-overlay.is-note { z-index: 900; justify-content: flex-end; padding: 150px 16px 0 68px; }
 }
 
@@ -1946,6 +1975,7 @@ html { overscroll-behavior: none; }
   .lang-btn::after { content: ""; position: absolute; inset: -9px 0; }
   .legend-toggle { min-height: 44px; margin: 0; }
   .legend-toggle input[type="checkbox"] { width: 20px; height: 20px; }
+  .leaflet-control-zoom a { width: 44px !important; height: 44px !important; line-height: 44px !important; }
 }
 
 /* Reduced motion (already set globally in index.html, repeated for component-level) */

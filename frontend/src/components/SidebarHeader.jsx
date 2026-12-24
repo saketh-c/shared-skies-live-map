@@ -56,7 +56,7 @@ export default function SidebarHeader({ selectedTract, visitCount, onDeselect, s
           </div>
         )}
       </div>
-      <div className="brand-tagline">
+      <div className={`brand-tagline${selectedTract ? " is-place" : ""}`}>
         {selectedTract
           ? `${lang === "es" ? "Tracto" : "Tract"} ${tractNumber(selectedTract.geoid)}${countyName ? ` · ${countyName}` : ""}`
           : <>{displayName}<span className="tagline-more"> · {t(lang, "brand_tagline_level")}</span></>}

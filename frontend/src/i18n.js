@@ -129,6 +129,7 @@ const TRANSLATIONS = {
     },
     // Search / UI
     search: {
+      mode_aria: "Search by",
       address_tab: "Address",
       coordinates_tab: "Coordinates",
       placeholder_address: "Enter address or city",
@@ -169,6 +170,7 @@ const TRANSLATIONS = {
     weather_source: (station, time) => `NWS · ${station}${time ? ` · ${time}` : ""}`,
     weather_source_title: "Latest observation from a National Weather Service station",
     // Map layer toggles and marker tooltips.
+    legend_avg: "24-hr average",
     layer_monitors: "EPA monitors",
     layer_sensors: "PurpleAir sensors",
     monitors_few_note: (n) => `${n === 0 ? "No EPA monitor in Texas has" : n === 1 ? "Only 1 EPA monitor in Texas has" : `Only ${n} EPA monitors in Texas have`} a current 24-hour average: Texas's state (TCEQ) monitors are missing from EPA's AirNow feed. Dots outside Texas are not shown.`,
@@ -207,6 +209,7 @@ const TRANSLATIONS = {
       new_suffix: "new",
       view_tract: (id, county) => `View tract ${id} ${county}`,
       recommended_sensor: "Recommended Sensor",
+      score_key: "Score from 0 to 100, with the weights listed under Method.",
       ej_abbr: "EJ",
       ej_abbr_title: "EJ priority (EJScreen Demographic Index)",
       cov_abbr: "Cov",
@@ -529,6 +532,7 @@ const TRANSLATIONS = {
     },
     // Search / UI (Spanish)
     search: {
+      mode_aria: "Buscar por",
       address_tab: "Dirección",
       coordinates_tab: "Coordenadas",
       placeholder_address: "Dirección o ciudad",
@@ -567,6 +571,7 @@ const TRANSLATIONS = {
     before_calibration: (v) => `Antes de la calibración: ${v} µg/m³`,
     weather_source: (station, time) => `NWS · ${station}${time ? ` · ${time}` : ""}`,
     weather_source_title: "Observación más reciente de una estación del Servicio Meteorológico Nacional",
+    legend_avg: "media de 24 h",
     layer_monitors: "Monitores de la EPA",
     layer_sensors: "Sensores PurpleAir",
     monitors_few_note: (n) => `${n === 0 ? "Ningún monitor de la EPA en Texas tiene" : n === 1 ? "Solo 1 monitor de la EPA en Texas tiene" : `Solo ${n} monitores de la EPA en Texas tienen`} un promedio actual de 24 horas: los monitores estatales de Texas (TCEQ) no aparecen en el sistema AirNow de la EPA. No se muestran los puntos fuera de Texas.`,
@@ -605,6 +610,7 @@ const TRANSLATIONS = {
       new_suffix: "nuevos",
       view_tract: (id, county) => `Ver tracto ${id} ${county}`,
       recommended_sensor: "Sensor Recomendado",
+      score_key: "Puntuación de 0 a 100, con los pesos indicados en Método.",
       ej_abbr: "JA",
       ej_abbr_title: "Prioridad de justicia ambiental (Índice Demográfico de EJScreen)",
       cov_abbr: "Cob",
@@ -646,7 +652,7 @@ const TRANSLATIONS = {
     // Shared Skies Alerts (Spanish, usted, like the alert emails).
     alerts: {
       title: "Shared Skies Alerts",
-      tagline: "Condado de Dallas · Alertas del aire por código postal",
+      tagline: "Condado de Dallas · Por código postal",
       intro: "Shared Skies Alerts revisa cada hora los sensores de calidad del aire en el condado de Dallas y sus alrededores. Cuando es probable que el aire cerca de su código postal se vuelva insalubre en las próximas 3 horas, o un sensor cercano ya lo muestra, le enviamos un correo electrónico en inglés, en español o en ambos idiomas.",
       get_alerts: "Recibir alertas del aire",
       status_loading: "Cargando el estado más reciente del aire...",

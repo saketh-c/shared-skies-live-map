@@ -407,6 +407,7 @@ export default function AlertsTab({ onShowSensors, mapZip = null, onZipSelect })
   if (inputError?.code === "unknown") inputErrorText = A("err_zip.unknown", inputError.zip);
   else if (inputError) inputErrorText = A(`err_zip.${inputError.code}`);
 
+  const [place, what] = A("tagline").split(" · "); // tablets show only the place
   const statusStale = status ? isStale(status.updatedAt, now) : false;
   const alerts = status && !statusStale ? activeAlerts(status, zipIndex, now) : [];
   const statusAgo = status ? updatedAgo(status.updatedAt, now) : null;
@@ -425,7 +426,7 @@ export default function AlertsTab({ onShowSensors, mapZip = null, onZipSelect })
             <span className="brand-name">{A("title")}</span>
           </div>
         </div>
-        <div className="brand-tagline">{A("tagline")}</div>
+        <div className="brand-tagline">{place}<span className="tagline-more"> · {what}</span></div>
         <div className="lang-toggle-wrap">
           <div className="lang-toggle" role="group" aria-label={t(lang, "lang_selector_aria")}>
             <button
