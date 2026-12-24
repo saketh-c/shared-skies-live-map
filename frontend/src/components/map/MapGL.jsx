@@ -11,6 +11,7 @@
  * Leaflet map (MapClassic.jsx) instead.
  */
 import { memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { LanguageContext } from "../../App";
 import { t } from "../../i18n.js";
 import { loadEngine } from "./engine.js";
@@ -47,6 +48,11 @@ const TIP_OFFSET = { "live-sensors": 9, "live-monitors": 13, recommended: 14, "a
 const pixelRatio = () => Math.min(window.devicePixelRatio || 1, 2);
 
 const stateViewIn = (el) => stateView(el.clientWidth, el.clientHeight, openCovers());
+/** The view that shows `bounds`, or the whole state without any, at the map's present size. */
+const viewOf = (map, bounds) => {
+  const el = map.getContainer();
+  return bounds ? map.cameraForBounds(bounds, { padding: paddingIn(el, bounds) }) : stateViewIn(el);
+};
 
 /** Called when a visitor is about to open the Alerts tab, so the flight there lands on a finished map. */
 export function warmAlertsArea() {
@@ -145,10 +151,17 @@ export default memo(function MapGL({
   const selectedRef = useRef(null);
   const zoomGoal = useRef(null); // where the zoom buttons are heading
   const heading = useRef(null); // the view that a flight under way leads to
+  // Set while the map shows a view it chose itself: {bounds} of the alerts area,
+  // or no bounds for the whole state. That view keeps fitting the window.
+  const framed = useRef(null);
   const drawn = useRef({}); // the alerts-area shapes the engine has, by source
   const trip = useRef(null); // the Alerts tab's {view to go back to, whether the visitor moved the map since}
 
   // ── Small helpers that work on the live map ───────────────────────────────
+
+  // The engine drops its style the moment the graphics context is lost. Effects
+  // of the render before that may still be waiting to run, so they ask this first.
+  const drawable = useCallback(() => map !== null && hover.map === map, [map, hover]);
 
   const placeCard = useCallback(() => {
     const el = cardRef.current;
@@ -239,9 +252,10 @@ export default memo(function MapGL({
       registerTractTiles(lib);
       minZoomRef.current = minZoomFor(box.clientWidth, box.clientHeight);
 
+      const style = () => mapStyle({ lang: now.current.lang, tractColor: now.current.tractColor });
       m = new lib.Map({
         container: box,
-        style: mapStyle({ lang: now.current.lang, tractColor: now.current.tractColor }),
+        style: style(),
         ...(area ? { bounds: area.bounds, fitBoundsOptions: { padding: paddingIn(box, area.bounds) } } : stateViewIn(box)),
         transformConstrain: keepOnTexas(() => minZoomRef.current),
         minZoom: 0, // keepOnTexas holds the real limit
@@ -259,21 +273,19 @@ export default memo(function MapGL({
         locale: { "Map.Title": t(now.current.lang, "map_aria") },
       });
       box.__map = m; // for the browser tests
+      framed.current = { bounds: area?.bounds };
       // The engine overlooks a change of size in its first moment, when a page can still be settling.
       const settle = new ResizeObserver(() => {
         settle.disconnect();
         const canvas = m.getCanvas();
-        if (canvas.clientWidth === box.clientWidth && canvas.clientHeight === box.clientHeight) return;
-        m.resize();
-        if (area) m.fitBounds(area.bounds, { padding: paddingIn(box, area.bounds), duration: 0 });
-        else m.jumpTo(stateViewIn(box));
+        if (canvas.clientWidth !== box.clientWidth || canvas.clientHeight !== box.clientHeight) m.resize();
       });
       settle.observe(box);
       undo.push(() => settle.disconnect());
       m.touchZoomRotate.disableRotation();
       m.keyboard.disableRotation();
       m.scrollZoom.setWheelZoomRate(1 / 200); // about a third of a zoom level per wheel notch
-      undo.push(watchBasemap(m, () => setHost("openfreemap")));
+      undo.push(watchBasemap(m, () => setHost("openfreemap"), { busy: () => !m.isSourceLoaded(TRACT_SOURCE) }));
 
       // Started on the alerts area: leaving the tab leads to the whole state.
       if (area) trip.current = { back: null, moved: false };
@@ -299,10 +311,13 @@ export default memo(function MapGL({
       m.on("webglcontextlost", () => {
         hover.map = null;
         clearHover();
-        setMap(null);
+        flushSync(() => setMap(null)); // at once, so that the effects always run again on the next style
         waitForContext();
       });
-      m.on("webglcontextrestored", waitAgain);
+      m.on("webglcontextrestored", () => {
+        waitAgain();
+        if (!m.style) m.setStyle(style()); // lost before its first style was in place, the engine has none to go back to
+      });
 
       // The style is in place: at the start, and again after a lost context.
       m.on("style.load", () => {
@@ -355,6 +370,15 @@ export default memo(function MapGL({
       m.on("resize", () => {
         minZoomRef.current = minZoomFor(box.clientWidth, box.clientHeight);
         sharpen();
+        const goal = framed.current ? viewOf(m, framed.current.bounds) : heading.current;
+        if (goal && heading.current) { // the engine would end the flight at the old middle of the map
+          m.easeTo({ ...goal, duration: 600, easing: easeInOut });
+          heading.current = m.isMoving() ? { center: lib.LngLat.convert(goal.center), zoom: goal.zoom } : null;
+        } else if (goal) {
+          m.jumpTo(goal);
+        } else if (m.getZoom() < minZoomRef.current) {
+          m.jumpTo({ zoom: minZoomRef.current });
+        }
       });
       undo.push(onScreenChange(sharpen));
 
@@ -455,8 +479,10 @@ export default memo(function MapGL({
       mm.on("moveend", later);
       mm.on("dragstart", () => cursor("grabbing"));
       mm.on("dragend", () => cursor(""));
-      // A flight carries the map away from under the pointer.
-      mm.on("movestart", (e) => { if (!byVisitor(e)) clearHover(); });
+      mm.on("movestart", (e) => {
+        if (byVisitor(e)) framed.current = null;
+        else clearHover(); // a flight carries the map away from under the pointer
+      });
 
       mm.on("click", (e) => {
         if (!hover.map) return;
@@ -510,12 +536,12 @@ export default memo(function MapGL({
   // ── Tracts: colors, first appearance, selection ───────────────────────────
 
   useEffect(() => {
-    if (map) map.setPaintProperty("tract-fill", "fill-color", tractColor, { validate: false });
-  }, [map, tractColor]);
+    if (drawable()) map.setPaintProperty("tract-fill", "fill-color", tractColor, { validate: false });
+  }, [map, drawable, tractColor]);
 
   // The tracts stay hidden until they have their colors, then fade in.
   useEffect(() => {
-    if (!map || !hasColors || !tractsReady) return undefined;
+    if (!drawable() || !hasColors || !tractsReady) return undefined;
     const appear = () => {
       if (!map.isSourceLoaded(TRACT_SOURCE)) return;
       map.off("render", appear);
@@ -525,24 +551,24 @@ export default memo(function MapGL({
     map.on("render", appear);
     map.triggerRepaint();
     return () => map.off("render", appear);
-  }, [map, hasColors, tractsReady]);
+  }, [map, drawable, hasColors, tractsReady]);
 
   // The selected tract belongs to the Map and Sensors tabs' panels; the Alerts
   // tab is about ZIP codes.
   const alertsOpen = activeTab === "alerts";
   const shownTract = alertsOpen ? null : selectedGeoid;
   useEffect(() => {
-    if (!map) return;
+    if (!drawable()) return;
     const id = shownTract ? Number(shownTract) : null;
     if (selectedRef.current !== id) setTractState(selectedRef.current, { selected: false });
     selectedRef.current = id;
     setTractState(id, { selected: true });
     showOutline();
-  }, [map, shownTract, setTractState, showOutline]);
+  }, [drawable, shownTract, setTractState, showOutline]);
 
   // ── Dots ──────────────────────────────────────────────────────────────────
 
-  const setPoints = useCallback((id, data) => { map?.getSource(id)?.setData(data); }, [map]);
+  const setPoints = useCallback((id, data) => { if (drawable()) map.getSource(id)?.setData(data); }, [map, drawable]);
   useEffect(() => { setPoints("live-sensors", readingPoints(live.sensors)); }, [setPoints, live.sensors]);
   useEffect(() => { setPoints("live-monitors", readingPoints(live.monitors)); }, [setPoints, live.monitors]);
   useEffect(() => { setPoints("existing-sensors", existingPoints(existingSensors)); }, [setPoints, existingSensors]);
@@ -552,15 +578,15 @@ export default memo(function MapGL({
   useEffect(() => { showTip(null, null); }, [showTip, live.sensors, live.monitors, sensorMarkers, alertHighlight, alertZip, activeTab, lang]);
   useEffect(() => { if (activeTab !== "map") hoverTract(null); }, [activeTab, hoverTract]);
   useEffect(() => {
-    if (!map) return;
+    if (!drawable()) return;
     setBasemapLanguage(map, lang);
     map.getCanvas().setAttribute("aria-label", t(lang, "map_aria"));
-  }, [map, lang]);
+  }, [map, drawable, lang]);
 
   // ── Camera ────────────────────────────────────────────────────────────────
 
-  /** Flies to {center, zoom}. How long it takes depends on how far it is. */
-  const flyTo = useCallback(({ center, zoom }) => {
+  /** Flies to {center, zoom}. How long it takes depends on how far it is. `frame`: see `framed`. */
+  const flyTo = useCallback(({ center, zoom }, frame = null) => {
     const from = map.getCenter();
     const to = libRef.current.LngLat.convert(center);
     const width = map.getContainer().clientWidth;
@@ -568,6 +594,7 @@ export default memo(function MapGL({
       center: to, zoom, curve: 1.3, easing: easeInOut,
       duration: flightMs({ lng: from.lng, lat: from.lat, zoom: map.getZoom() }, { lng: to.lng, lat: to.lat, zoom }, width),
     });
+    framed.current = frame;
     heading.current = map.isMoving() ? { center: to, zoom } : null; // set last: flyTo ends the flight before it
   }, [map]);
 
@@ -579,7 +606,7 @@ export default memo(function MapGL({
   // A searched place, or a recommended sensor picked in the list: once per target.
   const pin = useRef({ target: null, marker: null }).current;
   useEffect(() => {
-    if (!map || !searchMarker || pin.target === searchMarker) return;
+    if (!drawable() || !searchMarker || pin.target === searchMarker) return;
     pin.target = searchMarker;
     const at = new libRef.current.LngLat(searchMarker.lon, searchMarker.lat);
     pin.marker?.remove();
@@ -594,13 +621,13 @@ export default memo(function MapGL({
     const { area: covered, activeTab: tab } = now.current;
     const zip = tab === "alerts" && covered ? zipAtPlace(covered, at.lng, at.lat) : null;
     if (zip) now.current.onAlertZipPick?.(zip);
-  }, [map, searchMarker, flyTo, pin]);
+  }, [map, drawable, searchMarker, flyTo, pin]);
 
   // "Show sensors on map" in the Alerts tab: fit them once. Not repeated for a
   // new language, and skipped by the Alerts tab's own way back (below).
   const fitted = useRef(null);
   useEffect(() => {
-    if (!map || fitted.current === alertHighlight) return;
+    if (!drawable() || fitted.current === alertHighlight) return;
     fitted.current = alertHighlight;
     const b = alertHighlight && alertBounds(alertHighlight);
     if (!b) return;
@@ -609,7 +636,7 @@ export default memo(function MapGL({
     // Room for the dots' own size, and for the note at the bottom left.
     const padding = { top: p.top + 24, right: p.right + 24, bottom: p.bottom + 56, left: p.left + 24 };
     flyToBounds(box, { padding, maxZoom: 11 });
-  }, [map, alertHighlight, flyToBounds]);
+  }, [map, drawable, alertHighlight, flyToBounds]);
 
   // ── Alerts tab: go to the covered area, draw its border, gray out the rest ─
 
@@ -617,7 +644,7 @@ export default memo(function MapGL({
 
   const shapes = useMemo(() => (area ? areaSources(area) : null), [area]);
   useEffect(() => {
-    if (!map) return undefined;
+    if (!drawable()) return undefined;
     if (!alertsOpen) {
       if (!trip.current) return undefined;
       // The tab has closed: everything it drew fades, and the map flies back to where it was.
@@ -630,7 +657,7 @@ export default memo(function MapGL({
       // Hidden ZIP labels would still push place names aside.
       drawn.current["alert-zip-points"] = null;
       map.getSource("alert-zip-points")?.setData(emptyCollection());
-      if (!moved && !now.current.alertHighlight) flyTo(back ?? stateViewIn(map.getContainer()));
+      if (!moved && !now.current.alertHighlight) flyTo(back ?? viewOf(map), back ? null : {});
       return undefined;
     }
     if (!area) return undefined;
@@ -650,14 +677,15 @@ export default memo(function MapGL({
     map.on("movestart", onMove);
     if (!trip.current) {
       const at = { center: map.getCenter(), zoom: map.getZoom() };
-      const there = map.cameraForBounds(area.bounds, { padding: paddingIn(map.getContainer(), area.bounds) }) ?? at;
+      const there = viewOf(map, area.bounds) ?? at;
       // While flying somewhere, that place is the view to come back to.
       const here = heading.current ?? at;
       // Opened on the Alerts tab, the map already looks at the area; there is no
       // earlier view, so leaving goes to the whole state.
       const already = Math.abs(here.zoom - there.zoom) < 0.02 && Math.abs(here.center.lng - there.center.lng) < 0.01;
-      trip.current = { back: already ? null : here, moved: false };
-      if (!already) flyTo(there);
+      const wholeState = framed.current && !framed.current.bounds; // fitted anew on the way back
+      trip.current = { back: already || wholeState ? null : here, moved: false };
+      if (!already) flyTo(there, { bounds: area.bounds });
     }
     if (map.isMoving()) map.once("moveend", drawZips);
     else drawZips();
@@ -665,11 +693,11 @@ export default memo(function MapGL({
       map.off("movestart", onMove);
       map.off("moveend", drawZips);
     };
-  }, [map, area, shapes, alertsOpen, flyTo, hoverZip, byVisitor]);
+  }, [map, drawable, area, shapes, alertsOpen, flyTo, hoverZip, byVisitor]);
 
   // The ZIP code looked up in the tab, outlined; brought into view if it cannot be seen.
   useEffect(() => {
-    if (!map || !area) return;
+    if (!drawable() || !area) return;
     const filter = ["==", ["get", "zip"], alertsOpen ? alertZip ?? "" : ""];
     map.setFilter("zip-picked", filter, { validate: false });
     map.setFilter("zip-picked-glow", filter, { validate: false });
@@ -681,7 +709,7 @@ export default memo(function MapGL({
     const seen = se.x - nw.x > 14
       && inClearView((nw.x + se.x) / 2, (nw.y + se.y) / 2, el.clientWidth, el.clientHeight, openCovers());
     if (!seen) flyToBounds(b, { padding: paddingIn(el, b), maxZoom: Math.max(map.getZoom(), 10) });
-  }, [map, area, alertsOpen, alertZip, flyToBounds]);
+  }, [map, drawable, area, alertsOpen, alertZip, flyToBounds]);
 
   // ── Buttons ───────────────────────────────────────────────────────────────
 
@@ -689,6 +717,7 @@ export default memo(function MapGL({
   const zoomBy = (step) => {
     if (!map) return;
     if (trip.current) trip.current.moved = true;
+    framed.current = null;
     const goal = Math.min(MAX_ZOOM, Math.max(minZoomRef.current, (zoomGoal.current ?? map.getZoom()) + step));
     map.easeTo({ zoom: goal, duration: 320, easing: (x) => 1 - (1 - x) ** 3 });
     zoomGoal.current = map.isMoving() ? goal : null; // set last: easeTo ends the zoom before it
@@ -696,9 +725,9 @@ export default memo(function MapGL({
   const goHome = () => {
     if (!map) return;
     if (trip.current) trip.current.moved = false;
-    const el = map.getContainer();
-    if (alertsOpen && area) flyToBounds(area.bounds, { padding: paddingIn(el, area.bounds) });
-    else flyTo(stateViewIn(el));
+    const bounds = alertsOpen ? area?.bounds : undefined;
+    const view = viewOf(map, bounds);
+    if (view) flyTo(view, { bounds });
   };
 
   // The keyboard has reached an EPA dot: its label opens, and the map goes there

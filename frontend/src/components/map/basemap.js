@@ -20,6 +20,7 @@ export const BASEMAP_SOURCE = "basemap";
 export const FIRST_LABEL_LAYER = "label-water-line";
 
 const STADIA_TILES = ["https://tiles.stadiamaps.com/data/openmaptiles/{z}/{x}/{y}.pbf"];
+const FIRST_HOST = STADIA_TILES[0].split("{")[0];
 const FALLBACK_TILEJSON = "https://tiles.openfreemap.org/planet";
 
 export const ATTRIBUTION = {
@@ -227,17 +228,23 @@ export function addRoadBadge(map) {
  * What a failure looks like: a site Stadia does not know gets 401 for every
  * tile; out of credits it is 429. Neither fixes itself within a visit, so one
  * is enough. Anything else needs a few in a row. A host that never answers
- * raises no error at all, hence the timer.
+ * raises no error at all, hence the timer. It runs from the first tile that is
+ * asked for: a page in a background tab, or a frame further down another site's
+ * page, asks for none until it is seen. `busy` tells a slow connection from a
+ * silent host: whether the map's other tiles are still on their way too.
  */
-export function watchBasemap(map, onSwitch, { errorsInARow = 4, timeoutMs = 9000 } = {}) {
+export function watchBasemap(map, onSwitch, { errorsInARow = 4, timeoutMs = 9000, busy = () => false } = {}) {
   let streak = 0;
   let switched = false;
+  let timer = 0;
+  let frame = 0;
   const online = () => typeof navigator === "undefined" || navigator.onLine !== false;
   const stop = () => {
     clearTimeout(timer);
     cancelAnimationFrame(frame);
     map.off("error", onError);
     map.off("sourcedata", onData);
+    map.setTransformRequest(null);
   };
   const go = async () => {
     if (switched || !online()) return;
@@ -247,7 +254,11 @@ export function watchBasemap(map, onSwitch, { errorsInARow = 4, timeoutMs = 9000
       const res = await fetch(FALLBACK_TILEJSON);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const { tiles } = await res.json();
-      map.getSource(BASEMAP_SOURCE)?.setTiles(tiles);
+      const source = map.getSource(BASEMAP_SOURCE);
+      source.tiles = tiles; // for every tile asked for from here on
+      // The engine never asks again for a tile it is still waiting for, so those are given up first.
+      if (!map.isSourceLoaded(BASEMAP_SOURCE)) map.style.tileManagers[BASEMAP_SOURCE].clearTiles();
+      source.setTiles(tiles);
       onSwitch?.();
     } catch (e) {
       console.warn("Fallback basemap unavailable:", e?.message);
@@ -268,15 +279,18 @@ export function watchBasemap(map, onSwitch, { errorsInARow = 4, timeoutMs = 9000
   }
   map.on("error", onError);
   map.on("sourcedata", onData);
-  // No tile is asked for until something is drawn, which a page in a background
-  // tab, or a frame further down another site's page, waits with until it is seen.
-  let timer = 0;
-  let frame = 0;
   const startClock = () => {
-    frame = requestAnimationFrame(() => {
-      timer = setTimeout(() => (document.hidden ? startClock() : go()), timeoutMs);
-    });
+    timer = setTimeout(() => {
+      if (document.hidden) frame = requestAnimationFrame(startClock); // once it is seen again
+      else if (busy()) startClock();
+      else go();
+    }, timeoutMs);
   };
-  startClock();
+  // The engine calls this just before each request; it is only listened to, nothing is changed.
+  map.setTransformRequest((url) => {
+    if (!url.startsWith(FIRST_HOST)) return;
+    map.setTransformRequest(null);
+    startClock();
+  });
   return stop;
 }
