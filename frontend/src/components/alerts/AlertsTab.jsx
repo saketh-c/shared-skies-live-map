@@ -360,8 +360,9 @@ export default function AlertsTab({ onShowSensors, mapZip = null, onZipSelect })
     card.scrollIntoView({ block: nameHidden ? "start" : "nearest" });
   }, [scrollTick]);
   // On small phones the message for a wrong ZIP code would be below the panel's edge.
+  // At once: Firefox can drop a smooth scroll halfway.
   useEffect(() => {
-    if (inputError) document.getElementById(ids.inputError)?.scrollIntoView({ block: "nearest" });
+    if (inputError) document.getElementById(ids.inputError)?.scrollIntoView({ block: "nearest", behavior: "instant" });
   }, [inputError, ids.inputError]);
 
   useEffect(() => {
