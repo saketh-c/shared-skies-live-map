@@ -80,7 +80,8 @@ def test_a_forecast_from_top_to_bottom():
     subject, html, text, _ = render("en")
     assert subject == "West Dallas: 40% chance of orange air by 5 PM"
     assert text == (
-        "West Dallas (Home)\n40% chance of orange air by 5 PM\nOrange: Unhealthy for Sensitive Groups\n\n"
+        "Air alert for West Dallas (Home)\n40% chance the air becomes unhealthy for sensitive groups by 5 PM\n"
+        "Air at 2 PM: Moderate\nPossible by 5 PM: orange\n\n"
         f"Going out? Check the air: {TAB}\n\n"
         "If it turns orange\n"
         "- Sensitive groups: shorter, easier activity outside, more breaks. Coughing? Slow down. This includes "
@@ -100,7 +101,7 @@ def test_bad_air_now_in_spanish_from_top_to_bottom():
     subject, _, text, _ = render("es", "sensor_first", "red", place=ZIP_PLACE)
     assert subject == "C.P. 75052: aire en nivel rojo ahora (2 p. m.)"
     assert text.startswith(
-        "Código postal 75052 (Casa)\nEl aire es insalubre ahora\nNivel rojo. ICA 154 a las 2 p. m.\n\n"
+        "Alerta del aire para el código postal 75052 (Casa)\nEl aire es insalubre ahora\nNivel rojo, el 4 de 6. ICA 154 a las 2 p. m.\n\n"
         "Qué hacer\n- Personas con mayor riesgo: eviten las actividades largas o intensas afuera. Consideren hacerlas "
         "en otro momento o adentro. Esto incluye a niños, adolescentes, adultos mayores,")
     assert (f"- ¿Dificultad para respirar? Llame al 911.\n\nVea cómo está el aire ahora: {TAB_ES}\n\n"
@@ -126,7 +127,7 @@ def test_what_to_do_comes_before_the_box_that_says_the_headline_again(lang):
 def test_an_alert_that_is_over():
     subject, _, text, _ = render("en", "improving", "red")
     assert subject == "West Dallas: air alert is over (2 PM)"
-    assert "The air alert is over\n\n" in text and "\n\nAir at 2 PM: Moderate\n\n" in text
+    assert text.startswith("Air update for West Dallas (Home)\nThe air alert is over\n\n") and "\n\nAir at 2 PM: Moderate\n\n" in text
     assert "- Most people can be active outside.\n- Unusually sensitive? Take it easier" in text
     assert "Asthma" not in text and "What to do" not in text and "911" in text
     _, _, text, _ = render("en", "improving", status={"nowcast": 7.0, "aqi": 39})
@@ -142,15 +143,12 @@ def test_html_and_text_say_the_same_in_the_same_order(language, kind, level):
     _, html, text, _ = render(language, kind, level, place=ZIP_PLACE)
     lines = [re.sub(r"^- |: https?://\S+$", "", line) for line in text.splitlines()]
     lines = [line.removeprefix("Shared Skies Alerts. ") for line in lines if line and line != R.TEXT_RULE]
-    seen = visible(html)
-    if language != "both":
-        assert in_order(seen, lines)
-    else:
-        assert in_order(seen.replace("See the air now Vea", "See the air now / Vea")
-                        .replace("Check the air Vea", "Check the air / Vea"), lines)
-    assert [line for line in lines if " / " not in line and line not in seen] == []
-    assert seen.startswith("Shared Skies Alerts ZIP 75052 (Home" if language != "es" else
-                           "Shared Skies Alerts Código postal 75052 (Casa)")
+    assert in_order(visible(html), lines)
+    what = {"en": "Air update for ", "es": "Actualización del aire para "} if kind == "improving" else {
+        "en": "Air alert for ", "es": "Alerta del aire para "}
+    first = {"en": what["en"] + "ZIP 75052 (Home)", "es": what["es"] + "el código postal 75052 (Casa)"}
+    starts = {"both": f"En español más abajo {first['en']}"}.get(language) or first[language]
+    assert visible(html).startswith(f"Shared Skies Alerts {starts}")
 
 
 @pytest.mark.parametrize("language", ["en", "es", "both"])
@@ -177,17 +175,20 @@ def test_the_distance_note_only_beyond_two_km():
 
 
 def test_a_missing_number_leaves_its_words_out():
-    assert "\nRed. AQI 154 at 2 PM\n" in render("en", "sensor_first", "red")[2]
+    assert "\nRed, level 4 of 6. AQI 154 at 2 PM\n" in render("en", "sensor_first", "red")[2]
     for status in (None, {}, {"nowcast": None, "aqi": None, "category": None}, {"aqi": float("nan")}):
-        assert "The air is unhealthy now\nRed\n\n" in render("en", "sensor_first", "red", status=status)[2]
+        assert "The air is unhealthy now\nRed, level 4 of 6\n\n" in render("en", "sensor_first", "red", status=status)[2]
+        _, html, text, _ = render("en", status=status)                 # a forecast: no line about the air now
+        assert "by 5 PM\nPossible by 5 PM: orange" in text and "Air at" not in visible(html)
 
 
 @pytest.mark.parametrize("level, en, es", [
-    ("orange", "The air is unhealthy for sensitive groups now\nOrange. AQI 115 at 2 PM",
-     "El aire es insalubre para grupos sensibles ahora\nNivel naranja. ICA 115 a las 2 p. m."),
-    ("red", "The air is unhealthy now\nRed. AQI 154 at 2 PM", "El aire es insalubre ahora\nNivel rojo. ICA 154 a las 2 p. m."),
-    ("purple", "The air is very unhealthy now\nPurple. AQI 226 at 2 PM",
-     "El aire es muy insalubre ahora\nNivel morado. ICA 226 a las 2 p. m."),
+    ("orange", "The air is unhealthy for sensitive groups now\nOrange, level 3 of 6. AQI 115 at 2 PM",
+     "El aire es insalubre para grupos sensibles ahora\nNivel naranja, el 3 de 6. ICA 115 a las 2 p. m."),
+    ("red", "The air is unhealthy now\nRed, level 4 of 6. AQI 154 at 2 PM",
+     "El aire es insalubre ahora\nNivel rojo, el 4 de 6. ICA 154 a las 2 p. m."),
+    ("purple", "The air is very unhealthy now\nPurple, level 5 of 6. AQI 226 at 2 PM",
+     "El aire es muy insalubre ahora\nNivel morado, el 5 de 6. ICA 226 a las 2 p. m."),
 ])
 def test_the_headline_says_what_the_air_is_and_the_line_below_its_colour(level, en, es):
     """Someone who has never heard of the AQI reads what it means first."""
@@ -196,11 +197,12 @@ def test_the_headline_says_what_the_air_is_and_the_line_below_its_colour(level, 
 
 
 def test_the_label_names_the_place_and_other_says_nothing():
-    assert render("en", label="School")[2].startswith("West Dallas (School)\n")
-    assert render("es", label="School")[2].startswith("West Dallas (Escuela)\n")
-    assert render("both", label="School")[2].startswith("West Dallas (School / Escuela)\n")
+    assert render("en", label="School")[2].startswith("Air alert for West Dallas (School)\n")
+    assert render("es", label="School")[2].startswith("Alerta del aire para West Dallas (Escuela)\n")
+    both = render("both", label="School")[2]
+    assert "Air alert for West Dallas (School)\n" in both and "Alerta del aire para West Dallas (Escuela)\n" in both
     for label in (None, "Other"):
-        assert render("both", label=label)[2].startswith("West Dallas\n")
+        assert render("en", label=label)[2].startswith("Air alert for West Dallas\n")
 
 
 def test_going_inside_when_it_is_hot():
@@ -240,25 +242,18 @@ def test_a_forecast_never_sounds_certain():
 
 
 # ── Both languages ───────────────────────────────────────────────────────────
-def test_both_languages_share_the_top_and_then_come_one_after_the_other():
-    subject, html, text, _ = render("both")
-    assert subject == "West Dallas: 40% chance of orange air by 5 PM"
-    order = ["West Dallas (Home / Casa)", "40% chance of orange air by 5 PM",
-             "40% de probabilidad de aire en nivel naranja antes de las 5 p. m.", "Going out? Check the air",
-             "Vea cómo está el aire antes de salir", "Más en español abajo", "English", "If it turns orange", "Call 911.",
-             core_for()["en"], "Español", "Si el aire llega al nivel naranja", "Llame al 911.", core_for()["es"]]
-    assert in_order(text, order) and in_order(visible(html), order)
-    assert html.count(f'href="{TAB.replace("&", "&amp;")}"') == 1                # one button for both
-    assert '<div lang="es" dir="ltr">' in html and '<div lang="en" dir="ltr">' in html
-
-
-def test_bad_air_in_both_languages_says_what_to_do_before_the_scrolling_starts():
-    _, html, text, _ = render("both", "sensor_first", "red")
-    for body in (visible(html), text):
-        top = body[:body.index("Más en español abajo")]
-        assert in_order(top, ["The air is unhealthy now", "Most at risk: avoid long or intense activity outside.",
-                              "El aire es insalubre ahora",
-                              "Personas con mayor riesgo: eviten las actividades largas o intensas afuera."])
+@pytest.mark.parametrize("kind, level", CASES)
+def test_both_languages_are_the_english_email_and_below_it_the_spanish_one(kind, level):
+    """The whole English email, a band that says "Español", then the whole Spanish email, with the same bar
+    or frame, button and links. Nothing mixes the two languages."""
+    def rows(html):
+        return html[html.index("</table></td></tr>") + 18:html.index("</table><!--[if mso]></td>")]
+    subject, html, text, _ = render("both", kind, level, place=ZIP_PLACE)
+    (subject_en, html_en, text_en, _), (_, html_es, text_es, _) = (render(x, kind, level, place=ZIP_PLACE) for x in ("en", "es"))
+    assert subject == subject_en
+    assert rows(html) == rows(html_en) + R._language_row("es") + rows(html_es)
+    assert text == f"En español más abajo\n\n{text_en}\n{R.TEXT_RULE}\nEspañol\n{R.TEXT_RULE}\n\n{text_es}"
+    assert visible(html).count("Español") == 1 and "English" not in visible(html)
 
 
 def test_one_language_has_only_that_language():
@@ -343,7 +338,8 @@ def test_the_start_of_the_inbox_line_never_gives_the_opposite_chance():
 def test_the_forecast_window_ends_at_a_clock_time(hour, en, es):
     """Someone may read the email hours later: "in the next 3 hours" would then be wrong."""
     _, _, text, _ = render("both", as_of=datetime(2026, 12, 24, hour))
-    assert text.splitlines()[1].endswith(en) and f"nivel naranja {es}\n" in text
+    assert f"unhealthy for sensitive groups {en}\n" in text and f"insalubre para grupos sensibles {es}\n" in text
+    assert f"Possible {en}: orange" in text and f"Posible {es}: nivel naranja" in text
     spanish = render("es", as_of=datetime(2026, 12, 24, hour))[0]
     assert spanish == f"West Dallas: posible aire naranja (40%) {es}"
 
@@ -359,7 +355,7 @@ def test_the_reading_has_a_clock_time(hour, en, es):
 @pytest.mark.parametrize("chance, pct", [(0.14, 15), (0.41, 40), (0.5, 50), (0.97, 95), (0.0, 5)])
 def test_the_bar_is_as_long_as_the_chance(chance, pct):
     _, html, text, _ = render("en", chance=chance)
-    assert f"\n{pct}% chance of orange air" in text
+    assert f"\n{pct}% chance the air becomes" in text
     cells = re.findall(r'<td width="(\d+)%" height="18" bgcolor="(#[0-9A-Fa-f]{6})"', html)
     assert cells == [(str(pct), COLOR["usg"]), (str(100 - pct), "#ffffff")]
 
@@ -367,7 +363,7 @@ def test_the_bar_is_as_long_as_the_chance(chance, pct):
 @pytest.mark.parametrize("level, key", [("orange", "usg"), ("red", "unhealthy"), ("purple", "very_unhealthy")])
 def test_bad_air_now_is_framed_in_the_official_colour(level, key):
     _, html, _, _ = render("both", "sensor_first", level)
-    assert html.count(f'bgcolor="{COLOR[key]}"') == 1
+    assert html.count(f'bgcolor="{COLOR[key]}"') == 2                              # once per language
     assert [c for k, c in COLOR.items() if k != key and c in html] == []
 
 
@@ -406,11 +402,11 @@ def test_category_index_edge_cases():
 # ── Links and headers ────────────────────────────────────────────────────────
 @pytest.mark.parametrize("language", ["en", "es", "both"])
 def test_the_links_are_the_alerts_tab_epas_guide_and_unsubscribe(language):
-    """A Spanish email's button opens the site in Spanish."""
+    """The Spanish button opens the site in Spanish."""
     _, html, _, _ = render(language)
-    guides = [T.GUIDE_URL[lang] for lang in R.languages(language)]
-    tab = TAB_ES if language == "es" else TAB
-    assert [unescape(url) for url in re.findall(r'href="([^"]*)"', html)] == [tab, *guides, UNSUB]
+    links = {"en": [TAB, T.GUIDE_URL["en"], UNSUB], "es": [TAB_ES, T.GUIDE_URL["es"], UNSUB]}
+    assert [unescape(url) for url in re.findall(r'href="([^"]*)"', html)] == [
+        url for lang in R.languages(language) for url in links[lang]]
     _, html, text, _ = render(language, alerts_url="https://x.example/a")
     assert 'href="https://x.example/a"' in html and "https://x.example/a" in text and TAB not in text
 
@@ -423,7 +419,7 @@ def test_every_unsubscribe_address_is_one_where_opening_deletes_nothing(language
     assert headers.pop("X-Entity-Ref-ID")
     assert headers == {"List-Unsubscribe": f"<{ONE_CLICK}>", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}
     assert R.one_click_url_for("UnsubToken_0123456789-abc") == ONE_CLICK
-    assert text.count(ONE_CLICK) == html.count(f'href="{ONE_CLICK}"') == 1
+    assert text.count(ONE_CLICK) == html.count(f'href="{ONE_CLICK}"') == len(R.languages(language))
 
 
 def test_without_a_one_click_address_an_email_has_no_list_unsubscribe_headers():
@@ -496,8 +492,8 @@ def test_an_alert_is_short():
     """People asked for less to read. The words a reader sees, the template's long core sentence included."""
     def words(language, kind, level):
         return len(visible(render(language, kind, level, place=ZIP_PLACE)[1]).split())
-    for kind, level, en, both in (("forecast", "orange", 145, 345), ("sensor_first", "purple", 165, 400),
-                                  ("improving", "orange", 105, 245)):
+    for kind, level, en, both in (("forecast", "orange", 152, 365), ("sensor_first", "purple", 175, 420),
+                                  ("improving", "orange", 110, 260)):
         assert words("en", kind, level) <= en and words("both", kind, level) <= both, (kind, level)
 
 

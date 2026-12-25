@@ -12,19 +12,20 @@ Each function returns (subject, html, text, headers):
   use for their own unsubscribe button, and a new X-Entity-Ref-ID, which keeps Gmail from grouping
   two alerts and folding away the lines they share, 911 included.
 
-An alert answers, from top to bottom: is this my place, how likely or how bad, when, what do I do.
-* A forecast: the chance and the clock time as the headline, a bar whose coloured part is as long as
-  the chance, and the button to the Alerts tab.
+An alert answers, from top to bottom: what is this and for which place, how likely or how bad, when,
+what do I do.
+* A forecast: the chance, EPA's name for the level and the clock time as one sentence, a bar whose
+  coloured part is as long as the chance, the air now and the possible level, each beside its colour, and
+  the button to the Alerts tab.
 * Bad air now: what the air is (EPA's name for the level) as the headline, inside a frame in the
   level's official AQI colour.
 Then one line per reader that starts with who it is for (templates.ADVICE and CONDITIONS), 911, for bad
 air now the button, and last a box with the core sentences (the model's, word for word, or a fixed
-text), the sensor's distance and the note on AI: they say the headline again in a sentence, so what to
-do comes before them.
+text), the sensor's distance and the note on AI: they say the headline again, so what to do comes first.
 * Over: here the core sentences are the news, so they come first, then the air's category now beside a
   small square in its colour, who can be active outside, and the button.
-At the end the small print, EPA's guide and the unsubscribe link. For "both", the top has both headlines
-and one button, then come the English and the Spanish parts.
+At the end the small print, EPA's guide and the unsubscribe link. For "both", all of this comes in
+English, then a band that says "Español", then all of it again in Spanish. The two are never mixed.
 
 Words never stand on a level colour: a mail program's dark mode changes one and not the other.
 
@@ -70,7 +71,7 @@ ZIP_LABELS_ES = {"Home": "Casa", "School": "Escuela", "Work": "Trabajo", "Other"
 
 BRAND = "Shared Skies Alerts"
 FONT = "font-family:Arial,Helvetica,sans-serif;"
-INK, MUTED, LINK, RULE = "#0f172a", "#475569", "#075985", "#cbd5e1"
+INK, MUTED, LINK = "#0f172a", "#475569", "#075985"
 PAPER, BRAND_BG, BOX_BG, LANGUAGE_BG = "#ffffff", "#0a1020", "#f1f5f9", "#e2e8f0"
 SIDE = 16                                         # px at both sides of the text
 TEXT_RULE = "-" * 40
@@ -80,13 +81,15 @@ WORDS = {
         "language": "English",
         "alert": "Air alert",
         "zip": "ZIP {zip}",
-        "forecast": "{chance} chance of {color} air by {until}",
-        "level_means": "{color}: {name}",
+        "about": "Air alert for {place}",
+        "about_over": "Air update for {place}",
+        "forecast": "{chance} chance the air becomes {name} by {until}",
+        "possible": "Possible by {until}: {color}",
         "if_heading": "If it turns {color}",
         "check": "Going out? Check the air",
         "now": "The air is {name} now",
         "now_hazardous": "The air is hazardous now",
-        "color_now": "{color}",
+        "color_now": "{color}, level {n} of 6",
         "highest": "The highest level",
         "aqi": "AQI {aqi} at {at}",
         "do_heading": "What to do",
@@ -113,13 +116,15 @@ WORDS = {
         "language": "Español",
         "alert": "Alerta del aire",
         "zip": "Código postal {zip}",
-        "forecast": "{chance} de probabilidad de aire en nivel {color} antes {until}",
-        "level_means": "{color}: {name}",
+        "about": "Alerta del aire para {place}",
+        "about_over": "Actualización del aire para {place}",
+        "forecast": "{chance} de probabilidad de que el aire sea {name} antes {until}",
+        "possible": "Posible antes {until}: nivel {color}",
         "if_heading": "Si el aire llega al nivel {color}",
         "check": "Vea cómo está el aire antes de salir",
         "now": "El aire es {name} ahora",
         "now_hazardous": "El aire es peligroso ahora",
-        "color_now": "Nivel {color}",
+        "color_now": "Nivel {color}, el {n} de 6",
         "highest": "El nivel más alto",
         "aqi": "ICA {aqi} {at}",
         "do_heading": "Qué hacer",
@@ -145,13 +150,13 @@ WORDS = {
         "notice_ignore": ("¿No fue usted?", "Ignore este correo."),
     },
 }
-MORE_IN_SPANISH = "Más en español abajo"          # in the top part of a two-language email
+MORE_IN_SPANISH = "En español más abajo"          # at the top of a two-language email
 
 
 # ── URLs ─────────────────────────────────────────────────────────────────────
 def alerts_tab_url(zip: Optional[str] = None, language: Optional[str] = None) -> str:
-    """The Alerts tab, opened on one ZIP code if given, and in Spanish for "es" (for "both" and "en" in
-    the language the browser used last, English the first time)."""
+    """The Alerts tab, opened on one ZIP code if given, and in Spanish for "es" (for "en" and the
+    English half of "both" in the language the browser used last, English the first time)."""
     return (f"{C.public_base_url()}/?tab=alerts" + (f"&zip={quote(str(zip))}" if zip else "")
             + ("&lang=es" if language == "es" else ""))
 
@@ -215,18 +220,12 @@ def _clock_after(t: datetime, lang: str, preposition: str) -> str:
     return f"{preposition} {'la' if t.hour in (0, 1, 13) else 'las'} {clock(t, lang)}"
 
 
-def _place_name(place: str, lang: str) -> str:
-    """The place at the start of a line: 'West Dallas', 'ZIP 75052', 'Código postal 75052'."""
-    return _upper1(place.removeprefix("el ") if lang == "es" else place)
-
-
-def _with_label(name: str, label: Optional[str], langs: tuple[str, ...]) -> str:
-    """'West Dallas (Home)', 'West Dallas (Casa)', or 'West Dallas (Home / Casa)' for both. "Other"
-    says nothing about the place, so it is not shown."""
+def _with_label(name: str, label: Optional[str], lang: str) -> str:
+    """'West Dallas (Home)' or 'West Dallas (Casa)'. "Other" says nothing about the place, so it is not
+    shown."""
     if not label or label == "Other":
         return name
-    shown = dict.fromkeys(ZIP_LABELS_ES.get(label, label) if lang == "es" else label for lang in langs)
-    return f"{name} ({' / '.join(shown)})"
+    return f"{name} ({ZIP_LABELS_ES.get(label, label) if lang == 'es' else label})"
 
 
 def _number(x) -> Optional[float]:
@@ -259,7 +258,7 @@ def _category_name(index: int, lang: str) -> str:
 
 
 # ── What an alert says, in one language ──────────────────────────────────────
-def _alert_words(lang: str, kind: str, shown: str, core: str, distance_km: Optional[float],
+def _alert_words(lang: str, kind: str, shown: str, where: str, core: str, distance_km: Optional[float],
                  status: Optional[dict], as_of: datetime, until: Optional[datetime], pct: Optional[int],
                  ai: bool) -> dict:
     """Every piece of text of one alert in one language, before any markup. `shown` is the level the
@@ -270,8 +269,11 @@ def _alert_words(lang: str, kind: str, shown: str, core: str, distance_km: Optio
     index, aqi = category_index(status), _number((status or {}).get("aqi"))
     at = _clock_after(as_of, lang, "a")
     # A forecast has the button above the advice: until the air changes, checking it is the thing to do.
-    out = {"core": core.strip(), "notes": [], "lines": [], "heading": None, "rows": [], "reading": None,
+    out = {"about": w["about_over" if kind == "improving" else "about"].format(place=where), "core": core.strip(),
+           "notes": [], "lines": [], "heading": None, "rows": [], "reading": None, "possible": None,
            "button_first": kind == "forecast"}
+    if index is not None and kind != "sensor_first":
+        out["reading"] = w["reading"].format(at=at, name=_category_name(index, lang))
     if distance := T.distance_note(distance_km, lang):
         out["notes"].append(distance)
     if ai:
@@ -279,8 +281,6 @@ def _alert_words(lang: str, kind: str, shown: str, core: str, distance_km: Optio
 
     if kind == "improving":
         out["headline"], out["button"] = w["over"], w["see"]
-        if index is not None:
-            out["reading"] = w["reading"].format(at=at, name=_category_name(index, lang))
         after = T.AFTER[lang]["good" if index == 0 else "moderate"]
         out["rows"] = [(who, what, None) for who, what in after]
     else:
@@ -291,13 +291,13 @@ def _alert_words(lang: str, kind: str, shown: str, core: str, distance_km: Optio
         out["rows"] = advice + [(who, what, None) for who, what in T.CONDITIONS[lang]]
         if kind == "forecast":
             by = _clock_after(until, lang, "de")
-            out["headline"] = w["forecast"].format(chance=f"{pct}%", color=color, until=by)
-            out["lines"].append(w["level_means"].format(color=_upper1(color), name=level_name))
+            out["headline"] = w["forecast"].format(chance=f"{pct}%", name=level_name.lower(), until=by)
+            out["possible"] = w["possible"].format(until=by, color=color)
             out["heading"], out["button"] = w["if_heading"].format(color=color), w["check"]
         else:
             hazardous = shown == "hazardous"
             out["headline"] = w["now_hazardous"] if hazardous else w["now"].format(name=level_name.lower())
-            line = w["highest"] if hazardous else _upper1(w["color_now"].format(color=color))
+            line = w["highest"] if hazardous else _upper1(w["color_now"].format(color=color, n=LEVEL_CATEGORY[shown] + 1))
             if aqi is not None:
                 line += ". " + w["aqi"].format(aqi=int(round(aqi)), at=at)
             out["lines"].append(line)
@@ -381,20 +381,19 @@ def _link(url: str, inner: str, padding: str = "10px 0") -> str:
     return f'<a href="{escape(url)}" style="{box}color:{LINK};text-decoration:underline;"><u>{inner}</u></a>'
 
 
-def _brand_row() -> str:
-    return (f'<tr><td bgcolor="{BRAND_BG}" style="background-color:{BRAND_BG};padding:10px {SIDE}px;{FONT}'
-            f'font-size:15px;line-height:20px;font-weight:bold;color:#ffffff;">{_h(BRAND)}</td></tr>')
+def _brand_row(both: bool = False) -> str:
+    """The service's name; in a two-language email also where the Spanish is."""
+    more = (f'<td lang="es" align="right" style="{FONT}font-size:13px;line-height:20px;color:#ffffff;">'
+            f"{_h(MORE_IN_SPANISH)}</td>") if both else ""
+    return (f'<tr><td bgcolor="{BRAND_BG}" style="background-color:{BRAND_BG};padding:10px {SIDE}px;">'
+            f'{TABLE} width="100%" style="width:100%;"><tr><td style="{FONT}font-size:15px;line-height:20px;'
+            f'font-weight:bold;color:#ffffff;">{_h(BRAND)}</td>{more}</tr></table></td></tr>')
 
 
 def _language_row(lang: str) -> str:
-    """The language's name on a grey band, easy to find while scrolling."""
+    """The language's name on a grey band: here the same email starts again in that language."""
     return (f'<tr><td bgcolor="{LANGUAGE_BG}" style="background-color:{LANGUAGE_BG};padding:8px {SIDE}px;">'
             + _in(lang, _heading("h2", WORDS[lang]["language"], 16, 22)) + "</td></tr>")
-
-
-def _rule_row() -> str:
-    return (f'<tr><td height="1" bgcolor="{RULE}" style="height:1px;background-color:{RULE};font-size:1px;'
-            'line-height:1px;mso-line-height-rule:exactly;"></td></tr>')
 
 
 def _frame_row(color: str, *parts: str) -> str:
@@ -416,22 +415,20 @@ def _bar(pct: int, color: str) -> str:
 
 def _swatch(color: str, inner: str) -> str:
     """A small square in an official colour, with its name beside it."""
-    return (f'{TABLE}><tr><td valign="middle" style="vertical-align:middle;">{TABLE}><tr>'
+    return (f'{TABLE}><tr><td width="18" valign="middle" style="width:18px;min-width:18px;vertical-align:middle;">{TABLE}><tr>'
             f'<td width="16" height="16" bgcolor="{color}" style="width:16px;height:16px;background-color:{color};'
             f'border:1px solid {MUTED};font-size:1px;line-height:1px;mso-line-height-rule:exactly;"></td></tr></table></td>'
             f'<td valign="middle" style="vertical-align:middle;padding:0 0 0 10px;">{inner}</td></tr></table>')
 
 
-def _button(url: str, labels: dict) -> str:
-    """At least 48 px high, one line per language. The cell has the colour and the link the padding;
-    mso-padding-alt does the same for classic Outlook."""
-    one = len(labels) == 1
-    text = "<br>".join(_h(label) if one else f'<span lang="{lang}">{_h(label)}</span>' for lang, label in labels.items())
-    pad = "14px 22px" if one else "10px 22px"
+def _button(url: str, label: str) -> str:
+    """At least 48 px high. The cell has the colour and the link the padding; mso-padding-alt does the
+    same for classic Outlook."""
+    pad = "14px 22px"
     return (f'{TABLE}><tr><td align="center" bgcolor="{LINK}" style="background-color:{LINK};border-radius:8px;'
             f'mso-padding-alt:{pad};"><a href="{escape(url)}" style="display:inline-block;padding:{pad};mso-padding-alt:0;'
-            f"{FONT}font-size:16px;line-height:{20 if one else 24}px;font-weight:bold;color:#ffffff;"
-            f'text-decoration:none;border-radius:8px;">{text}</a></td></tr></table>')
+            f"{FONT}font-size:16px;line-height:20px;font-weight:bold;color:#ffffff;"
+            f'text-decoration:none;border-radius:8px;">{_h(label)}</a></td></tr></table>')
 
 
 def _box(core: str, notes: list[str]) -> str:
@@ -456,7 +453,8 @@ def _who_list(rows: list) -> str:
             f'color:{INK};">{"".join(items)}</ul>')
 
 
-def _document(lang: str, title: str, preheader: str, preheader_lang: str, aria: str, rows: str) -> str:
+def _document(lang: str, title: str, preheader: str, preheader_lang: str, aria: str, rows: str,
+              both: bool = False) -> str:
     """The whole HTML email: one white column, at most 600 px wide (a fixed table for classic Outlook,
     which ignores max-width). "light only" asks mail programs to leave the official colours alone."""
     return (
@@ -476,7 +474,7 @@ def _document(lang: str, title: str, preheader: str, preheader_lang: str, aria: 
         f'{TABLE} width="100%"><tr><td align="center">'
         f'<!--[if mso]>{TABLE} width="600"><tr><td><![endif]-->'
         f'{TABLE} width="100%" bgcolor="{PAPER}" style="width:100%;max-width:600px;background-color:{PAPER};'
-        f'text-align:left;">{_brand_row()}{rows}</table>'
+        f'text-align:left;">{_brand_row(both)}{rows}</table>'
         "<!--[if mso]></td></tr></table><![endif]--></td></tr></table></div></body></html>")
 
 
@@ -503,116 +501,74 @@ def alert_email(language: str, kind: str, level: str, core: dict, place: Union[s
     ends, and chance, the calibrated probability.
     """
     langs = languages(language)
-    both, first = len(langs) == 2, langs[0]
+    first = langs[0]
     places = _per_language(place)
-    url = alerts_url or alerts_tab_url(zip, language)
     hazardous = kind == "sensor_first" and level == "purple" and category_index(status) == HAZARDOUS
     shown = "hazardous" if hazardous else level
     pct = int(T.format_chance(chance)[:-1]) if kind == "forecast" else None
-    words = {lang: _alert_words(lang, kind, shown, core[lang], distance_km, status, as_of, until, pct, ai)
+    words = {lang: _alert_words(lang, kind, shown, _with_label(places[lang], label, lang), core[lang], distance_km,
+                                status, as_of, until, pct, ai)
              for lang in langs}
-    where = _with_label(_place_name(places[first], first), label, langs)
+    urls = {lang: alerts_url or alerts_tab_url(zip, lang if lang == "es" else language) for lang in langs}
     subject = _alert_subject(first, kind, shown, places[first], as_of, until, pct)
     preheader = _alert_preheader(langs, kind, shown, words, until, pct)
 
-    html = _document(first, subject, preheader, langs[-1], " / ".join(WORDS[x]["alert"] for x in langs),
-                     _alert_rows(langs, kind, shown, status, words, where, url, pct, unsubscribe_url))
-    text = _alert_text(langs, words, where, url, unsubscribe_url)
-    return subject, html, text, _headers(one_click_url)
+    # For "both": the whole English email, a band that says "Español", and the whole email again in Spanish.
+    rows = "".join((_language_row(lang) if n else "") + _alert_rows(lang, kind, shown, status, words[lang], urls[lang],
+                                                                    pct, unsubscribe_url)
+                   for n, lang in enumerate(langs))
+    html = _document(first, subject, preheader, langs[-1], " / ".join(WORDS[x]["alert"] for x in langs), rows,
+                     len(langs) == 2)
+    parts = [_alert_text(lang, words[lang], urls[lang], unsubscribe_url) for lang in langs]
+    text = parts[0] if len(langs) == 1 else (
+        f"{MORE_IN_SPANISH}\n\n{parts[0]}\n\n{TEXT_RULE}\n{WORDS['es']['language']}\n{TEXT_RULE}\n\n{parts[1]}")
+    return subject, html, text + "\n", _headers(one_click_url)
 
 
-def _alert_rows(langs: tuple[str, ...], kind: str, shown: str, status: Optional[dict], words: dict, where: str,
-                url: str, pct: Optional[int], unsubscribe_url: str) -> str:
-    """The rows of the email's one column."""
-    both, first = len(langs) == 2, langs[0]
+def _alert_rows(lang: str, kind: str, shown: str, status: Optional[dict], own: dict, url: str, pct: Optional[int],
+                unsubscribe_url: str) -> str:
+    """One alert in one language, as rows of the email's one column: all of it, from the place to the
+    unsubscribe link."""
     color = CATEGORIES[LEVEL_CATEGORY[shown]][2]
 
-    def title(lang: str) -> str:
-        """A headline and the lines below it. For bad air in both languages also the first thing to do:
-        whoever reads the second language would otherwise have to scroll past the first."""
-        own = words[lang]
-        out = _heading("h1", own["headline"], 24 if both else 27, 30 if both else 33)
-        out += "".join(_p(_h(line), 15, 21, MUTED, margin="4px 0 0") for line in own["lines"])
-        if both and kind == "sensor_first":
-            out += _p(f"<b>{_h(own['first'][0])}</b> {_h(own['first'][1])}", 16, 23, margin="6px 0 0")
-        return _in(lang, out)
+    def swatch(top: int, square: str, line: str) -> str:
+        return _row(_swatch(square, _in(lang, _p(_h(line), 16, 23))), top)
 
-    def go(top: int, *which: str) -> str:
-        return _row(_button(url, {x: words[x]["button"] for x in which}), top)
-
-    def reading(lang: str) -> str:
-        index = category_index(status)
-        if words[lang]["reading"] is None:
-            return ""
-        return _row(_swatch(CATEGORIES[index][2], _in(lang, _p(_h(words[lang]["reading"]), 16, 23))), 14)
-
-    def details(lang: str) -> str:
-        own = words[lang]
-        box = _row(_in(lang, _box(own["core"], own["notes"])), 14 if kind == "improving" or both else 10)
-        heading = _heading("h3" if both else "h2", own["heading"], 18, 24, "0 0 6px") if own["heading"] else ""
-        todo = _row(_in(lang, heading + _who_list(own["rows"])), 18)
-        if kind == "improving":
-            return box + reading(lang) + todo + ("" if both else go(6, lang))
-        if both:
-            return todo + box
-        return go(16, lang) + todo + box if own["button_first"] else todo + go(6, lang) + _row("", 6) + box
-
-    # 1. The top: where, how likely or how bad, when.
-    place = _p(_h(where), 16, 22, bold=True, margin="0 0 4px")
+    # 1. The top: what this is and for where, how likely or how bad, when.
+    top = _in(lang, _p(_h(own["about"]), 16, 22, bold=True, margin="0 0 4px") + _heading("h1", own["headline"], 26, 32)
+              + "".join(_p(_h(line), 15, 21, MUTED, margin="4px 0 0") for line in own["lines"]))
+    reading = swatch(14, CATEGORIES[category_index(status)][2], own["reading"]) if own["reading"] else ""
+    button = _in(lang, _button(url, own["button"]))
+    box = _in(lang, _box(own["core"], own["notes"]))
+    heading = _heading("h2", own["heading"], 18, 24, "0 0 6px") if own["heading"] else ""
+    todo = _row(_in(lang, heading + _who_list(own["rows"])), 18)
+    # 2. The rest, in the order each kind needs.
     if kind == "forecast":
-        rows = _row(place + title(first), 14) + _row(_bar(pct, color), 12)
+        rows = (_row(top, 14) + _row(_bar(pct, color), 12) + reading + swatch(8, color, own["possible"])
+                + _row(button, 16) + todo + _row(box, 10))
     elif kind == "sensor_first":
-        rows = _frame_row(color, place + title(first), *([title("es")] if both else []))
+        rows = _frame_row(color, top) + todo + _row(button, 6, 6) + _row(box, 10)
     else:
-        rows = _row(place + title(first), 14)
-    if both and kind != "sensor_first":
-        rows += _row(title("es"), 12)
-    # 2. The rest: for both languages one button, then all of it in English and all of it in Spanish.
-    if both:
-        rows += go(16, *langs) + _row(_in("es", _p(_h(MORE_IN_SPANISH), 14, 20, MUTED)), 10, 14)
-        rows += "".join(_language_row(x) + details(x) + _row("", 6) for x in langs) + _rule_row()
-    else:
-        rows += details(first)
+        rows = _row(top, 14) + _row(box, 14) + reading + todo + _row(button, 6)
     # 3. The small print.
-    small = "".join(_in(x, _p(_h(T.NOT_MEDICAL[x]), 14, 20, MUTED, margin="0 0 4px")) for x in langs)
-    links = [_link(T.GUIDE_URL[x], f'<span lang="{x}">{_h(WORDS[x]["guide"])}</span>') for x in langs]
-    links.append(_link(unsubscribe_url, " / ".join(f'<span lang="{x}">{_h(WORDS[x]["unsubscribe"])}</span>' for x in langs)))
-    return rows + _row(small + _p("&nbsp;&nbsp; ".join(links), 14, 24, MUTED), 16, 10)
+    links = (_link(T.GUIDE_URL[lang], _h(WORDS[lang]["guide"])), _link(unsubscribe_url, _h(WORDS[lang]["unsubscribe"])))
+    small = _p(_h(T.NOT_MEDICAL[lang]), 14, 20, MUTED, margin="0 0 4px")
+    return rows + _row(_in(lang, small + _p("&nbsp;&nbsp; ".join(links), 14, 24, MUTED)), 16, 10)
 
 
-def _alert_text(langs: tuple[str, ...], words: dict, where: str, url: str, unsubscribe_url: str) -> str:
-    """The plain-text version: the same words in the same order."""
-    both = len(langs) == 2
-    button = f"{' / '.join(words[x]['button'] for x in langs)}: {url}"
-
-    def details(lang: str) -> list[str]:
-        own = words[lang]
-        rows = "\n".join(filter(None, [own["heading"], *(f"- {' '.join(filter(None, row))}" for row in own["rows"])]))
-        box = "\n".join(filter(None, [own["core"], " ".join(own["notes"])]))
-        if own["heading"] is None:                                     # the alert is over: the box is the news
-            return [box, *([own["reading"]] if own["reading"] else []), rows, *([] if both else [button])]
-        if both:
-            return [rows, box]
-        return [button, rows, box] if own["button_first"] else [rows, button, box]
-
-    blocks = []
-    for n, lang in enumerate(langs):
-        own = words[lang]
-        top = [*([where] if n == 0 else []), own["headline"], *own["lines"]]
-        if both and own["heading"] and not own["button_first"]:
-            top.append(" ".join(own["first"]))
-        blocks.append("\n".join(top))
-    if both:
-        blocks += [button, MORE_IN_SPANISH]
-        for lang in langs:
-            blocks += [f"{TEXT_RULE}\n{WORDS[lang]['language']}", *details(lang)]
-        blocks.append(TEXT_RULE)
+def _alert_text(lang: str, own: dict, url: str, unsubscribe_url: str) -> str:
+    """The plain-text version of one alert in one language: the same words in the same order."""
+    button = f"{own['button']}: {url}"
+    top = "\n".join([own["about"], own["headline"], *own["lines"], *filter(None, [own["reading"], own["possible"]])])
+    rows = "\n".join(filter(None, [own["heading"], *(f"- {' '.join(filter(None, row))}" for row in own["rows"])]))
+    box = "\n".join(filter(None, [own["core"], " ".join(own["notes"])]))
+    if own["heading"] is None:                                         # the alert is over: the box is the news
+        blocks = ["\n".join([own["about"], own["headline"]]), box, *filter(None, [own["reading"]]), rows, button]
     else:
-        blocks += details(langs[0])
-    blocks.append("\n".join(f"{BRAND}. {T.NOT_MEDICAL[x]}" if n == 0 else T.NOT_MEDICAL[x] for n, x in enumerate(langs)))
-    blocks.append("\n".join([*(f"{WORDS[x]['guide']}: {T.GUIDE_URL[x]}" for x in langs),
-                             f"{' / '.join(WORDS[x]['unsubscribe'] for x in langs)}: {unsubscribe_url}"]))
-    return "\n\n".join(blocks) + "\n"
+        blocks = [top, button, rows, box] if own["button_first"] else [top, rows, button, box]
+    w = WORDS[lang]
+    return "\n\n".join([*blocks, f"{BRAND}. {T.NOT_MEDICAL[lang]}",
+                        f"{w['guide']}: {T.GUIDE_URL[lang]}\n{w['unsubscribe']}: {unsubscribe_url}"])
 
 
 # ── The sign-up emails: the confirmation and the "already signed up" notice ─
@@ -631,7 +587,7 @@ def _zip_items(zips_with_labels) -> list[tuple[str, Optional[str]]]:
 
 def _zip_names(items: list[tuple[str, Optional[str]]], lang: str) -> list[str]:
     """['ZIP 75212 (Home)'] or ['Código postal 75212 (Casa)']."""
-    return [_with_label(WORDS[lang]["zip"].format(zip=z), label, (lang,)) for z, label in items]
+    return [_with_label(WORDS[lang]["zip"].format(zip=z), label, lang) for z, label in items]
 
 
 def _zip_list(names: list[str]) -> str:
@@ -646,13 +602,13 @@ def _bold_start(pair: tuple[str, str], margin: str = "0") -> str:
 
 def _signup_email(langs: tuple[str, ...], key: str, preheader: str, html_blocks: list[str], text_blocks: list[str],
                   one_click_url: str) -> tuple[str, str, str, dict]:
-    """A sign-up email from its language blocks, with a rule between them. Someone who never signed up
+    """A sign-up email from its language blocks, with a band that says "Español" between them. Someone who never signed up
     may read it, so it names the service and shows no level colour. For "both" the subject starts in
     English, so the preheader is in Spanish, as in an alert."""
     subject = " / ".join(WORDS[lang][key] for lang in langs)
-    rows = "".join((_rule_row() if n else "") + _row(_in(lang, block), 16, 16)
+    rows = "".join((_language_row(lang) if n else "") + _row(_in(lang, block), 16, 16)
                    for n, (lang, block) in enumerate(zip(langs, html_blocks)))
-    html = _document(langs[0], subject, preheader, langs[-1], subject, rows)
+    html = _document(langs[0], subject, preheader, langs[-1], subject, rows, len(langs) == 2)
     text = BRAND + "\n\n" + f"\n\n{TEXT_RULE}\n\n".join(text_blocks) + "\n"
     return subject, html, text, _headers(one_click_url)
 
@@ -672,7 +628,7 @@ def confirmation_email(language: str, zips_with_labels, confirm_url: str,
         names = _zip_names(items, lang)
         html_blocks.append(
             _heading("h1", w["confirm_subject"], 25, 31, "0 0 8px") + _p(_h(w["confirm_intro"])) + _zip_list(names)
-            + f'{TABLE}><tr><td style="padding:12px 0 14px;">{_button(confirm_url, {lang: w["confirm_button"]})}</td></tr></table>'
+            + f'{TABLE}><tr><td style="padding:12px 0 14px;">{_button(confirm_url, w["confirm_button"])}</td></tr></table>'
             + _bold_start(w["confirm_ignore"]) + _p(_h(w["privacy"]), margin="10px 0 0"))
         text_blocks.append("\n\n".join([
             w["confirm_subject"], "\n".join([w["confirm_intro"], *(f"- {name}" for name in names)]),

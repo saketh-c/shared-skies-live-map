@@ -74,8 +74,10 @@ written by a script from a JSON file. Anything that differs from the build spec 
    air ("The air in West Dallas did not reach orange."), and Hazardous air.
 7. **Email** (`email_render.py`, sent by `emailer.py` through Resend), HTML and plain text, short enough to read
    at a glance. From top to bottom:
-   * the place, then the news as a headline: "25% chance of orange air by 5 PM" over a bar as long as the chance,
-     "The air is unhealthy now" inside a frame in the level's AQI color, or "The air alert is over";
+   * what it is and for where ("Air alert for West Dallas (Home)"), then the news as a headline: "25% chance the air
+     becomes unhealthy for sensitive groups by 5 PM" over a bar as long as the chance, with the air now and the
+     possible color below it; "The air is unhealthy now" inside a frame in the level's AQI color; or "The air alert
+     is over";
    * one button, to the Alerts tab (bad air now: under what to do);
    * what to do, one line per reader ("Asthma: follow your action plan, ..."), shortened from EPA's guide, and
      "Trouble breathing? Call 911.";
@@ -83,11 +85,11 @@ written by a script from a JSON file. Anything that differs from the build spec 
      straight under the headline, because there these sentences are the news);
    * links to EPA's full advice and to unsubscribe.
 
-   Someone who chose both languages gets both headlines and one button at the top, then everything in English,
-   then everything in Spanish. Every unsubscribe address, the visible link and the `List-Unsubscribe` header,
+   Someone who chose both languages gets the whole English email and below it, under a band that says "Español",
+   the whole email again in Spanish, with its own bar, button and links. Every unsubscribe address, the visible link and the `List-Unsubscribe` header,
    opens a page with one button, and only the `POST` that this button (or a mail program's own button) sends
-   deletes the subscription. Links in an email that is only in Spanish open the site in Spanish; the button of a
-   two-language alert opens it in the language that browser used last (English the first time). Dry run by default.
+   deletes the subscription. The Spanish button opens the site in Spanish; the English one opens it in
+   the language that browser used last (English the first time). Dry run by default.
 8. **Sign-up and status** (`api.py`, mounted in `backend/main.py`): database and email only, no model.
    * `POST /api/alerts/subscribe`: email, 1 to 3 Dallas County ZIP codes with labels, language, level, 18+; a
      honeypot field; at most 5 sign-ups per IP per hour, 30 an hour in all, and 50 in any 24 hours; a confirmation
@@ -327,9 +329,9 @@ Render has `ALERTS_DRY_RUN=false` and `ALERTS_TEST_INBOX` set to an inbox you ca
    `PUBLIC_BASE_URL` and `ALERTS_API_BASE_URL` as on Render (without the last two the email's links point at
    `localhost`): `ALERTS_DRY_RUN=false python -m alerts.run_hourly --force-test-alert 75212`.
 4. **Receive (1 min).** The alert email arrives: subject "[Test] / [Prueba] West Dallas: 60% chance of orange air
-   by ..." with a time about 3 hours ahead, both headlines and one button at the top, then the English and the
-   Spanish part, each with what to do, the sentences and the distance (75212's nearest sensor is about 5 miles
-   away). The button opens the Alerts tab on 75212.
+   by ..." with a time about 3 hours ahead, the whole email in English and below it, under "Español", the
+   same in Spanish, each with its bar and button, what to do, the sentences and the distance (75212's nearest
+   sensor is about 5 miles away). The button opens the Alerts tab on 75212.
 5. **Unsubscribe (1 min).** Click *Unsubscribe* in that email, then the button on the page: it says you are
    unsubscribed.
 6. **Check the row is gone (2 min).** In the Supabase SQL editor run `select count(*) from subscriptions;`

@@ -1620,7 +1620,7 @@ def test_the_forecast_email_gives_the_end_of_its_window_as_a_clock_time(env, sta
     run_at(H0)
     out = capsys.readouterr().out
     assert "  subject: West Dallas: 90% chance of orange air by noon\n" in out
-    assert "    90% chance of orange air by noon\n    Orange: Unhealthy for Sensitive Groups\n" in out
+    assert "    90% chance the air becomes unhealthy for sensitive groups by noon\n" in out
     assert "/api/alerts/unsubscribe/one-click?token=***" in out         # the page whose button unsubscribes
     assert "there is a 90% chance" in out and "Written with AI" not in out   # there is no key: the template wrote it
 
@@ -2766,7 +2766,7 @@ def test_in_github_actions_the_hour_shows_no_subscriber_and_each_email_once(acti
     place, place_es = static["zip_index"]["zips"][TEST_ZIP]["label"], static["zip_index"]["zips"][TEST_ZIP]["label_es"]
     first_lines = sorted(re.search(r"\n    (.+)\n    (?:The air is unhealthy for sensitive groups now|"
                                    r"El aire es insalubre para grupos sensibles ahora)\n", e).group(1) for e in emails)
-    assert first_lines == sorted([place, f"{place} (Home)", place_es])
+    assert first_lines == sorted([f"Air alert for {place}", f"Air alert for {place} (Home)", f"Alerta del aire para {place_es}"])
     # Nothing printed points to a subscriber: no address, not even masked, no token and no id.
     for text in (out, err):
         assert "@" not in text
@@ -2993,5 +2993,6 @@ def test_force_test_alert_passes_over_an_unconfirmed_sign_up_for_the_test_inbox(
     sample = when_new[0]
     assert "\n  subject: [Test] / [Prueba] " in sample
     # The headline follows the place's line with nothing added to it: no label.
-    assert f"\n    {static['zip_index']['zips'][TEST_ZIP]['label']}\n    60% chance of orange air by " in sample
+    assert (f"\n    Air alert for {static['zip_index']['zips'][TEST_ZIP]['label']}\n    60% chance the air becomes unhealthy for "
+            "sensitive groups by ") in sample
     assert "\n    Español\n" in sample and "token=" not in sample

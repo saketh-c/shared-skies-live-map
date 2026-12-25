@@ -385,11 +385,12 @@ left a choice open and we had to pick. Update the written report to match.
       steps, and the note that AI wrote the sentences stands under them (only when it did);
     * distances are in miles, in the emails and the Alerts tab;
     * the six-color AQI bar is now a bar as long as the chance (forecast), a frame in the level's official color
-      (bad air now) or a small square in the category's color (alert over), so one color carries the news. No words
-      stand on a level color, because dark mode in some mail programs changes one and not the other;
-    * one button leads to the Alerts tab, which is on the map's page (from an email only in Spanish, in Spanish);
+      (bad air now) or small squares in the colors of the air now and of the possible level (forecast, alert over).
+      No words stand on a level color, because dark mode in some mail programs changes one and not the other;
+    * one button leads to the Alerts tab, which is on the map's page (from the Spanish part, in Spanish);
       there is no separate map link;
     * the subject starts with the place, the level and the chance, because a phone shows only its first 32 to 40
-      characters. For both languages it is in English and the inbox preview is in Spanish;
+      characters. For both languages it is in English and the inbox preview is in Spanish; the email itself is the
+      whole English version and, under a band that says "Español", the whole Spanish version;
     * every email has a random `X-Entity-Ref-ID` header, so that Gmail does not group two alerts and fold away the
       lines they share.
