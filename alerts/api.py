@@ -20,10 +20,11 @@ Endpoints (all under /api/alerts):
                                  * an unconfirmed one: preferences updated, and a new confirmation
                                    email with a new link (the old link stops working), sent to the
                                    address as typed this time, which replaces the stored spelling,
-                                   unless the last confirmation email went out less than an hour
-                                   ago (CONFIRM_RESEND_COOLDOWN_S): then only the preferences
-                                   change, the link already sent keeps working and no email goes
-                                   out;
+                                   unless the last confirmation email went out too short a time
+                                   ago (an hour after the first one, a day after a later one:
+                                   CONFIRM_RESEND_COOLDOWN_S, LATER_RESEND_COOLDOWN_S): then only
+                                   the preferences change, the link already sent keeps working and
+                                   no email goes out;
                                  * a confirmed one: none of its choices change (ZIP codes and
                                    labels, language, level, is_adult), nor its tokens or its
                                    confirmation, so whoever knows an address cannot change or stop
@@ -31,8 +32,8 @@ Endpoints (all under /api/alerts):
                                    never another spelling of it) gets an "already signed up"
                                    notice, in its stored language and listing its stored ZIP
                                    codes, which says how to change them (unsubscribe, then sign up
-                                   again). It goes out at most once an hour, counted from when the
-                                   address was confirmed or got its last notice: within that hour
+                                   again). The first can go out an hour after the address was
+                                   confirmed, each later one a day after the last: before that
                                    nothing changes and nothing is sent.
                                  A filled honeypot gets the same answer and nothing is stored or sent.
                                  400 {"detail": code}: invalid_request (not a JSON object),
@@ -50,26 +51,35 @@ Endpoints (all under /api/alerts):
                                  test inbox, so it comes only after the sign-up limits, and the
                                  sign-up is recorded and counts toward them; nothing is stored or
                                  sent.
-    GET  /confirm?token=         Confirm a sign-up: thank-you page (HTML, English and Spanish),
-                                 which lists the ZIP codes only on the visit that confirms. The
-                                 link keeps working after that (a mail scanner may open it first),
-                                 showing the same page without the ZIP codes. An unknown or
-                                 replaced token: "link not valid" page, status 404.
+    GET  /confirm?token=         The link in the confirmation email. It confirms nothing by itself,
+                                 because anti-spam software often opens the links in an email: it
+                                 shows a page (HTML, English and Spanish) that POSTs to the same
+                                 address, in a browser at once, without JavaScript by its button.
+                                 For a sign-up confirmed before: the thank-you page without the
+                                 ZIP codes. An unknown or replaced token: "link not valid" page,
+                                 status 404.
+    POST /confirm?token=         Confirm a sign-up: thank-you page, which lists the ZIP codes only
+                                 the first time. An unknown or replaced token: as above.
     GET  /unsubscribe?token=     Delete the subscription at once (one click, nothing to confirm):
                                  HTML page "You are unsubscribed and your information is deleted".
-                                 This is the link in an alert email's footer (the spec's rule).
+                                 The spec's address: the link in alert emails sent before December
+                                 25, 2026, which has to keep working.
     POST /unsubscribe?token=     The same: 200 {"ok": true}.
     GET  /unsubscribe/one-click?token=
-                                 The address in every email's List-Unsubscribe header. A GET here
-                                 deletes nothing, because anti-spam software often fetches the URLs
-                                 in mail headers on its own (RFC 8058, section 1): it shows a page
-                                 with one button, which POSTs to the same address.
+                                 The unsubscribe address in every email, as a link and in its
+                                 List-Unsubscribe header. A GET here deletes nothing, because
+                                 anti-spam software often opens the links in an email on its own
+                                 (RFC 8058, section 1): it shows a page with one button, which POSTs
+                                 to the same address.
     POST /unsubscribe/one-click?token=
                                  Delete the subscription at once: what a mail program sends when its
                                  reader asks it to unsubscribe (RFC 8058), and what the page's
                                  button sends. HTML page "You are unsubscribed ...".
-                                 On all four, an unknown token gets the same answer as a known one
-                                 (idempotent).
+                                 With all of these, a link whose subscription is already deleted (a
+                                 second press, or an email from before the person unsubscribed and
+                                 signed up again) gets the page "This link is no longer in use",
+                                 status 200, instead of "You are unsubscribed ..."; POST
+                                 /unsubscribe answers {"ok": true} either way.
     GET  /status                 {"updated_at": iso or null, "zips": {zip: payload}} from the
                                  alert_status table that the hourly job writes, cached in memory for
                                  5 minutes (served stale, rather than not at all, if the database is
@@ -96,28 +106,28 @@ whatever the address: new, unconfirmed or confirmed, or, while email goes only t
 any other address, which is then refused. It counts until it is more than an hour old (more than 24
 hours old for the daily limit). An accepted sign-up sends at most one email: a confirmation email,
 or for a confirmed address the "already signed up" notice. So at most 50 sign-up emails, both kinds
-together, go out in any 24 hours, and at most one an hour to any one address, with two exceptions:
-after a confirmation email whose send ended in an error, the next sign-up may send a new link at
-once, and an address that unsubscribed starts again as a new one. The limits are checked before the
+together, go out in any 24 hours. One address gets a second one an hour after the first and then at
+most one a day, with three exceptions: after a confirmation email whose send ended in an error, the
+next sign-up may send a new link at once; the count starts again when the person confirms; and an
+address that unsubscribed starts again as a new one. The limits are checked before the
 address is looked up, and their counts move the same way for every address, so no answer, to this
 sign-up or to a later one, tells whether an address is signed up. The per-IP limit trusts the first
 X-Forwarded-For hop, which a direct caller can forge; the limits for all IPs together hold whatever
 the header says. They keep sign-up emails well inside Resend's free tier (100 emails a day), which
 the alert emails share, at a cost: a flood of sign-ups also turns real people away, for up to a
 day. The last check of the limits, recording a sign-up, and looking up and storing it (for a
-confirmed address: checking its hour and noting the time of a notice) happen under one lock
+confirmed address: checking its wait and noting the time of a notice) happen under one lock
 (_signup_lock), so sign-ups that arrive together can neither all pass a limit nor all send one
-address an email. Confirming a sign-up (GET /confirm) takes the same lock, so an address cannot be
+address an email. Confirming a sign-up (POST /confirm) takes the same lock, so an address cannot be
 confirmed between a sign-up's look-up and its write. The web service runs as a single process,
 which that lock covers. A sign-up already over a limit is refused without waiting for the lock.
 Every accepted sign-up also runs the same number of database statements whatever the address, so
 its answer takes about as long.
-An address here is the address as typed, ignoring letter case and surrounding spaces. Tags
-(name+news@example.org) or, at Gmail, dots make other addresses for the same inbox, which only
-the sign-up limits hold back. Each email goes to the spelling that will get the alerts: a
-confirmation to the address as just typed (stored in place of an unconfirmed sign-up's earlier
-spelling, so the alerts go where the newest link went), a notice to the confirmed address as
-stored, never to the spelling that was typed.
+An address here is an inbox: letter case, surrounding spaces, a tag (name+news@example.org) and, at
+Gmail, dots make no difference (crypto.normalize_email). Each email goes to the spelling that will
+get the alerts: a confirmation to the address as just typed (stored in place of an unconfirmed
+sign-up's earlier spelling, so the alerts go where the newest link went), a notice to the confirmed
+address as stored, never to the spelling that was typed.
 
 Privacy: the address is stored only encrypted and hashed. The IP is stored only as a peppered
 hash, blanked once it is over an hour old (at the next sign-up recorded after that, or by the
@@ -162,14 +172,16 @@ SUCCESS = {"ok": True, "status": "check_email"}
 # flood of huge bodies cannot use up the web service's 512 MB.
 MAX_BODY_BYTES = 16 * 1024
 EMAIL_MAX_LEN = 254
-# At most one sign-up email per address per hour: a confirmation email, or for a confirmed address
-# the "already signed up" notice. The hour counts from the row's updated_at: for an unconfirmed
-# row, the time of its last confirmation email; for a confirmed row, the time it was confirmed or
-# got its last notice. A sign-up sooner than that sends nothing; for an unconfirmed address it
-# still saves the preferences, and the link already sent keeps working. A confirmation email whose
-# send ended in an error does not count (send_signup_email lifts the cooldown); a notice that
-# failed does.
+# How long an address waits for its next sign-up email: a confirmation email, or for a confirmed
+# address the "already signed up" notice. An hour for the second one, so that someone who lost the
+# first can ask again, then a day for each later one, so that nobody can fill another person's inbox
+# through the form. The wait counts from the row's updated_at: for an unconfirmed row, the time of
+# its last confirmation email; for a confirmed row, the time it was confirmed or got its last notice.
+# A sign-up sooner than that sends nothing; for an unconfirmed address it still saves the
+# preferences, and the link already sent keeps working. An email whose send ended in an error does
+# not count (send_signup_email lifts the wait).
 CONFIRM_RESEND_COOLDOWN_S = 3600
+LATER_RESEND_COOLDOWN_S = 24 * 3600
 # The sign-up limits (see "Sign-up limits" in the module docstring). They count the recorded
 # sign-ups, one each whatever the address: the accepted ones and, while email goes only to the test
 # inbox, the ones refused for any other address. A sign-up refused by a limit, or while sign-up is
@@ -197,13 +209,13 @@ EVENT_ID_RE = re.compile(r"[A-Za-z0-9_-]{1,80}")
 _ready: set[str] = set()            # databases whose tables exist (init() once per process each)
 _ready_lock = threading.Lock()
 # One sign-up at a time: the last check of the limits, recording the sign-up, and looking up and
-# storing it (for a confirmed address: checking its hour and noting the time of a notice) happen
+# storing it (for a confirmed address: checking its wait and noting the time of a notice) happen
 # under this lock, and so does send_signup_email's lifting of a cooldown. Without it, sign-ups
 # arriving together could all pass a limit before any of them is recorded, or all find an
-# address's hour over and each send it an email (a link, or a notice); and a cooldown lifted
+# address's wait over and each send it an email (a link, or a notice); and a cooldown lifted
 # while a repeat sign-up for the address is saving its choices would be put back when that
-# sign-up writes back the time of the last confirmation email. GET /confirm takes it too: a click
-# on the confirm link between a sign-up's look-up of an unconfirmed address and its write would
+# sign-up writes back the time of the last confirmation email. POST /confirm takes it too: a press
+# of the confirm button between a sign-up's look-up of an unconfirmed address and its write would
 # have that sign-up's choices written over a subscription confirmed a moment before, unseen (the
 # thank-you page would show the choices from before). The web service runs as one process
 # (render.yaml), so a lock in memory covers every sign-up; several processes would need a lock in
@@ -416,8 +428,8 @@ def _subscribe(fields: dict, ip: str, background: BackgroundTasks) -> JSONRespon
     counts hold only recorded sign-ups), so once a flood has reached a limit, its sign-ups are
     refused without queuing for the lock, where each would hold one of the threads the rest of the
     backend shares. Then under the lock, where the check, the record and the storing (for a
-    confirmed address: the check of its hour and the time of a notice) are one step. The limits,
-    the hour between sign-up emails and the 7-day expiry are all judged at one time, `now`, read
+    confirmed address: the check of its wait and the time of a notice) are one step. The limits,
+    the wait between sign-up emails and the 7-day expiry are all judged at one time, `now`, read
     once the lock is held."""
     try:
         ip_digest = crypto.ip_hash(ip)
@@ -462,10 +474,10 @@ class SignupEmail(NamedTuple):
     up" notice, for a confirmed address). language and zips: what the email shows. For a
     confirmation they are the choices the sign-up just saved; for a notice, the subscription's
     stored ones, never what the sign-up asked for. unsubscribe_token: the subscription's own, for
-    the List-Unsubscribe headers (email_render.one_click_url_for). confirm_token: the new link's,
-    for a confirmation only. to_enc: for a notice, the stored address (encrypted), where the notice
-    goes instead of the address as typed, which can differ from it in letter case; None for a
-    confirmation, which goes to the address as typed (and stored)."""
+    the List-Unsubscribe headers and a notice's link (email_render.one_click_url_for).
+    confirm_token: the new link's, for a confirmation only. to_enc: for a notice, the stored address
+    (encrypted), where the notice goes instead of the address as typed, which can be another
+    spelling of it; None for a confirmation, which goes to the address as typed (and stored)."""
 
     kind: str
     language: str
@@ -478,34 +490,38 @@ class SignupEmail(NamedTuple):
 def _store_subscription(database: db.DB, fields: dict, email_digest: str,
                         now: int) -> Optional[SignupEmail]:
     """Store a sign-up and say which email it should send: a SignupEmail, or None for no email.
-    `now` is UNIX seconds. The hour between two sign-up emails to an address
-    (CONFIRM_RESEND_COOLDOWN_S) counts from its row's updated_at: the time of its last
-    confirmation email, or for a confirmed row the time it was confirmed or got its last notice.
+    `now` is UNIX seconds. The wait between two sign-up emails to an address (_resend_cooling_down:
+    an hour, later a day) counts from its row's updated_at: the time of its last confirmation email,
+    or for a confirmed row the time it was confirmed or got its last notice.
 
     * A new address: a new unconfirmed row with the sign-up's choices, and a confirmation email.
-    * An unconfirmed address: the sign-up's choices replace the stored ones. If the address's hour
+    * An unconfirmed address: the sign-up's choices replace the stored ones. If the address's wait
       is over, it also gets a new confirm token (the old link stops working), the address as typed
-      replaces the stored spelling (they can differ in letter case), and a confirmation email with
-      the new link goes to it, so whoever confirms gets the alerts at the address the link went to.
-      If not, the confirm token, the stored spelling and the time of the last email stay as they
-      are (the link already sent keeps working), and no email goes out.
+      replaces the stored spelling, and a confirmation email with the new link goes to it, so
+      whoever confirms gets the alerts at the address the link went to. If not, the confirm token,
+      the stored spelling and the time of the last email stay as they are (the link already sent
+      keeps working), and no email goes out.
     * A confirmed address: nothing the sign-up asked for is stored. Its ZIP codes and labels,
       language, level, is_adult, tokens, confirmed flag and confirmed_at stay as they are, so
-      someone who knows the address still cannot change or stop its alerts. If its hour is over
+      someone who knows the address still cannot change or stop its alerts. If its wait is over
       (updated_at: the time it was confirmed, or of its last notice), updated_at becomes now and
       the "already signed up" notice goes out to the stored address, with the stored choices in
-      the stored language. If
-      not, nothing changes and no email goes out; updated_at is written back as it was, only so
-      that this sign-up runs as many database statements as any other.
+      the stored language. If not, nothing changes and no email goes out; updated_at is written back
+      as it was, only so that this sign-up runs as many database statements as any other.
 
     Each case runs one write (an insert or an update), so the answer takes about as long whatever
     the address. The caller holds _signup_lock, so two sign-ups for one address cannot both find
-    its hour over, and GET /confirm, which takes the lock too, cannot confirm the address between
+    its wait over, and POST /confirm, which takes the lock too, cannot confirm the address between
     the look-up and the write."""
     prefs = {"zips": fields["zips"], "language": fields["language"], "level": fields["level"],
              "is_adult": True}
+    former_digest = crypto.former_email_hash(fields["email"])
     for _ in range(2):                  # a second pass only if the same address was added meanwhile
-        existing = database.get_subscription_by_hash(email_digest)
+        # Both look-ups for every address, so that each sign-up does the same database work. A row
+        # found only by the former hash gets today's with whatever else is written.
+        known, stored_before = [database.get_subscription_by_hash(h) for h in (email_digest, former_digest)]
+        existing = known or stored_before
+        rehash = {} if known else {"email_hash": email_digest}
         if existing is None:
             confirm_token, unsubscribe_token = crypto.new_token(), crypto.new_token()
             new_id = database.add_subscription({
@@ -516,37 +532,48 @@ def _store_subscription(database: db.DB, fields: dict, email_digest: str,
                                    confirm_token)
             continue
         if existing["confirmed"]:
-            if _resend_cooling_down(existing["updated_at"], now):
-                # Its hour is not over: nothing changes and nothing is sent. Writing updated_at back
+            if _resend_cooling_down(existing["updated_at"], now, since=existing["confirmed_at"]):
+                # Its wait is not over: nothing changes and nothing is sent. Writing updated_at back
                 # as it was keeps this sign-up's database work (one write) and so its answer time
                 # the same as for any other address.
-                database.update_subscription(existing["id"], {"updated_at": existing["updated_at"]})
+                database.update_subscription(existing["id"], {**rehash, "updated_at": existing["updated_at"]})
                 return None
-            database.update_subscription(existing["id"], {})    # sets updated_at only: the notice's time
+            database.update_subscription(existing["id"], rehash)     # sets updated_at: the notice's time
             return SignupEmail("notice", existing["language"], existing["zips"], existing["unsubscribe_token"],
                                to_enc=existing["email_enc"])
-        if _resend_cooling_down(existing["updated_at"], now):
+        if _resend_cooling_down(existing["updated_at"], now, since=existing["created_at"]):
             # The confirm token stays, so the link already sent keeps working. So does updated_at
             # (when that email went out): the resend cooldown and the 7-day expiry count from it.
-            database.update_subscription(existing["id"], {**prefs, "updated_at": existing["updated_at"]})
+            database.update_subscription(existing["id"], {**prefs, **rehash, "updated_at": existing["updated_at"]})
             return None
         confirm_token = crypto.new_token()           # the old confirm link stops working
         # The new link goes to the address as typed now; storing that spelling sends the alerts there too.
-        database.update_subscription(existing["id"], {**prefs, "confirm_token": confirm_token,
-                                                      "email_enc": crypto.encrypt_email(fields["email"])})
+        changes = {**prefs, **rehash, "confirm_token": confirm_token, "email_enc": crypto.encrypt_email(fields["email"])}
+        if (_unix_seconds(existing["updated_at"]) or 0) < (_unix_seconds(existing["created_at"]) or 0):
+            # The wait was lifted because the first email failed: this one is the first that goes out,
+            # so the next can follow after an hour.
+            changes["created_at"] = db.now_iso()
+        database.update_subscription(existing["id"], changes)
         return SignupEmail("confirmation", fields["language"], fields["zips"], existing["unsubscribe_token"],
                            confirm_token)
     return None
 
 
-def _resend_cooling_down(last_email_at: Any, now: int) -> bool:
-    """True if `last_email_at`, a row's updated_at (ISO-8601 UTC text), is less than
-    CONFIRM_RESEND_COOLDOWN_S before `now` (UNIX seconds). For an unconfirmed row that is the time
-    of its last confirmation email; for a confirmed row, the time it was confirmed or got its last
-    notice. The same rule holds back a new confirmation link and an "already signed up" notice. A
-    time that cannot be read counts as long ago, so the person can still get an email."""
-    sent_at = _unix_seconds(last_email_at)
-    return sent_at is not None and now - sent_at < CONFIRM_RESEND_COOLDOWN_S
+def _resend_cooling_down(last_email_at: Any, now: int, since: Any = None) -> bool:
+    """True if a sign-up at `now` (UNIX seconds) is too soon for another sign-up email.
+
+    `last_email_at` is the row's updated_at (ISO-8601 UTC text): for an unconfirmed row the time of
+    its last confirmation email, for a confirmed row the time it was confirmed or got its last
+    notice. `since` is when that began: the row's created_at or confirmed_at. While the two are the
+    same time, there has been no second email, and the wait is CONFIRM_RESEND_COOLDOWN_S; once the
+    last email is later, it is LATER_RESEND_COOLDOWN_S. The same rule holds back a new confirmation
+    link and an "already signed up" notice. A time that cannot be read counts as long ago, so the
+    person can still get an email."""
+    sent_at, began = _unix_seconds(last_email_at), _unix_seconds(since)
+    if sent_at is None:
+        return False
+    first = began is None or sent_at - began < CONFIRM_RESEND_COOLDOWN_S
+    return now - sent_at < (CONFIRM_RESEND_COOLDOWN_S if first else LATER_RESEND_COOLDOWN_S)
 
 
 def _unix_seconds(value: Any) -> Optional[int]:
@@ -583,17 +610,14 @@ def send_signup_email(email: str, due: SignupEmail) -> dict:
     emailer.send applies dry run and the test-inbox rule. Unless dry run already printed the email,
     one log line gives its kind, the masked address (n***@g***.com) and the outcome.
 
-    If a confirmation email could not go out (emailer.send answered status "error", or rendering or
-    sending raised), the resend cooldown is lifted (_lift_resend_cooldown), so the next sign-up for
-    this address sends a new link at once instead of an hour later. Each such retry is still an
+    If the email could not go out (emailer.send answered status "error", or rendering or sending
+    raised), the resend cooldown is lifted (_lift_resend_cooldown), so the next sign-up for this
+    address sends it at once instead of an hour or a day later: a new link, or the notice, which is how
+    a subscriber who has had no alert yet finds the unsubscribe link. Each such retry is still an
     accepted sign-up, counted by the limits like any other. Status "dry_run" and
     "blocked_not_test_inbox" are what the settings ask for, not failures, so they keep the
     cooldown. (Rarely, a send that ended in an error went out anyway, for example when the network
-    failed after Resend took the email; then a second link can arrive within the hour.)
-
-    A notice that could not go out lifts nothing and changes no row: its hour still counts from
-    the time the sign-up noted, so a sign-up an hour later can send it again. Nothing waits on a
-    notice: the subscription is already confirmed, and the sign-up changed none of it."""
+    failed after Resend took the email; then a second one can arrive within the hour.)"""
     to = email
     try:
         if due.to_enc:
@@ -612,8 +636,8 @@ def send_signup_email(email: str, due: SignupEmail) -> dict:
         result = {"status": "error", "id": None, "error": type(exc).__name__}
     status = result.get("status")
     note = ""
-    if status == "error" and due.kind == "confirmation":
-        note = f"; {_lift_resend_cooldown(email, due.confirm_token)}"
+    if status == "error":
+        note = f"; {_lift_resend_cooldown(due)}"
     if status != "dry_run":                         # dry run already printed its own summary
         detail = f" ({result['error']})" if result.get("error") else ""
         kind = EMAIL_KIND_NAMES.get(due.kind, "sign-up email")
@@ -621,35 +645,52 @@ def send_signup_email(email: str, due: SignupEmail) -> dict:
     return result
 
 
-def _lift_resend_cooldown(email: str, confirm_token: str) -> str:
-    """After a confirmation email failed: set the time of the sign-up's last confirmation email
-    (its updated_at) to CONFIRM_RESEND_COOLDOWN_S before now, so the next sign-up for the address
-    finds the cooldown over. db.reopen_confirmation changes the row only while it is unconfirmed and
-    still has this confirm token, so a newer link, and a confirmed subscription, are never touched.
-    For confirmation emails only: a notice that failed lifts nothing. Runs after the answer, on its
-    own short database connection. Never raises; returns a few words for the log line, never any
-    part of the address."""
+def _lift_resend_cooldown(due: SignupEmail) -> str:
+    """After a sign-up email failed: set the time of the address's last one (its row's updated_at) to
+    LATER_RESEND_COOLDOWN_S (the longer wait) before now, so the next sign-up for the address finds
+    the cooldown over. db.lift_signup_wait changes the row only while it is as `due` left it: for a
+    confirmation email unconfirmed and with the same link (a newer link, and a subscription confirmed
+    meanwhile, are never touched), for a notice confirmed. Runs after the answer, on its own short
+    database connection. Never raises; returns a few words for the log line, never any part of the
+    address."""
     try:
-        earlier = _utc(time.time() - CONFIRM_RESEND_COOLDOWN_S)
-        email_digest = crypto.email_hash(email)
+        earlier = _utc(time.time() - LATER_RESEND_COOLDOWN_S)
         with _database() as database, _signup_lock:
-            lifted = database.reopen_confirmation(email_digest, confirm_token, earlier)
+            lifted = database.lift_signup_wait(due.unsubscribe_token, due.confirm_token, earlier)
     except Exception as exc:                        # a log line, never an error for anyone
         return f"resend cooldown not lifted ({type(exc).__name__})"
-    return "resend cooldown lifted" if lifted else "resend cooldown not lifted (no unconfirmed sign-up with this link)"
+    return "resend cooldown lifted" if lifted else "resend cooldown not lifted (the sign-up has changed since)"
 
 
 # ── Confirm and unsubscribe ──────────────────────────────────────────────────
 PAGES = {
+    "confirm_ask": (200, {
+        "en": ("Turn on your air alerts?",
+               "Press the button to start getting air alerts by email. Didn't sign up? Close this page: "
+               "we delete the sign-up after 7 days.", None),
+        "es": ("¿Activar sus alertas del aire?",
+               "Presione el botón para empezar a recibir alertas del aire por correo. ¿No se inscribió? "
+               "Cierre esta página: borramos la inscripción después de 7 días.", None),
+    }),
     "confirmed": (200, {
         "en": ("Your air alerts are on",
-               "Thank you for confirming. We will email you when the air near your ZIP codes is likely to "
-               "turn unhealthy or a nearby sensor already shows it, and again when it improves.",
+               "Thank you for confirming. We will email you when the air near your ZIP codes may turn "
+               "unhealthy or a sensor already shows it, and again when it improves.",
                "Your ZIP codes:"),
         "es": ("Sus alertas del aire están activadas",
-               "Gracias por confirmar. Le enviaremos un correo cuando sea probable que el aire cerca de sus "
-               "códigos postales se vuelva insalubre o un sensor cercano ya lo muestre, y otra vez cuando "
-               "mejore.",
+               "Gracias por confirmar. Le enviaremos un correo cuando el aire cerca de sus códigos postales "
+               "pueda volverse insalubre o un sensor ya lo muestre, y otra vez cuando mejore.",
+               "Sus códigos postales:"),
+    }),
+    # For the level "everyone": only a sensor's reading starts a red alert, never a forecast.
+    "confirmed_everyone": (200, {
+        "en": ("Your air alerts are on",
+               "Thank you for confirming. We will email you when a sensor near your ZIP codes shows red air "
+               "(Unhealthy) or worse, and again when it improves.",
+               "Your ZIP codes:"),
+        "es": ("Sus alertas del aire están activadas",
+               "Gracias por confirmar. Le enviaremos un correo cuando un sensor cerca de sus códigos postales "
+               "muestre aire en nivel rojo (Insalubre) o peor, y otra vez cuando mejore.",
                "Sus códigos postales:"),
     }),
     "invalid": (404, {
@@ -670,6 +711,16 @@ PAGES = {
                "Su suscripción está cancelada y su información se borró. No recibirá más correos de "
                "Shared Skies Alerts.", None),
     }),
+    # No subscription has the token: already unsubscribed, or an email from an earlier sign-up.
+    "unsubscribe_unknown": (200, {
+        "en": ("This link is no longer in use",
+               "If you already unsubscribed, you are done: your information is deleted. If you still get "
+               "air alerts, use the Unsubscribe link in the newest one.", None),
+        "es": ("Este enlace ya no está en uso",
+               "Si ya canceló su suscripción, no tiene que hacer nada más: su información se borró. Si "
+               "todavía recibe alertas del aire, use el enlace para cancelar la suscripción de la más "
+               "reciente.", None),
+    }),
     "unsubscribe_ask": (200, {
         "en": ("Unsubscribe from Shared Skies Alerts?",
                "Press the button to stop your air alerts. Your email address and ZIP codes will be "
@@ -680,7 +731,11 @@ PAGES = {
     }),
 }
 PAGE_LINK = {"en": "Go to Shared Skies Alerts", "es": "Ir a Shared Skies Alerts"}
-PAGE_BUTTON = {"en": "Unsubscribe", "es": "Cancelar la suscripción"}
+# The pages with a button, which POSTs to the page's own address.
+PAGE_BUTTONS = {
+    "confirm_ask": {"en": "Confirm my alerts", "es": "Confirmar mis alertas"},
+    "unsubscribe_ask": {"en": "Unsubscribe", "es": "Cancelar la suscripción"},
+}
 PAGE_STYLE = (
     "body{margin:0;background:#050810;color:#f1f5f9;"
     "font:16px/1.6 system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}"
@@ -713,25 +768,27 @@ def _zip_list_text(zips: list, lang: str) -> str:
     return ", ".join(items)
 
 
-def page(name: str, zips: Optional[list] = None, button: bool = False) -> HTMLResponse:
+def page(name: str, zips: Optional[list] = None) -> HTMLResponse:
     """A small self-contained page in English and Spanish, dark like the site, linking back to the
     Alerts tab. No Referer is sent from it, so the token in its URL stays private.
 
-    With button=True each language has, instead of the link, a form with one button that POSTs to
-    the page's own address, query string and token included (a form with no action attribute
-    submits to its page's URL)."""
+    A page of PAGE_BUTTONS has in each language, instead of the link, a form with one button that
+    POSTs to the page's own address, query string and token included (a form with no action
+    attribute submits to its page's URL). On "confirm_ask" a script presses it as soon as the page
+    opens, so a person who has pressed the button in the email does not have to press a second one;
+    without JavaScript the button is there."""
     status, texts = PAGES[name]
-    home = escape(C.public_base_url() + "/?tab=alerts")
     sections = []
     for lang in ("en", "es"):
         title, body, zips_label = texts[lang]
         zip_line = ""
         if zips_label and zips:
             zip_line = f"<p>{escape(zips_label)} {escape(_zip_list_text(zips, lang))}</p>"
-        if button:
+        if name in PAGE_BUTTONS:
             action = (f'<form method="post"><button class="button" type="submit">'
-                      f"{escape(PAGE_BUTTON[lang])}</button></form>")
+                      f"{escape(PAGE_BUTTONS[name][lang])}</button></form>")
         else:
+            home = escape(email_render.alerts_tab_url(language=lang))
             action = f'<a class="button" href="{home}">{escape(PAGE_LINK[lang])}</a>'
         sections.append(f'<section lang="{lang}"><h1>{escape(title)}</h1><p>{escape(body)}</p>{zip_line}'
                         f"{action}</section>")
@@ -741,7 +798,8 @@ def page(name: str, zips: Optional[list] = None, button: bool = False) -> HTMLRe
             '<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">'
             f"<title>{escape(texts['en'][0])} | Shared Skies Alerts</title>"
             f"<style>{PAGE_STYLE}</style></head>"
-            f'<body><main><p class="brand">Shared Skies Alerts</p>{"".join(sections)}</main></body></html>')
+            f'<body><main><p class="brand">Shared Skies Alerts</p>{"".join(sections)}</main>'
+            f'{"<script>document.forms[0].submit()</script>" if name == "confirm_ask" else ""}</body></html>')
     return HTMLResponse(html, status_code=status,
                         headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"})
 
@@ -751,8 +809,24 @@ def _valid_token(token: str) -> bool:
 
 
 @router.get("/confirm", response_class=HTMLResponse)
-def confirm(token: str = ""):
+def confirm_page(token: str = ""):
     # (A comment, not a docstring: FastAPI would publish a docstring in the API's /docs page.)
+    # The link in the confirmation email. A GET confirms nothing: anti-spam software often opens the
+    # links in an email on its own, and that would sign up whoever's address someone typed into the
+    # form. The page POSTs to confirm: in a browser at once, without JavaScript by its button. A
+    # sign-up confirmed before gets the page that says so, without its ZIP codes: the link may be in
+    # a forwarded email or a browser's history.
+    row = None
+    if _valid_token(token):
+        with _database() as database:
+            row = database.get_subscription_by_confirm_token(token)
+    if row is None:
+        return page("invalid")
+    return page(_confirmed_page(row) if row["confirmed"] else "confirm_ask")
+
+
+@router.post("/confirm", response_class=HTMLResponse)
+def confirm(token: str = ""):
     # Under _signup_lock, so a sign-up for the same address that is storing its choices finishes
     # first: a confirmed subscription never has a sign-up's choices written over it afterwards. If
     # that sign-up sent a new link, this older one then shows the "link not valid" page.
@@ -762,22 +836,26 @@ def confirm(token: str = ""):
             row = database.confirm_subscription(token)
     if row is None:
         return page("invalid")
-    # The ZIP codes are listed only on the visit that confirms. The link keeps working after that
-    # (a mail scanner may open it first), but a later visit, perhaps of a link found in a forwarded
-    # email or a browser's history, shows no ZIP codes.
-    return page("confirmed", zips=row.get("zips") if row.get("newly_confirmed") else None)
+    # The ZIP codes are listed only by the press that confirms, not by a second one.
+    return page(_confirmed_page(row), zips=row.get("zips") if row.get("newly_confirmed") else None)
 
 
-def _unsubscribe(token: str) -> None:
-    if _valid_token(token):
-        with _database() as database:
-            database.delete_subscription_by_token(token)
+def _confirmed_page(row: dict) -> str:
+    return "confirmed_everyone" if row.get("level") == "everyone" else "confirmed"
+
+
+def _unsubscribe(token: str) -> bool:
+    """Delete the subscription with this token. False if there is none: it was deleted before, or the
+    link is from before the person unsubscribed and signed up again."""
+    if not _valid_token(token):
+        return False
+    with _database() as database:
+        return database.delete_subscription_by_token(token)
 
 
 @router.get("/unsubscribe", response_class=HTMLResponse)
 def unsubscribe_page(token: str = ""):
-    _unsubscribe(token)
-    return page("unsubscribed")
+    return page("unsubscribed" if _unsubscribe(token) else "unsubscribe_unknown")
 
 
 @router.post("/unsubscribe")
@@ -788,16 +866,15 @@ def unsubscribe_post(token: str = ""):
 
 @router.get("/unsubscribe/one-click", response_class=HTMLResponse)
 def one_click_page(token: str = ""):
-    # The List-Unsubscribe headers' address. A GET deletes nothing: anti-spam software often
-    # fetches the URLs in mail headers on its own (RFC 8058, section 1). The page's button POSTs.
-    return page("unsubscribe_ask", button=True)
+    # The unsubscribe address in every email. A GET deletes nothing: anti-spam software often opens
+    # the links in an email on its own (RFC 8058, section 1). The page's button POSTs.
+    return page("unsubscribe_ask")
 
 
 @router.post("/unsubscribe/one-click", response_class=HTMLResponse)
 def one_click_unsubscribe(token: str = ""):
     # What a mail program sends (RFC 8058), and what the page's button sends: delete at once.
-    _unsubscribe(token)
-    return page("unsubscribed")
+    return page("unsubscribed" if _unsubscribe(token) else "unsubscribe_unknown")
 
 
 # ── Status ───────────────────────────────────────────────────────────────────

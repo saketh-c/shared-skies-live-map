@@ -117,6 +117,11 @@ def post(client, body, ip=IP):
     return client.post("/api/alerts/subscribe", json=body, headers={"X-Forwarded-For": ip})
 
 
+def press_confirm(client, token: str):
+    """What the page behind the confirmation email's link sends: a POST to its own address."""
+    return client.post(f"/api/alerts/confirm?token={token}")
+
+
 def rows(table="subscriptions"):
     with dbm.connect() as d:
         d.init()
@@ -139,7 +144,8 @@ def set_last_email(seconds_ago: float) -> str:
 
 
 OK = {"ok": True, "status": "check_email"}
-COOLDOWN = api.CONFIRM_RESEND_COOLDOWN_S
+COOLDOWN = api.CONFIRM_RESEND_COOLDOWN_S                              # before an address's second sign-up email
+LATER = api.LATER_RESEND_COOLDOWN_S                                   # before each one after that
 T0 = 1_766_300_400                                                    # 2025-12-21T07:00:00Z
 # A sign-up for a confirmed address that asks for other choices than signup() stores: other ZIP
 # codes and labels, another language and another level.
@@ -201,10 +207,10 @@ def test_subscribe_stores_an_encrypted_unconfirmed_row_and_sends_the_confirmatio
 
     [email] = sent
     assert email["to"] == EMAIL and email["result"]["status"] == "dry_run"
-    assert email["subject"] == "Confirm your Shared Skies air alerts / Confirme sus alertas del aire de Shared Skies"
+    assert email["subject"] == "Confirm your air alerts / Confirme sus alertas del aire"
     assert f"https://api.example/api/alerts/confirm?token={row['confirm_token']}" in email["text"]
-    # No visible unsubscribe link (mail scanners open every link, and GET /unsubscribe deletes at
-    # once): mail clients find it in the List-Unsubscribe header, whose address deletes only on POST.
+    # No visible unsubscribe link (nothing is on yet): mail programs find the address in the
+    # List-Unsubscribe header, and it deletes only on a POST.
     assert row["unsubscribe_token"] not in email["text"] and row["unsubscribe_token"] not in email["html"]
     assert email["headers"]["List-Unsubscribe"] == (
         f"<https://api.example/api/alerts/unsubscribe/one-click?token={row['unsubscribe_token']}>")
@@ -310,7 +316,7 @@ def test_not_configured(client, env, sent, missing):
 def test_a_bad_encryption_key_is_not_configured(client, env, sent):
     post(client, signup())                                    # subscribed while the key was good
     [row] = rows()
-    client.get(f"/api/alerts/confirm?token={row['confirm_token']}")
+    press_confirm(client, row['confirm_token'])
     attempts = rows("signup_attempts")
     env.setenv("EMAIL_ENCRYPTION_KEY", "not-a-fernet-key")
     # A new and an already subscribed address get the same answer, before anything is stored.
@@ -349,7 +355,7 @@ def confirmed_subscriber(client) -> dict:
     """EMAIL, signed up (one sign-up recorded) and confirmed."""
     post(client, signup(), ip="192.0.2.1")
     [row] = rows()
-    assert client.get(f"/api/alerts/confirm?token={row['confirm_token']}").status_code == 200
+    assert press_confirm(client, row['confirm_token']).status_code == 200
     return rows()[0]
 
 
@@ -465,7 +471,7 @@ def test_every_accepted_signup_gets_the_same_answer_and_counts_once_whatever_the
         if case.endswith("after its hour"):
             set_last_email(COOLDOWN + 60)
         if case == "confirmed, within its hour":             # confirmed just now: its hour starts
-            assert client.get(f"/api/alerts/confirm?token={rows()[0]['confirm_token']}").status_code == 200
+            assert press_confirm(client, rows()[0]['confirm_token']).status_code == 200
         before = counts()
         statements[0] = 0
         r = post(client, signup(**(OTHER_CHOICES if case.startswith("confirmed") else {})))
@@ -491,7 +497,7 @@ def oracle(client, victim: str):
     if victim != "new":                                               # the victim signed up two days ago
         post(client, signup(), ip="192.0.2.1")
         if victim == "confirmed":
-            assert client.get(f"/api/alerts/confirm?token={rows()[0]['confirm_token']}").status_code == 200
+            assert press_confirm(client, rows()[0]['confirm_token']).status_code == 200
         set_last_email(2 * 86400)
     now = int(time.time())
     with dbm.connect() as d:
@@ -525,7 +531,8 @@ def test_a_48_hour_flood_with_forged_ips_stays_within_the_email_limits(client, e
     seen before: a burst of 40 new addresses, then every 20 minutes the same two inboxes again (one
     of them typed differently) and one new address. One inbox confirms after 12 hours, so its
     later sign-ups send "already signed up" notices. No 24 hours see more than 50 sign-up emails
-    (confirmations and notices together), and no address gets two within an hour."""
+    (confirmations and notices together), and no address gets two within an hour, or, after its second
+    one, two within a day (counted anew once it is confirmed)."""
     emails = []                                       # (time, address, confirm token, or None for a notice)
     mismatched = []                                   # a notice with a confirm link, or a confirmation without
 
@@ -557,7 +564,7 @@ def test_a_48_hour_flood_with_forged_ips_stays_within_the_email_limits(client, e
         attempt(f"new{step}@example.org")
         if confirmed_at is None and clock.now - T0 >= 12 * 3600:     # victim0 confirms its newest link
             newest = [token for _, address, token in emails if address == "victim0@example.org" and token][-1]
-            assert client.get(f"/api/alerts/confirm?token={newest}").status_code == 200
+            assert press_confirm(client, newest).status_code == 200
             confirmed_at = clock.now
 
     assert ": error" not in capsys.readouterr().out and mismatched == []   # every email reached the spy
@@ -566,16 +573,20 @@ def test_a_48_hour_flood_with_forged_ips_stays_within_the_email_limits(client, e
     assert len(emails) <= len(accepted) and len(refused) > len(accepted)
     for address in {a for _, a, _ in emails}:
         times = [t for t, a, _ in emails if a == address]
-        gaps = [later - earlier for earlier, later in zip(times, times[1:])]
-        assert all(gap >= api.CONFIRM_RESEND_COOLDOWN_S for gap in gaps), (address, gaps)
-    # The two inboxes, signed up every 20 minutes, got a link at most once an hour, and none
+        spells = [times] if address != "victim0@example.org" else [
+            [t for t in times if t <= confirmed_at], [t for t in times if t > confirmed_at]]
+        for spell in spells:
+            gaps = [later - earlier for earlier, later in zip(spell, spell[1:])]
+            assert all(gap >= COOLDOWN for gap in gaps[:1]) and all(gap >= LATER for gap in gaps[1:]), (address, gaps)
+            assert most_in_24_hours(spell) <= 3                     # the two ends of a day included
+    # The two inboxes, signed up every 20 minutes, got a second link after an hour, and none
     # after confirming: from then on victim0 got notices, the first an hour or more after it
     # confirmed. Nobody else got a notice.
     for victim in ("victim0@example.org", "victim1@example.org"):
         assert len([1 for _, a, token in emails if a == victim and token]) >= 2
     assert not [t for t, a, token in emails if a == "victim0@example.org" and token and t >= confirmed_at]
     notices = [(t, a) for t, a, token in emails if token is None]
-    assert len(notices) >= 2 and {a for _, a in notices} == {"victim0@example.org"}
+    assert notices and {a for _, a in notices} == {"victim0@example.org"}
     assert min(t for t, _ in notices) >= confirmed_at + api.CONFIRM_RESEND_COOLDOWN_S
 
 
@@ -641,22 +652,16 @@ def test_lifting_the_cooldown_never_raises_and_touches_only_the_same_link(client
     result = api.send_signup_email(EMAIL, api.SignupEmail("confirmation", "en", zips, before["unsubscribe_token"],
                                                           "an-older-link-0123456789"))
     assert result["status"] == "error" and rows() == [before]
-    assert "resend cooldown not lifted (no unconfirmed sign-up with this link)" in capsys.readouterr().out
+    assert "resend cooldown not lifted (the sign-up has changed since)" in capsys.readouterr().out
     # The database fails: logged by the error's type only, and nothing raises.
     def broken(self, *args, **kwargs):
         raise RuntimeError("database down at db.internal:5432 for person.test@example.org")
-    env.setattr(dbm.DB, "reopen_confirmation", broken)
+    env.setattr(dbm.DB, "lift_signup_wait", broken)
     assert post(client, signup(email="new.person@example.org"), ip="198.51.100.9").json() == OK
     out = capsys.readouterr().out
     assert ("confirmation email to n***@e***.org: error (network error: ConnectError); "
             "resend cooldown not lifted (RuntimeError)") in out
     assert "db.internal" not in out and "person.test" not in out.lower() and "new.person" not in out
-    # No pepper (so no hash): the same.
-    env.delenv("EMAIL_HASH_PEPPER")
-    result = api.send_signup_email(EMAIL, api.SignupEmail("confirmation", "en", zips, before["unsubscribe_token"],
-                                                          before["confirm_token"]))
-    assert result["status"] == "error"
-    assert "resend cooldown not lifted (NotConfigured)" in capsys.readouterr().out
 
 
 # ── Sign-ups that arrive together ────────────────────────────────────────────
@@ -715,7 +720,7 @@ def test_signups_for_one_address_that_arrive_together_send_one_email(client, env
     noted an email. A confirmed address keeps its choices."""
     assert post(client, signup()).json() == OK
     if state == "confirmed":
-        assert client.get(f"/api/alerts/confirm?token={rows()[0]['confirm_token']}").status_code == 200
+        assert press_confirm(client, rows()[0]['confirm_token']).status_code == 200
     set_last_email(COOLDOWN + 60)
     [before] = rows()
     lookup = dbm.DB.get_subscription_by_hash
@@ -762,26 +767,27 @@ def test_lifting_a_cooldown_waits_for_a_signup_of_the_same_address_in_progress(c
     assert post(client, signup()).json() == OK                        # a link just went out: in its hour
     [first] = rows()
     writing, lifted = threading.Event(), threading.Event()
-    real_update, real_reopen = dbm.DB.update_subscription, dbm.DB.reopen_confirmation
+    real_update, real_lift = dbm.DB.update_subscription, dbm.DB.lift_signup_wait
 
     def slow_update(self, sub_id, fields):                           # the repeat sign-up's write
         writing.set()
         lifted.wait(timeout=0.5)                                      # a lift that took no lock goes first
         return real_update(self, sub_id, fields)
 
-    def reopen(self, *args):
+    def lift(self, *args):
         try:
-            return real_reopen(self, *args)
+            return real_lift(self, *args)
         finally:
             lifted.set()
     env.setattr(dbm.DB, "update_subscription", slow_update)
-    env.setattr(dbm.DB, "reopen_confirmation", reopen)
+    env.setattr(dbm.DB, "lift_signup_wait", lift)
 
     def step(i):
         if i == 0:
             return subscribe_directly(EMAIL, "198.51.100.9")
         assert writing.wait(timeout=30)
-        return api._lift_resend_cooldown(EMAIL, first["confirm_token"])
+        return api._lift_resend_cooldown(api.SignupEmail("confirmation", "both", [], first["unsubscribe_token"],
+                                                         first["confirm_token"]))
     assert run_together(2, step) == [(200, 0), "resend cooldown lifted"]
     [row] = rows()
     assert row["confirm_token"] == first["confirm_token"]
@@ -792,7 +798,7 @@ def test_a_confirm_waits_for_a_signup_of_the_same_address_in_progress(client, en
     """A sign-up for an unconfirmed address looks the row up, then writes its choices. A click on
     the confirm link between the two would confirm the row (the thank-you page showing the old
     choices) and then have the sign-up's choices written over the confirmed subscription.
-    GET /confirm takes api._signup_lock, so it waits for the sign-up. Here the sign-up's hour was
+    POST /confirm takes api._signup_lock, so it waits for the sign-up. Here the sign-up's hour was
     over, so it sent a new link, and the old one then finds nothing to confirm: no confirmed
     subscription ever holds the sign-up's choices unless they were confirmed through the new link."""
     assert post(client, signup()).json() == OK
@@ -833,10 +839,10 @@ def test_subscribing_again_before_confirming_an_hour_later_sends_a_new_link(clie
     assert row["confirm_token"] != first["confirm_token"]             # a new confirm link...
     assert row["unsubscribe_token"] == first["unsubscribe_token"]
     assert row["updated_at"] > first["updated_at"]                    # ...sent now: the next hour starts
-    assert len(sent) == 2 and sent[1]["subject"] == "Confirm your Shared Skies air alerts"
+    assert len(sent) == 2 and sent[1]["subject"] == "Confirm your air alerts"
     assert row["confirm_token"] in sent[1]["text"]
-    assert client.get(f"/api/alerts/confirm?token={first['confirm_token']}").status_code == 404   # ...old one dead
-    assert client.get(f"/api/alerts/confirm?token={row['confirm_token']}").status_code == 200
+    assert press_confirm(client, first['confirm_token']).status_code == 404   # ...old one dead
+    assert press_confirm(client, row['confirm_token']).status_code == 200
 
 
 def test_subscribing_again_within_the_hour_saves_the_choices_and_sends_nothing(client, sent):
@@ -857,14 +863,14 @@ def test_subscribing_again_within_the_hour_saves_the_choices_and_sends_nothing(c
             == {k: v for k, v in first.items() if k not in choices})  # nothing else changed...
     assert row["confirm_token"] == first["confirm_token"] and row["updated_at"] == sent_at
     assert len(sent) == 1                                             # ...and no second email
-    assert client.get(f"/api/alerts/confirm?token={first['confirm_token']}").status_code == 200
+    assert press_confirm(client, first['confirm_token']).status_code == 200
 
 
-def test_the_resend_cooldown_is_one_hour():
+def test_the_resend_cooldown_is_one_hour_and_after_the_second_email_a_day():
     now = 1_766_300_400                                               # 2025-12-21T07:00:00Z
     def stamp(t):
         return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
-    assert COOLDOWN == 3600
+    assert (COOLDOWN, LATER) == (3600, 86400)
     assert api._resend_cooling_down(stamp(now), now) is True
     assert api._resend_cooling_down(stamp(now - 3599), now) is True
     assert api._resend_cooling_down(stamp(now - 3600), now) is False
@@ -873,6 +879,13 @@ def test_the_resend_cooldown_is_one_hour():
     # A time that cannot be read counts as long ago, so a new link can always go out.
     for unreadable in (None, "", "yesterday", 1_766_300_000):
         assert api._resend_cooling_down(unreadable, now) is False
+    # `since`: when the row was made, or confirmed. The last email came with it: an hour. Later than
+    # that: a second email went out, so a day.
+    began = now - 5 * 86400
+    for last, since, held in ((now - 3600, now - 3600, False), (now - 3599, now - 3600, True),
+                              (now - 3600, now - 7200, True), (now - 86399, began, True), (now - 86400, began, False),
+                              (now - 3600, None, False), (now - 86400, now - 60, False)):   # (lifted: before it began)
+        assert api._resend_cooling_down(stamp(last), now, since=since and stamp(since)) is held, (last, since)
 
 
 def test_unconfirmed_signups_expire(client):
@@ -896,18 +909,19 @@ def test_a_resent_confirmation_link_outlives_the_first_signup(client, sent):
     post(client, signup(email="someone.else@example.org"))     # the next sign-up prunes old rows
     assert row["id"] in [r["id"] for r in rows()]
     assert row["confirm_token"] in sent[1]["text"]
-    assert client.get(f"/api/alerts/confirm?token={row['confirm_token']}").status_code == 200
+    assert press_confirm(client, row['confirm_token']).status_code == 200
 
 
 # ── A sign-up for a confirmed address ────────────────────────────────────────
 # Anyone can type a subscriber's address into the form. Such a sign-up must not change the
 # subscription (for example to level "everyone", so orange alerts stop, or to other ZIP codes): it
-# stores nothing, and the address gets an "already signed up" notice instead, at most once an hour.
+# stores nothing, and the address gets an "already signed up" notice instead, the first at the earliest
+# an hour after it was confirmed, then at most one a day.
 def test_a_signup_never_changes_a_confirmed_subscription(client, sent, clock, capsys):
     """A sign-up with a subscriber's address that asks for other ZIP codes, labels, language and
     level gets the usual answer and changes nothing stored: the whole row is the same, but for
     updated_at, which becomes the time of the notice sent instead. The hourly job still reads the
-    original choices. Within the notice's hour, a sign-up changes nothing at all."""
+    original choices. Within a day of the notice, a sign-up changes nothing at all."""
     before = confirmed_subscriber(client)
     clock.advance(COOLDOWN)                                           # an hour after confirming
     r = post(client, signup(**OTHER_CHOICES), ip="198.51.100.9")
@@ -923,47 +937,47 @@ def test_a_signup_never_changes_a_confirmed_subscription(client, sent, clock, ca
     assert [kind(e) for e in sent] == ["confirmation", "notice"] and sent[1]["to"] == EMAIL
     out = capsys.readouterr().out                                    # dry run: the masked address only
     assert "P***@E***.org" in out and EMAIL.lower() not in out.lower()
-    clock.advance(COOLDOWN - 1)                                       # within the notice's hour
+    clock.advance(LATER - 1)                                          # within a day of the notice
     for email in (EMAIL, "  person.test@EXAMPLE.org "):
         assert post(client, signup(email=email, **OTHER_CHOICES), ip="198.51.100.10").json() == OK
     assert rows() == [after] and len(sent) == 2
 
 
-def test_a_confirmed_address_gets_at_most_one_notice_an_hour(client, sent, clock):
-    """Two or more sign-ups within the hour: one notice. The next sign-up after the hour: a second."""
+def test_a_confirmed_address_gets_at_most_one_notice_a_day(client, sent, clock):
+    """Two or more sign-ups within a day: one notice. The next sign-up after the day: a second."""
     confirmed_subscriber(client)
     clock.advance(COOLDOWN + 60)
     first = clock.now
-    for i, offset in enumerate((0, 60, 20 * 60, COOLDOWN - 1)):       # four sign-ups within the notice's hour
+    for i, offset in enumerate((0, 60, 20 * 60, COOLDOWN, LATER - 1)):     # five sign-ups within a day
         clock.now = first + offset
         assert post(client, signup(**OTHER_CHOICES), ip=f"198.51.100.{i + 1}").json() == OK
     assert [kind(e) for e in sent] == ["confirmation", "notice"]
-    clock.now = first + COOLDOWN                                      # its hour is over
+    clock.now = first + LATER                                         # the day is over
     assert post(client, signup(**OTHER_CHOICES), ip="198.51.100.9").json() == OK
     assert [kind(e) for e in sent] == ["confirmation", "notice", "notice"]
-    assert rows()[0]["updated_at"] == clock.iso()                     # the next hour counts from here
+    assert rows()[0]["updated_at"] == clock.iso()                     # the next day counts from here
 
 
 @pytest.mark.parametrize("state", ["unconfirmed", "confirmed"])
-def test_the_hour_between_signup_emails_ends_at_the_same_edge_for_both_kinds(client, sent, clock, state):
-    """One rule for both kinds of sign-up email: a sign-up CONFIRM_RESEND_COOLDOWN_S - 1 seconds
-    after the last sign-up email to the address sends nothing; one exactly CONFIRM_RESEND_COOLDOWN_S
-    after it sends the next email (a new link for an unconfirmed address, a notice for a confirmed
-    one), and the next hour counts from there. For a confirmed address the first hour counts from
-    the moment it was confirmed."""
+def test_the_wait_between_signup_emails_ends_at_the_same_edge_for_both_kinds(client, sent, clock, state):
+    """One rule for both kinds of sign-up email: a sign-up a second before the wait is over sends
+    nothing; one exactly at its end sends the next email (a new link for an unconfirmed address, a
+    notice for a confirmed one), and the next wait counts from there. The first wait is an hour, so
+    that someone who lost the email can ask again; each later one is a day, so that nobody can fill
+    another person's inbox. For a confirmed address the first counts from the moment it was confirmed."""
     assert post(client, signup()).json() == OK                        # the confirmation email
     if state == "confirmed":
         clock.advance(600)
-        assert client.get(f"/api/alerts/confirm?token={rows()[0]['confirm_token']}").status_code == 200
+        assert press_confirm(client, rows()[0]['confirm_token']).status_code == 200
     expected = {"unconfirmed": "confirmation", "confirmed": "notice"}[state]
     last, ips = clock.now, iter(f"198.51.100.{i}" for i in range(1, 10))
-    for emails in (2, 3):
-        clock.now = last + COOLDOWN - 1
+    for emails, wait in ((2, COOLDOWN), (3, LATER), (4, LATER)):
+        clock.now = last + wait - 1
         assert post(client, signup(), ip=next(ips)).json() == OK
         assert len(sent) == emails - 1                                # a second too soon: nothing
-        clock.now = last + COOLDOWN
+        clock.now = last + wait
         assert post(client, signup(), ip=next(ips)).json() == OK
-        assert len(sent) == emails and kind(sent[-1]) == expected     # exactly an hour: the next email
+        assert len(sent) == emails and kind(sent[-1]) == expected     # exactly then: the next email
         assert rows()[0]["updated_at"] == clock.iso()
         last = clock.now
 
@@ -975,20 +989,22 @@ def test_the_notice_shows_the_stored_choices_in_the_stored_language(client, sent
     sign-up asked for appears."""
     post(client, signup(language=stored))
     [row] = rows()
-    assert client.get(f"/api/alerts/confirm?token={row['confirm_token']}").status_code == 200
+    assert press_confirm(client, row['confirm_token']).status_code == 200
     clock.advance(COOLDOWN)
     assert post(client, signup(**{**OTHER_CHOICES, "language": asked}), ip="198.51.100.9").json() == OK
     notice = sent[-1]
     assert kind(notice) == "notice" and notice["to"] == EMAIL
     one_click_url = f"https://api.example/api/alerts/unsubscribe/one-click?token={row['unsubscribe_token']}"
-    assert (notice["subject"], notice["html"], notice["text"], notice["headers"]) == \
-        email_render.already_signed_up_email(stored, row["zips"], one_click_url)
+    *email, headers = email_render.already_signed_up_email(stored, row["zips"], one_click_url)
+    assert [notice["subject"], notice["html"], notice["text"]] == email
+    assert {**notice["headers"], "X-Entity-Ref-ID": ""} == {**headers, "X-Entity-Ref-ID": ""}     # new in every email
     for lang in ("en", "es"):                                         # the stored language, not the asked one
         intro = email_render.WORDS[lang]["notice_intro"]
         assert (intro in notice["text"]) == (lang in email_render.languages(stored)), lang
     for asked_for in ("75001", "Work", "Trabajo", "School", "Escuela"):
         assert asked_for not in notice["text"] and asked_for not in notice["html"], asked_for
-    assert "- 75212 (Home)\n- 75216\n" in notice["text"] or "- 75212 (Casa)\n- 75216\n" in notice["text"]
+    assert ("- ZIP 75212 (Home)\n- ZIP 75216\n" in notice["text"]
+            or "- Código postal 75212 (Casa)\n- Código postal 75216\n" in notice["text"])
 
 
 def test_the_notice_escapes_the_stored_values(client, sent, clock):
@@ -1003,32 +1019,44 @@ def test_the_notice_escapes_the_stored_values(client, sent, clock):
     assert kind(notice) == "notice"
     assert "<b onclick" not in notice["html"] and 'onclick="x"' not in notice["html"]
     assert notice["html"].count("75212 (&lt;b onclick=&quot;x&quot;&gt;Home &amp; &quot;Co&quot;&lt;/b&gt;)") == 2
-    assert notice["text"].count('- 75212 (<b onclick="x">Home & "Co"</b>)') == 2   # plain text stays plain
+    assert notice["text"].count('75212 (<b onclick="x">Home & "Co"</b>)') == 2     # plain text stays plain
 
 
-def test_the_notice_links_nowhere_to_unsubscribe_or_confirm_but_its_header_unsubscribes(client, sent, clock):
-    """No unsubscribe link in the body (mail scanners open every link, and GET /unsubscribe deletes
-    at once) and no confirm link; the List-Unsubscribe headers carry the subscription's own token,
-    and a mail program's one-click POST to them deletes the subscription. A GET there (anti-spam
-    software fetching the header's URL) deletes nothing."""
+def test_opening_the_links_of_the_notice_deletes_nothing_and_a_post_unsubscribes(client, sent, clock):
+    """The notice links to the subscription's unsubscribe page and the sign-up form, never to a confirm
+    link. The List-Unsubscribe headers have the same address: a mail program's one-click POST to it
+    deletes the subscription, while a GET (a person opening the page, or anti-spam software that opens
+    every link in an email) deletes nothing."""
     before = confirmed_subscriber(client)
     clock.advance(COOLDOWN)
     assert post(client, signup(), ip="198.51.100.9").json() == OK
     notice = sent[-1]
     assert kind(notice) == "notice"
-    assert notice["headers"] == {
-        "List-Unsubscribe": f"<https://api.example/api/alerts/unsubscribe/one-click?token={before['unsubscribe_token']}>",
-        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}
+    page = f"https://api.example/api/alerts/unsubscribe/one-click?token={before['unsubscribe_token']}"
+    assert notice["headers"].pop("X-Entity-Ref-ID")
+    assert notice["headers"] == {"List-Unsubscribe": f"<{page}>", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}
     for body in (notice["html"], notice["text"]):
-        for absent in (before["unsubscribe_token"], before["confirm_token"], "/unsubscribe", "/confirm", "token="):
-            assert absent not in body, absent
-    assert re.findall(r'href="([^"]*)"', notice["html"]) == [
-        "https://site.example/?tab=alerts&amp;zip=75212", "https://site.example/"] * 2
-    link = notice["headers"]["List-Unsubscribe"].strip("<>").replace("https://api.example", "")
+        assert before["confirm_token"] not in body and "/confirm" not in body
+    tab = "https://site.example/?tab=alerts&amp;zip=75212"
+    assert re.findall(r'href="([^"]*)"', notice["html"]) == [page, tab, page, tab + "&amp;lang=es"]
+    link = page.replace("https://api.example", "")
     assert client.get(link).status_code == 200 and len(rows()) == 1
     r = client.post(link, content="List-Unsubscribe=One-Click",
                     headers={"Content-Type": "application/x-www-form-urlencoded"})
     assert r.status_code == 200 and "You are unsubscribed" in r.text and rows() == []
+
+
+@pytest.mark.parametrize("spellings", [
+    ["vic.tim@gmail.com", "victim+1@gmail.com", "v.i.c.t.i.m@googlemail.com", "Victim+news@Gmail.com"],
+    ["person@example.org", "person+1@example.org", "PERSON+two@example.org"],
+])
+def test_one_inbox_cannot_be_filled_under_many_spellings(client, sent, spellings):
+    """At Gmail dots and a +tag, elsewhere a +tag, make other addresses for one inbox. They count as one
+    address: one row and one email, sent to the address as first typed."""
+    for i, email in enumerate(spellings):
+        assert post(client, signup(email=email), ip=f"198.51.100.{i + 1}").json() == OK
+    assert len(rows()) == 1 and [e["to"] for e in sent] == spellings[:1]
+    assert crypto.decrypt_email(rows()[0]["email_enc"]) == spellings[0]
 
 
 def test_the_notice_goes_to_the_stored_address_never_to_the_spelling_typed(client, sent, clock, capsys):
@@ -1064,52 +1092,95 @@ def test_a_new_link_goes_to_the_spelling_typed_which_then_gets_the_alerts(client
 
 
 @pytest.mark.parametrize("failure", ["send error", "render error", "unreadable stored language"])
-def test_a_notice_that_fails_never_raises_and_lifts_nothing(client, env, clock, capsys, failure):
+def test_a_notice_that_fails_never_raises_and_can_be_asked_for_again_at_once(client, env, clock, capsys, failure):
     """A notice whose send ended in an error, or that could not be rendered, is logged with the
-    masked address, and that is all: the answer is the usual one, no row changes beyond the time
-    the sign-up noted (before the send), and no cooldown is lifted, so the next notice waits for
-    the hour."""
+    masked address. The answer is the usual one and none of the subscription's choices change, but
+    its wait is lifted: for a subscriber who has had no alert yet, the notice is the way to the
+    unsubscribe link, and a day is long. Once one has gone out, the next waits its day."""
     before = confirmed_subscriber(client)
     if failure == "unreadable stored language":
         with dbm.connect() as d:
             d._execute("UPDATE subscriptions SET language = ?", ("fr",))
         [before] = rows()
-    sends, reopened = [], []
+    sends = []
 
     def failed_send(to, subject, html, text, headers=None):
         sends.append(subject)
         return {"status": "error", "id": None, "error": "resend 500 application_error"}
     env.setattr(emailer, "send", failed_send)
+    real_notice = email_render.already_signed_up_email
     if failure == "render error":
         def broken(*args, **kwargs):
             raise RuntimeError("could not render")
         env.setattr(email_render, "already_signed_up_email", broken)
-    real_reopen = dbm.DB.reopen_confirmation
-
-    def reopen(self, *args):
-        reopened.append(args)
-        return real_reopen(self, *args)
-    env.setattr(dbm.DB, "reopen_confirmation", reopen)
     clock.advance(COOLDOWN)
     capsys.readouterr()
     r = post(client, signup(**OTHER_CHOICES), ip="198.51.100.9")
     assert r.status_code == 200 and r.json() == OK
-    assert rows() == [{**before, "updated_at": clock.iso()}] and reopened == []
+    lifted = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(clock.now - LATER))
+    assert rows() == [{**before, "updated_at": lifted}]
     detail = {"send error": "resend 500 application_error", "render error": "RuntimeError",
               "unreadable stored language": "ValueError"}[failure]
     out = capsys.readouterr().out
-    assert f"[alerts] already-signed-up notice to P***@E***.org: error ({detail})\n" in out
-    assert "resend cooldown" not in out and "person.test" not in out.lower()
-    assert len(sends) == (1 if failure == "send error" else 0)
-    # Called on its own, the failed notice raises nothing and changes no row.
-    after = rows()
-    due = api.SignupEmail("notice", after[0]["language"], after[0]["zips"], after[0]["unsubscribe_token"])
-    assert api.send_signup_email(EMAIL, due)["status"] == "error"
-    assert rows() == after and reopened == []
-    # Within the hour, the next sign-up still sends nothing and changes nothing.
-    clock.advance(COOLDOWN - 1)
-    assert post(client, signup(**OTHER_CHOICES), ip="198.51.100.10").json() == OK
-    assert rows() == after and len(sends) == (2 if failure == "send error" else 0)
+    assert f"[alerts] already-signed-up notice to P***@E***.org: error ({detail}); resend cooldown lifted\n" in out
+    assert "person.test" not in out.lower() and len(sends) == (1 if failure == "send error" else 0)
+    # A minute later the trouble is over: the next sign-up sends the notice, and then the day counts.
+    if failure == "unreadable stored language":
+        with dbm.connect() as d:
+            d._execute("UPDATE subscriptions SET language = ?", ("es",))
+    env.setattr(email_render, "already_signed_up_email", real_notice)
+    delivered = []
+    env.setattr(emailer, "send", lambda to, *a, **k: delivered.append(to) or {"status": "sent", "id": "re_1", "error": None})
+    for wait, total in ((60, 1), (LATER - 1, 1), (1, 2)):
+        clock.advance(wait)
+        assert post(client, signup(**OTHER_CHOICES), ip=f"198.51.100.{20 + total}").json() == OK
+        assert len(delivered) == total
+    [row] = rows()
+    assert {k: v for k, v in row.items() if k not in ("updated_at", "language")} == {
+        k: v for k, v in before.items() if k not in ("updated_at", "language")}
+
+
+def test_after_a_failed_first_email_the_waits_start_with_the_first_that_goes_out(client, env, clock):
+    """The first link never went out and the person comes back two hours later. If that second try gets
+    lost, they can ask again an hour later, as after any first email; from then on once a day."""
+    outcome, delivered = {"status": "error"}, []
+
+    def send(to, subject, html, text, headers=None):
+        if outcome["status"] == "sent":
+            delivered.append(clock.now)
+        return {"id": None, "error": "resend 500 application_error" if outcome["status"] == "error" else None, **outcome}
+    env.setattr(emailer, "send", send)
+    start = clock.now
+    assert post(client, signup()).json() == OK and delivered == []
+    outcome["status"] = "sent"
+    hour = 3600
+    for i, at in enumerate((2 * hour, 3 * hour - 1, 3 * hour, 4 * hour, 27 * hour - 1, 27 * hour)):
+        clock.now = start + at
+        assert post(client, signup(), ip=f"198.51.100.{i + 30}").json() == OK
+    assert [t - start for t in delivered] == [2 * hour, 3 * hour, 27 * hour]
+
+
+@pytest.mark.parametrize("state", ["unconfirmed", "confirmed"])
+@pytest.mark.parametrize("address", ["first.last@gmail.com", "name+air@example.org"])
+def test_an_address_stored_before_tags_and_dots_stopped_counting_is_still_known(client, sent, clock, address, state):
+    """Until December 24, 2026 the hash kept a tag and Gmail's dots. Its owner types the same address
+    again: it is the same subscription, and from then on any spelling of the inbox finds it."""
+    post(client, signup(email=address))
+    if state == "confirmed":
+        press_confirm(client, rows()[0]["confirm_token"])
+    with dbm.connect() as d:
+        d._execute("UPDATE subscriptions SET email_hash = ?", (crypto.former_email_hash(address),))
+    [before] = rows()
+    assert before["email_hash"] != crypto.email_hash(address)
+    clock.advance(60)                                                 # within the wait: no email, but found
+    assert post(client, signup(email=address), ip="198.51.100.40").json() == OK
+    [row] = rows()
+    assert row == {**before, "email_hash": crypto.email_hash(address)} and len(sent) == 1
+    clock.advance(COOLDOWN)
+    other = {"first.last@gmail.com": "firstlast@gmail.com", "name+air@example.org": "Name@Example.org"}[address]
+    assert post(client, signup(email=other), ip="198.51.100.41").json() == OK
+    assert len(rows()) == 1 and rows()[0]["id"] == before["id"]
+    assert kind(sent[-1]) == ("notice" if state == "confirmed" else "confirmation") and len(sent) == 2
 
 
 def test_a_signup_for_a_confirmed_address_still_deletes_expired_signups(client, sent, clock):
@@ -1231,39 +1302,87 @@ def test_once_email_goes_to_every_subscriber_anyone_can_sign_up(client, gate, en
     assert len(rows()) == 1 and gate == ["someone.else@example.org"]
 
 
+def test_with_resends_test_sender_sign_up_is_open_to_the_test_inbox_only(client, gate, env):
+    """Resend's onboarding@resend.dev delivers only to the account's own address. If email were opened to
+    everyone before the sender is changed, people would be told to look for an email that never comes."""
+    sending(env, to_subscribers=True)
+    env.setenv("ALERTS_FROM_EMAIL", "Shared Skies Alerts <onboarding@resend.dev>")
+    env.setenv("ALERTS_TEST_INBOX", "person.test@example.org")
+    assert_not_open(post(client, signup(email="someone.else@example.org")), gate, recorded=1)
+    assert post(client, signup()).json() == OK and gate == [EMAIL]
+
+
 def test_a_bot_still_gets_the_usual_answer_while_sign_up_is_not_open(client, gate):
     r = post(client, signup(website="https://spam.example"))
     assert r.status_code == 200 and r.json() == OK and rows() == [] and gate == []
 
 
 # ── Confirm ──────────────────────────────────────────────────────────────────
+def test_opening_the_confirm_link_confirms_nobody_and_its_page_presses_the_button(client):
+    """Anti-spam software often opens the links in an email on its own, and anyone can type another
+    person's address into the form. So a GET changes nothing: its page sends a form to its own address (a
+    form with no action attribute submits to its page's URL), by itself in a browser, or by its button."""
+    post(client, signup())
+    [row] = rows()
+    for _ in range(2):
+        r = client.get(f"/api/alerts/confirm?token={row['confirm_token']}")
+        assert r.status_code == 200 and r.headers["content-type"].startswith("text/html")
+        assert rows() == [row]
+    assert "Turn on your air alerts?" in r.text and "¿Activar sus alertas del aire?" in r.text
+    assert r.text.count('<form method="post"><button class="button" type="submit">') == 2
+    assert ">Confirm my alerts</button>" in r.text and ">Confirmar mis alertas</button>" in r.text
+    assert r.text.count("<script>") == 1 and "<script>document.forms[0].submit()</script>" in r.text
+    assert "action=" not in r.text and row["confirm_token"] not in r.text and "75212" not in r.text
+    assert r.headers["referrer-policy"] == "no-referrer" and r.headers["cache-control"] == "no-store"
+    assert "\u2014" not in r.text
+    # Once it is confirmed the link shows that the alerts are on, with no button and no ZIP codes.
+    assert "Your air alerts are on" in press_confirm(client, row["confirm_token"]).text
+    after = rows()
+    r = client.get(f"/api/alerts/confirm?token={row['confirm_token']}")
+    assert r.status_code == 200 and "Your air alerts are on" in r.text and "75212" not in r.text
+    assert "<form" not in r.text and "<script" not in r.text and rows() == after
+
+
+def test_the_thank_you_page_promises_only_what_the_chosen_level_gets(client):
+    """Forecasts are only ever for orange air, which "everyone" (red and up) does not get: no early
+    warning for them."""
+    post(client, signup(level="everyone"))
+    text = press_confirm(client, rows()[0]["confirm_token"]).text
+    assert "when a sensor near your ZIP codes shows red air (Unhealthy) or worse, and again when it improves." in text
+    assert "muestre aire en nivel rojo (Insalubre) o peor, y otra vez cuando mejore." in text
+    assert "may turn" not in text and "pueda volverse" not in text and "75212 (Home), 75216" in text
+    assert "shows red air" in client.get(f"/api/alerts/confirm?token={rows()[0]['confirm_token']}").text
+
+
 def test_confirm_shows_a_bilingual_thank_you_page(client):
     post(client, signup())
     [row] = rows()
-    r = client.get(f"/api/alerts/confirm?token={row['confirm_token']}")
+    r = press_confirm(client, row["confirm_token"])
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/html")
     assert "Your air alerts are on" in r.text and "Sus alertas del aire están activadas" in r.text
     # What the alerts are, as they really go out: forecast or sensor-first alerts, then the improving note.
-    assert ("is likely to turn unhealthy or a nearby sensor already shows it, and again when it improves." in r.text
-            and "se vuelva insalubre o un sensor cercano ya lo muestre, y otra vez cuando mejore." in r.text)
+    assert ("may turn unhealthy or a sensor already shows it, and again when it improves." in r.text
+            and "pueda volverse insalubre o un sensor ya lo muestre, y otra vez cuando mejore." in r.text)
     assert "75212 (Home), 75216" in r.text and "75212 (Casa), 75216" in r.text
-    assert 'href="https://site.example/?tab=alerts"' in r.text
+    assert re.findall(r'href="([^"]*)"', r.text) == ["https://site.example/?tab=alerts",
+                                                     "https://site.example/?tab=alerts&amp;lang=es"]
     assert r.headers["referrer-policy"] == "no-referrer" and r.headers["cache-control"] == "no-store"
     assert "\u2014" not in r.text
     [after] = rows()
     assert after["confirmed"] is True and after["confirmed_at"]
     assert "newly_confirmed" not in after                                         # not a column
-    again = client.get(f"/api/alerts/confirm?token={row['confirm_token']}")       # a second click is fine
+    again = press_confirm(client, row['confirm_token'])       # a second click is fine
     assert again.status_code == 200 and rows()[0]["confirmed_at"] == after["confirmed_at"]
-    # ...but lists no ZIP codes: only the visit that confirms does (a used link may turn up in a
+    # ...but lists no ZIP codes: only the press that confirms does (a used link may turn up in a
     # forwarded email or a browser's history).
     assert "Your air alerts are on" in again.text and "Sus alertas del aire están activadas" in again.text
     assert "75212" not in again.text and "75216" not in again.text and "Your ZIP codes" not in again.text
 
 
 @pytest.mark.parametrize("query", ["?token=" + "A" * 43, "?token=short", "?token=../../etc/passwd", "", "?token="])
-def test_confirm_with_a_bad_token_shows_the_invalid_page(client, query):
-    r = client.get("/api/alerts/confirm" + query)
+@pytest.mark.parametrize("method", ["get", "post"])
+def test_confirm_with_a_bad_token_shows_the_invalid_page(client, method, query):
+    r = getattr(client, method)("/api/alerts/confirm" + query)
     assert r.status_code == 404 and r.headers["content-type"].startswith("text/html")
     assert "This link is not valid" in r.text and "Este enlace no es válido" in r.text
     # A used link keeps working, so the page never says that links are single-use.
@@ -1276,8 +1395,9 @@ def test_a_replaced_confirm_link_shows_the_invalid_page(client, clock):
     [first] = rows()
     clock.advance(COOLDOWN)
     post(client, signup())                                          # a new link: the old one stops working
-    r = client.get(f"/api/alerts/confirm?token={first['confirm_token']}")
-    assert r.status_code == 404 and "This link is not valid" in r.text
+    for r in (client.get(f"/api/alerts/confirm?token={first['confirm_token']}"),
+              press_confirm(client, first["confirm_token"])):
+        assert r.status_code == 404 and "This link is not valid" in r.text
     assert rows()[0]["confirmed"] is False
 
 
@@ -1302,17 +1422,37 @@ def test_unsubscribe_get_and_post_delete_the_row_at_once(client):
 
 
 @pytest.mark.parametrize("token", ["A" * 43, "bad", ""])
-def test_unsubscribe_unknown_tokens_get_the_same_answers(client, token):
-    r = client.get(f"/api/alerts/unsubscribe?token={token}")
-    assert r.status_code == 200 and "You are unsubscribed" in r.text
+def test_unsubscribe_unknown_tokens_say_that_the_link_is_no_longer_in_use(client, token):
+    """Not "you are unsubscribed and your information is deleted": nothing was deleted."""
+    for r in (client.get(f"/api/alerts/unsubscribe?token={token}"),
+              client.post(f"/api/alerts/unsubscribe/one-click?token={token}")):
+        assert r.status_code == 200 and "You are unsubscribed" not in r.text
+        assert "This link is no longer in use" in r.text and "Este enlace ya no está en uso" in r.text
+        assert "use the Unsubscribe link in the newest one" in r.text and "\u2014" not in r.text
     r = client.post(f"/api/alerts/unsubscribe?token={token}")
     assert r.status_code == 200 and r.json() == {"ok": True}
+
+
+def test_an_old_emails_unsubscribe_link_never_claims_that_the_new_subscription_is_gone(client):
+    """Unsubscribed, then signed up again: a link from an email before that has the old token."""
+    post(client, signup())
+    old = f"/api/alerts/unsubscribe/one-click?token={rows()[0]['unsubscribe_token']}"
+    assert "You are unsubscribed" in client.post(old).text and rows() == []
+    assert "This link is no longer in use" in client.post(old).text            # a second press
+    post(client, signup())
+    [again] = rows()
+    press_confirm(client, again["confirm_token"])
+    text = client.post(old).text
+    assert "This link is no longer in use" in text and "You are unsubscribed" not in text
+    assert rows()[0]["confirmed"] is True
+    assert "You are unsubscribed" in client.post(old.split("=")[0] + "=" + again["unsubscribe_token"]).text
+    assert rows() == []
 
 
 def test_a_confirmed_subscriber_can_unsubscribe_through_the_confirmation_emails_header(client, sent):
     post(client, signup())
     [row] = rows()
-    client.get(f"/api/alerts/confirm?token={row['confirm_token']}")
+    press_confirm(client, row['confirm_token'])
     link = sent[0]["headers"]["List-Unsubscribe"].strip("<>").replace("https://api.example", "")
     r = client.post(link)
     assert r.status_code == 200 and "You are unsubscribed" in r.text
@@ -1338,7 +1478,7 @@ def test_a_get_on_the_header_address_deletes_nothing_and_shows_one_button(client
     assert r.headers["referrer-policy"] == "no-referrer" and r.headers["cache-control"] == "no-store"
     assert "\u2014" not in r.text
     # The sign-up is still there and can be confirmed.
-    assert client.get(f"/api/alerts/confirm?token={row['confirm_token']}").status_code == 200
+    assert press_confirm(client, row['confirm_token']).status_code == 200
     assert rows()[0]["confirmed"] is True
     # The button's POST deletes it.
     r = client.post(link)
@@ -1361,12 +1501,11 @@ def test_someone_who_types_a_subscribers_address_cannot_unsubscribe_it_through_a
 
 
 @pytest.mark.parametrize("token", ["A" * 43, "bad", ""])
-def test_the_one_click_address_gives_unknown_tokens_the_same_answers(client, token):
-    known = client.get("/api/alerts/unsubscribe/one-click?token=" + "B" * 43)
+def test_opening_the_one_click_address_shows_the_same_page_for_any_token(client, token):
+    post(client, signup())
+    known = client.get(f"/api/alerts/unsubscribe/one-click?token={rows()[0]['unsubscribe_token']}")
     r = client.get(f"/api/alerts/unsubscribe/one-click?token={token}")
-    assert r.status_code == 200 and r.text == known.text
-    r = client.post(f"/api/alerts/unsubscribe/one-click?token={token}")
-    assert r.status_code == 200 and "You are unsubscribed" in r.text
+    assert r.status_code == 200 and r.text == known.text and len(rows()) == 1
 
 
 # ── Status ───────────────────────────────────────────────────────────────────
@@ -1526,7 +1665,7 @@ def test_logs_never_hold_a_full_address(client, env, capsys):
     env.setenv("ALERTS_DRY_RUN", "false")                     # no test inbox: blocked, one masked line
     post(client, signup(level="everyone"))
     [row] = rows()
-    client.get(f"/api/alerts/confirm?token={row['confirm_token']}")
+    press_confirm(client, row['confirm_token'])
     post(client, signup())                                    # confirmed within its hour: nothing
     set_last_email(COOLDOWN + 60)
     post(client, signup())                                    # confirmed after its hour: a notice, blocked

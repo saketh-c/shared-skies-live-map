@@ -85,9 +85,22 @@ def decrypt_email(token: str) -> str:
 
 
 # ── Hashes ───────────────────────────────────────────────────────────────────
+GMAIL_DOMAINS = ("gmail.com", "googlemail.com")
+
+
 def normalize_email(email: str) -> str:
-    """The form used for duplicate checks: surrounding spaces removed, lower case."""
-    return (email or "").strip().lower()
+    """One form for every spelling of an inbox, for duplicate checks (the address is stored and written
+    to as typed): surrounding spaces removed, lower case, without a tag ("name+news@" is "name@"),
+    and at Gmail without dots ("na.me@" is "name@"). Otherwise one inbox could be signed up, and sent
+    sign-up emails, under any number of spellings."""
+    email = (email or "").strip().lower()
+    local, at, domain = email.rpartition("@")
+    if not at:
+        return email
+    local = local.split("+", 1)[0] or local                  # an address that starts with "+" stays whole
+    if domain in GMAIL_DOMAINS:
+        local, domain = local.replace(".", "") or local, GMAIL_DOMAINS[0]
+    return f"{local}@{domain}"
 
 
 def _pepper() -> str:
@@ -104,6 +117,12 @@ def _sha256_hex(text: str) -> str:
 def email_hash(email: str) -> str:
     """Hex SHA-256 of the pepper followed by the normalized address."""
     return _sha256_hex(_pepper() + normalize_email(email))
+
+
+def former_email_hash(email: str) -> str:
+    """email_hash as it was until December 24, 2026, when a tag and Gmail's dots still counted. A row
+    stored before then is found by it when its owner types the same address again (api.py)."""
+    return _sha256_hex(_pepper() + (email or "").strip().lower())
 
 
 def ip_hash(ip: str) -> str:

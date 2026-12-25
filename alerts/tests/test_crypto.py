@@ -48,9 +48,25 @@ def test_decrypt_with_another_key_fails(keys, monkeypatch):
 
 
 def test_normalize_email():
-    assert crypto.normalize_email("  Name.Last@Gmail.COM \n") == "name.last@gmail.com"
+    assert crypto.normalize_email("  Name.Last@Example.COM \n") == "name.last@example.com"
     assert crypto.normalize_email("") == ""
     assert crypto.normalize_email(None) == ""
+
+
+@pytest.mark.parametrize("typed, inbox", [
+    ("name+news@example.org", "name@example.org"),              # a tag: the same inbox
+    ("name+a+b@example.org", "name@example.org"),
+    ("First.Last+x@Gmail.com", "firstlast@gmail.com"),           # Gmail ignores dots
+    ("f.i.r.s.t.last@googlemail.com", "firstlast@gmail.com"),    # Gmail's other domain
+    ("first.last@outlook.com", "first.last@outlook.com"),        # elsewhere a dot makes another address
+    ("+tag@example.org", "+tag@example.org"),                    # nothing before the +: left whole
+    ("+a@gmail.com", "+a@gmail.com"),
+    ("no-at-sign", "no-at-sign"),
+])
+def test_every_spelling_of_an_inbox_counts_as_one(typed, inbox):
+    """Otherwise the sign-up form could fill one person's inbox under any number of spellings."""
+    assert crypto.normalize_email(typed) == inbox
+    assert crypto.normalize_email(inbox) == inbox
 
 
 def test_email_hash_is_peppered_sha256_of_the_normalized_address(keys, monkeypatch):
