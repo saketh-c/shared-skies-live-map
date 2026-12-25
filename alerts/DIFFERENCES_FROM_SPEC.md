@@ -123,11 +123,28 @@ left a choice open and we had to pick. Update the written report to match.
 18. **Levels and cooldown.** The highest level that fires is the one sent, so nobody gets an orange and a red
     email in the same hour; a red or purple alert also starts the orange cooldown. Purple (NowCast 125.5 or
     more) is sent as a level 2 alert with the purple steps, and the model is told the level is "purple".
+    Since December 24, 2026 the 6-hour cooldown has three exceptions, so that nobody is left with an email that
+    says the air is better than it is:
+    * air that is worse than the last alert said is sent at once: red after orange (as in the spec), and also
+      purple after red, Hazardous after purple, and orange now after an email that only gave a chance of it (that
+      email says the air will probably stay below orange);
+    * after the note that an alert is over, a sensor that shows bad air again starts a new alert at once (the last
+      thing its readers were told is that they can be active outside); a forecast still waits;
+    * while an alert is open, a subscriber whose emails so far said less than the air is now still gets the air
+      now: an email failed or went out in a milder hour, or they confirmed after it. (`sends.severity` keeps how
+      bad each email said the air is.)
+    The tests in `REPORT_NUMBERS.md` use the plain cooldown (one alert per sensor and level every 6 hours), and
+    their numbers are about that rule.
 19. **Improving note:** sent once per alert episode, when every fresh sensor of the ZIP has been below 35.5
-    for the 2 hours after the alert hour; it goes to the subscribers of the episode's highest level (the
+    for the 2 hours after the alert hour; it goes to the subscribers who were sent an alert of the episode (the
     episode is every alert of the ZIP since its last improving note, however long ago it began) and gives
     the time the first of those two hourly readings came in (the end of that hour) as the time the air went
-    below orange. While the model still expects orange in the next 3 hours, no improving note is sent.
+    below orange. While the model still expects orange in the next 3 hours, no improving note is sent. If it
+    fails for someone, the runs of the next 6 hours try again under the same rules, until a new alert comes. Its
+    headline is "The air alert is over". Many forecast alerts end without orange air, and then "the air has gone
+    back below orange" would be untrue, so the job checks the readings since the alert: if every hour stayed
+    below orange the note says "The air in West Dallas did not reach orange.", and if some hours have no reading
+    it says only that the air is below orange. These two sentences are fixed; Claude is not asked.
 20. **Alert records for every ZIP.** Alerts are decided and stored for every ZIP (so the Alerts tab can show
     an active alert anywhere), but messages are written and emails sent only for ZIPs with confirmed
     subscribers.
@@ -153,14 +170,16 @@ left a choice open and we had to pick. Update the written report to match.
     goes on with the other ZIPs, and then exits with an error so the GitHub Actions run shows as failed. Inside
     one ZIP, one email that cannot be prepared or sent does not stop the others: it is recorded as failed and
     counted in the hour's email totals, and one whose preparing or sending raised an error is also logged by ZIP
-    and error type. A message log row or a send record that cannot be written does not stop the emails either, but
-    the run then exits with an error. A subscription that cannot be read is skipped with a log line, and everyone
-    else still gets the email. The hour's emails share a time limit: once sending them has taken 5 minutes in all,
-    the later ones are not sent (each recorded and counted as failed, and one log line gives how many), so a slow
-    Resend cannot hold the job past its 20-minute limit either. The run also has a limit of its own: from 11
-    minutes after it starts, it makes no more calls to Claude (the later messages use the fixed templates) and
-    sends no more emails (each counted as failed), so even when PurpleAir, Open-Meteo, Claude and Resend are all
-    slow in the same hour, the run ends within about 13 minutes.
+    and error type. The run then exits with an error too, with Resend's error codes and how many emails each
+    stopped in its last lines, and the next runs try again (items 18 and 19). A message log row or a send record
+    that cannot be written does not stop the emails either, but the run then exits with an error. A subscription
+    that cannot be read is skipped with a log line, and everyone else still gets the email. The hour's emails
+    share a time limit: once sending them has taken 5 minutes in all, the later ones are not sent (each recorded
+    and counted as failed, and one log line gives how many), so a slow Resend cannot hold the job past its
+    20-minute limit either. The run also has a limit of its own: from 11 minutes after it starts, it makes no more
+    calls to Claude (the later messages use the fixed templates) and sends no more emails (each counted as
+    failed), so even when PurpleAir, Open-Meteo, Claude and Resend are all slow in the same hour, the run ends
+    within about 13 minutes.
 25. **Housekeeping every hour.** Besides sensor readings older than 7 days, the job deletes forecasts older
     than 90 days and sign-ups still unconfirmed 7 days after their last confirmation email, blanks the IP
     hash of sign-up records over an hour old, and deletes those records after a day. Each step runs on its
@@ -220,6 +239,13 @@ left a choice open and we had to pick. Update the written report to match.
       phrases "trouble breathing", "shortness of breath", "respiratory problems", "dificultad para respirar"
       and "problemas respiratorios", and alarming words such as "death", "fatal", "muerte" and "morir". "Die"
       is not banned, so "the smoke is dying down" passes.
+    * A forecast in which the model wrote "in {hours} hours" ("en {hours} horas", "dentro de {hours} horas") says
+      "in the next {hours} hours" ("en las próximas {hours} horas") in the email, because the first reads as three
+      hours from now. The changed text must pass the same checks, or the model's own words stay. Most of the
+      forecasts of the 200-message test had such a phrase in at least one language. The message log keeps the
+      model's reply as it was.
+    * Hazardous air (NowCast 225.5 or more) is a purple alert, but the email shows EPA's own level, color and
+      advice for it, with a fixed sentence: the model is never told about that level.
     * The reading grade is compared unrounded (8.04 fails). textstat needs NLTK's CMU Pronouncing Dictionary:
       without it the check cannot run, the message fails with `fk_unavailable` and the template is used. The
       hourly workflow installs the dictionary, and the 200-message test refuses to run without it.
@@ -242,7 +268,7 @@ left a choice open and we had to pick. Update the written report to match.
     `ALERTS_SEND_TO_SUBSCRIBERS` (default `false`; with dry run off, email goes only to `ALERTS_TEST_INBOX` until
     this is `true`). Sign-up follows the same switches: the API takes a sign-up only when its email would really
     be sent (dry run off, `RESEND_API_KEY` and `ALERTS_FROM_EMAIL` set, and either `ALERTS_SEND_TO_SUBSCRIBERS`
-    true or the address the test inbox); otherwise it answers 503 and the Alerts tab says "Sign-up is not open
+    true with a sender of our own, not Resend's test sender, or the address the test inbox); otherwise it answers 503 and the Alerts tab says "Sign-up is not open
     yet. Please try again later." Without this rule, in dry run the tab would tell people to look for a link that
     was only printed in a log. While sign-up is closed to everyone (dry run on, Resend not set up, or email going
     only to a test inbox that is not set), every valid sign-up gets that answer at once and nothing is recorded.
@@ -267,11 +293,12 @@ left a choice open and we had to pick. Update the written report to match.
     signed up" email of item 35), so at most 50 sign-up emails go out in a day; a sign-up refused by a limit, or
     while sign-up is closed to everyone, is not counted, but one refused because email goes only to the test inbox
     is (item 30). Past any limit, every sign-up gets the same "too many sign-ups" answer, whatever the address. A
-    repeat sign-up for an unconfirmed address within an hour of its last confirmation email updates the choices
-    but sends no new email (unless that email failed to send); later, it also gets a new link, sent to the address
-    as typed this time (two spellings of one address can differ only in letter case here), which is then the
-    address stored. For a confirmed address, see item 35. So one address gets at most one sign-up email an hour,
-    and the answer never shows whether an address is already signed up. The final check runs under a lock in the
+    repeat sign-up for an unconfirmed address updates the choices, but gets a new email with a new link only from
+    an hour after the first confirmation email on, and then a day after each later one (or at once, if that email
+    failed to send, which does not count for these waits). It goes to the address as typed this time, which is
+    then the address stored. For a confirmed address, see item 35. Spellings that reach one inbox count as one
+    address: letter case and a `+tag` anywhere, and at Gmail dots. So nobody can fill another person's inbox, and
+    the answer never shows whether an address is already signed up. The final check runs under a lock in the
     backend process, so sign-ups that arrive together cannot slip past a limit; that holds while the backend runs
     as one process, as `render.yaml` starts it. Resend's free plan allows 100 emails a day, shared by sign-up and
     alert emails.
@@ -280,40 +307,38 @@ left a choice open and we had to pick. Update the written report to match.
     address change or stop their alerts. So a sign-up with an address that is already confirmed changes
     nothing: not its ZIP codes, labels, language or level, nor its links or its confirmation. Instead the
     address gets an "already signed up" email, sent to the address as stored (not as typed in the repeat
-    sign-up), in its stored language and listing its stored ZIP codes, which
-    says to unsubscribe and sign up again to change them. It goes out at most once an hour per address,
-    counted from when the address was confirmed or got its last such email; within that hour a repeat sign-up
-    sends nothing. It counts toward the same sign-up limits and gets the same answer as any sign-up, and every
-    accepted sign-up does the same database work, so neither the answer nor how long it takes shows whether an
-    address is signed up. Confirming waits for a sign-up of the same address that is in progress, so a sign-up
+    sign-up), in its stored language and listing its stored ZIP codes, which says to unsubscribe and sign up again
+    to change them. The first goes out at the earliest an hour after the address was confirmed, each later one a
+    day after the last (one that could not be sent does not count); before that a repeat sign-up sends nothing. It
+    counts toward the same sign-up limits and gets the same answer as any sign-up, and every accepted sign-up does
+    the same database work, so neither the answer nor how long it takes shows whether an address is signed up.
+    Confirming waits for a sign-up of the same address that is in progress, so a sign-up
     never writes its choices over a subscription confirmed a moment before. Until an address is confirmed, a
     repeat sign-up still replaces its choices (item 34), so someone who knows the address could change them
     before the person clicks the link; the thank-you page after confirming lists exactly the ZIP codes
-    confirmed (only on the visit that confirms: a later visit to the same link shows the page without them,
-    so a forwarded link does not show anyone's ZIP codes).
-36. **Confirmation email.** Like every email, it has the AQI color bar and links to the Alerts tab and the map. It
-    has no visible unsubscribe link: mail security scanners open every link in an email, and the spec's one-click
-    unsubscribe deletes the row at once, so a scanner could delete a sign-up before the person confirms. Mail
-    programs still offer unsubscribe through the `List-Unsubscribe` header, whose address deletes only on the mail
-    program's `POST` (item 39), so a scanner that opens it deletes nothing. Sign-ups that are never confirmed are
-    deleted 7 days after their last confirmation email. The "already signed up" email (item 35) has no visible
-    unsubscribe link either: anyone can trigger it by typing a subscriber's address into the form, and a scanner
-    that opened the link would delete that subscription.
+    confirmed (only the press that confirms shows them: a later visit to the same link shows the page without
+    them, so a forwarded link does not show anyone's ZIP codes).
+36. **Sign-up emails.** The confirmation email has the ZIP codes, one button, what to do if it was not you, and
+    what we keep; it has no AQI colors (there is no reading in it) and no visible unsubscribe link (nothing is on
+    yet, and a sign-up that is never confirmed is deleted 7 days after its last confirmation email). The "already
+    signed up" email (item 35) links to the two steps that change a subscription: unsubscribe, then sign up again.
+    Anyone can trigger it by typing a subscriber's address into the form, but opening its unsubscribe link deletes
+    nothing (item 39).
 37. **Request size.** `POST /api/alerts/subscribe` refuses bodies over 16 KiB (HTTP 413).
 38. **Tokens in logs.** Confirm and unsubscribe tokens travel in the query string, as the spec's endpoints
     require, so the API blanks them out of the web server's access log, and every printed email shows
     `token=***` instead of its links' tokens.
-39. **The `List-Unsubscribe` header has its own address.** The spec's `GET` and
-    `POST /api/alerts/unsubscribe?token=` delete at once, and the footer link of every alert email uses that
-    address, as the spec requires. The `List-Unsubscribe` header (with
-    `List-Unsubscribe-Post: List-Unsubscribe=One-Click`) points instead to
-    `/api/alerts/unsubscribe/one-click?token=`: there the mail program's one-click `POST` deletes at once, and a
-    `GET` only shows a page with one button that sends that `POST`, as RFC 8058 describes (mail filters open such
-    links on their own, so senders put a confirmation step behind a `GET`). It is the only unsubscribe address in
-    the confirmation and "already signed up" emails (item 36), which anyone can trigger by typing a subscriber's
-    address into the form. **Read before launch:** the footer link still deletes on `GET`, as the spec says, and
-    some school and work mail filters open every link in an email, which would unsubscribe the reader without
-    their knowing. If subscribers report this, point the footer link to the one-click address too.
+39. **Links in emails change nothing by themselves.** The spec's `GET /api/alerts/unsubscribe?token=` deletes at
+    once, but some school and work mail filters open every link in an email, which would unsubscribe the reader
+    without their knowing. So every unsubscribe address in an email, the visible link and the `List-Unsubscribe`
+    header (with `List-Unsubscribe-Post: List-Unsubscribe=One-Click`), is `/api/alerts/unsubscribe/one-click?token=`:
+    a `GET` shows a page with one button, and only a `POST`, from that button or from a mail program's own
+    unsubscribe button, deletes the row, as RFC 8058 describes. The spec's address still works, for the links in
+    alert emails sent before December 25, 2026. For a link whose subscription is already gone the page says "This
+    link is no longer in use", not "You are unsubscribed": the reader may have signed up again since.
+    For the same reason the spec's `GET /api/alerts/confirm?token=` only shows a page, and a `POST` to the same
+    address confirms. In a browser the page sends it at once, so a person still needs only the one click in the
+    email; without JavaScript the page has a button. A filter that runs JavaScript would still confirm.
 40. **Public logs.** This repository is public, so its GitHub Actions logs are too. There, the hourly job never
     prints an email address, not even masked, prints each distinct email once (dry run), and reports email counts
     only for the whole hour. Those totals are in the run's last line, so in an hour when only one ZIP code alerts,
@@ -333,3 +358,28 @@ left a choice open and we had to pick. Update the written report to match.
     run now also sets a timer that starts the next one about an hour later (`timer.py`; *Keeping it hourly* in the
     README). The report can say the job runs every hour from 2026-12-24 on; before that, "designed to run hourly" is
     accurate.
+42. **Shorter alert emails.** The spec asks for EPA's protective steps and a footer word for word, a distance note
+    in kilometers, and in each email an AQI color bar and links to the Alerts tab and the map. After the first
+    tests the authors asked for less text and a clearer layout, so since December 24, 2026:
+    * the headline says what, how likely and by when, or for bad air now what the air is in EPA's words ("The air
+      is unhealthy now"). The time is a clock time in Dallas ("by 5 PM"), because "in the next 3 hours" is wrong
+      for someone who opens the email later;
+    * what to do comes before the sentences, which say the headline again in words (item 29's checks still hold
+      for them). Only when the alert is over do they come first;
+    * EPA's steps are one line per reader, each starting with who it is for (`templates.ADVICE`, checked against
+      EPA's guide of February 2025, which every alert links to). Pregnant women are named among the sensitive
+      groups, as EPA now does. Left out: "It's OK to be active outdoors", "Watch for symptoms such as coughing or
+      shortness of breath", and that heart symptoms "may indicate a serious problem". Added: the asthma and heart
+      lines also in red and purple alerts, and, from May to September, EPA's note on heat for red and worse;
+    * the footer is "Not a medical service. Does not replace AirNow or your doctor."; the 911 line stands with the
+      steps, and the note that AI wrote the sentences stands under them (only when it did);
+    * distances are in miles, in the emails and the Alerts tab;
+    * the six-color AQI bar is now a bar as long as the chance (forecast), a frame in the level's official color
+      (bad air now) or a small square in the category's color (alert over), so one color carries the news. No words
+      stand on a level color, because dark mode in some mail programs changes one and not the other;
+    * one button leads to the Alerts tab, which is on the map's page (from an email only in Spanish, in Spanish);
+      there is no separate map link;
+    * the subject starts with the place, the level and the chance, because a phone shows only its first 32 to 40
+      characters. For both languages it is in English and the inbox preview is in Spanish;
+    * every email has a random `X-Entity-Ref-ID` header, so that Gmail does not group two alerts and fold away the
+      lines they share.

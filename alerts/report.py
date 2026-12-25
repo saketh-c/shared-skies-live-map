@@ -472,10 +472,12 @@ def build() -> str:
       f"around Dallas County: {where}.\"")
     w(f"- Alert threshold: **{pct(thr)}** chance of orange air (NowCast 35.5 µg/m³ or more) in the next 3 hours "
       f"(calibrated probability {thr:.3f}, chosen to maximise F2 on the validation months).")
-    w(f"- Sensor-first radius: **{C.SENSOR_FIRST_KM:g} km**. Cooldown: **{C.COOLDOWN_H} hours** per ZIP and level.")
+    w(f"- Sensor-first radius: **{C.SENSOR_FIRST_KM:g} km**. Cooldown: **{C.COOLDOWN_H} hours** per ZIP and level, with "
+      f"the exceptions in `DIFFERENCES_FROM_SPEC.md`, item 18 (the tests above use none of them).")
     w(f"  > Sentence: \"It sends an alert when the forecast chance of orange air in the next three hours reaches "
       f"{pct(thr)}, or at once when any sensor in or within {C.SENSOR_FIRST_KM:g} km of a ZIP code already reads "
-      f"orange, and it sends at most one alert per ZIP code and level every {C.COOLDOWN_H} hours.\"")
+      f"orange. After an alert it waits {C.COOLDOWN_H} hours before the ZIP code's next one, unless the air gets worse "
+      f"than that alert said or turns bad again after the note that the alert is over.\"")
     zc = zi["counts"]
     w(f"- Dallas County ZIP codes covered: **{zc['zips']}**; with a sensor inside or within {C.ZIP_BUFFER_KM:g} km: "
       f"**{zc['zips_with_sensor_inside_or_within_buffer']}**; the other **{zc['zips_using_nearest']}** use the nearest "

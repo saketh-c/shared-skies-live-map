@@ -1,7 +1,7 @@
 # Shared Skies Alerts
 
 Shared Skies Alerts watches the public outdoor PurpleAir sensors in and around Dallas County every hour and
-emails people, in English and Spanish, when the air near their Dallas County ZIP code is likely to turn unhealthy
+emails people, in English and Spanish, when the air near their Dallas County ZIP code may turn unhealthy
 or a nearby sensor already shows it, and again when it improves. It is a new tool, built after August 1, 2026, in
 this `alerts/` package, a GitHub Actions job, a few light API endpoints, and an Alerts tab in the existing map.
 It does not use the map's model (`models/`, `pipeline/`) or its training data.
@@ -40,8 +40,16 @@ written by a script from a JSON file. Anything that differs from the build spec 
      note when it is more than 2 km away (`static/zip_index.json`, built by `zips.py`; a sensor whose every
      hour in November 2026 failed the cleaning rules is left out);
    * a sensor more than 2 hours out of date is ignored; a ZIP with no current sensor shows "No current data";
-   * at most one alert per ZIP and level every 6 hours, then one "air is improving" note once every sensor of
-     the ZIP has stayed below orange for 2 straight hours; the key (zip, level, hour) makes reruns harmless;
+   * after an alert, a pause: the ZIP's next one waits 6 hours, unless the air is worse than that alert said
+     (orange now after only a chance of it, then red, purple, Hazardous) or a sensor shows bad air after the note
+     that the alert is over. During the pause, someone whose emails so far said less than that (one failed, or went
+     out in a milder hour, or they confirmed after it) still gets the air now;
+   * one note that the alert is over (the "improving" note in the code), to those who were sent it, once every
+     sensor of the ZIP has stayed below orange for 2 straight hours; for someone whose note failed, the runs of
+     the next 6 hours try again, as long as no new alert has come;
+   * the ZIP codes with the worst air come first, in case the hour's time or emails run out;
+   * the key (zip, level, hour) makes reruns harmless: an email that went out is never sent again, and a rerun
+     sends only what is missing;
    * time limits keep a slow PurpleAir, Open-Meteo, Claude or Resend from holding the job past its 20 minutes: the
      PurpleAir fetch starts no sensor after 5 minutes and does not repeat a request that timed out (after 30
      seconds), so it ends within about 7 minutes; its sensors take turns, the ZIP codes' own before their
@@ -53,32 +61,50 @@ written by a script from a JSON file. Anything that differs from the build spec 
      count as failed), so the run ends within about 13 minutes;
    * a run whose fetch failed or was cut short, in which no sensor the ZIP codes use is current, or whose model
      could not be used still handles every ZIP code with the readings already stored (without forecast alerts if
-     the model failed), then exits with an error so GitHub marks it failed.
+     the model failed), then exits with an error so GitHub marks it failed; a run in which an email could not be
+     sent does the same, and its log says why in Resend's own words (its error code, never an address).
 6. **Messages** (`messages.py`). Claude (`ALERTS_LLM_MODEL`, default `claude-haiku-5-5`) gets only the place
    label, the level and a trend phrase, and is asked for two short, calm sentences in English and Spanish
    with placeholders instead of numbers. Code checks the reply (valid JSON, no digits or numbers in words,
    allowed placeholders only, 45 words or fewer, English Flesch-Kincaid grade 8 or lower, no banned words, the
    right level and language, usted in Spanish, no dashes or markup; the full list is in
-   `DIFFERENCES_FROM_SPEC.md`); any failure uses the fixed template (`templates.py`). Code then adds
-   EPA's protective steps, the distance note and the footer, word for word. Every attempt is logged to
-   `alert_messages`.
-7. **Email** (`emailer.py`, `email_render.py`) through Resend, HTML and plain text, with an AQI color bar,
-   links to the Alerts tab and the map, an unsubscribe link, and one-click unsubscribe in mail programs
-   (`List-Unsubscribe` and `List-Unsubscribe-Post`, to an address where only the mail program's `POST`
-   deletes). Dry run by default.
+   `DIFFERENCES_FROM_SPEC.md`); any failure uses the fixed template (`templates.py`). Every attempt is logged to
+   `alert_messages`. Two cases never ask Claude and have a fixed sentence: a forecast that ended without orange
+   air ("The air in West Dallas did not reach orange."), and Hazardous air.
+7. **Email** (`email_render.py`, sent by `emailer.py` through Resend), HTML and plain text, short enough to read
+   at a glance. From top to bottom:
+   * the place, then the news as a headline: "25% chance of orange air by 5 PM" over a bar as long as the chance,
+     "The air is unhealthy now" inside a frame in the level's AQI color, or "The air alert is over";
+   * one button, to the Alerts tab (bad air now: under what to do);
+   * what to do, one line per reader ("Asthma: follow your action plan, ..."), shortened from EPA's guide, and
+     "Trouble breathing? Call 911.";
+   * a box with the checked sentences, how far away the closest sensor is and whether AI wrote them (alert over:
+     straight under the headline, because there these sentences are the news);
+   * links to EPA's full advice and to unsubscribe.
+
+   Someone who chose both languages gets both headlines and one button at the top, then everything in English,
+   then everything in Spanish. Every unsubscribe address, the visible link and the `List-Unsubscribe` header,
+   opens a page with one button, and only the `POST` that this button (or a mail program's own button) sends
+   deletes the subscription. Links in an email that is only in Spanish open the site in Spanish; the button of a
+   two-language alert opens it in the language that browser used last (English the first time). Dry run by default.
 8. **Sign-up and status** (`api.py`, mounted in `backend/main.py`): database and email only, no model.
    * `POST /api/alerts/subscribe`: email, 1 to 3 Dallas County ZIP codes with labels, language, level, 18+; a
      honeypot field; at most 5 sign-ups per IP per hour, 30 an hour in all, and 50 in any 24 hours; a confirmation
-     email (at most one an hour per address), and nothing else until confirmed. A sign-up with an address that is
-     already confirmed changes nothing and sends an "already signed up" email instead (also at most one an hour),
-     so nobody else can change someone's alerts. Sign-up is open only when its email would really go out (dry run
-     off, Resend set up, and email going to every subscriber or the address being the test inbox); otherwise the
-     API answers 503 and the tab says "Sign-up is not open yet". While email goes only to a test inbox that is
-     set, that answer shows that an address is not the test inbox, so it comes only after the sign-up limits, and
-     the try counts toward them.
-   * `GET /api/alerts/confirm?token=`; `GET` and `POST /api/alerts/unsubscribe?token=` (the footer link of an
-     alert: deletes the row at once); `GET` and `POST /api/alerts/unsubscribe/one-click?token=` (the
-     `List-Unsubscribe` address: `GET` shows one button and deletes nothing, `POST` deletes the row at once).
+     email, and nothing else until confirmed. Someone who lost that email can sign up again an hour later for a new
+     one, then once a day. A sign-up with an address that is already confirmed changes nothing and sends an
+     "already signed up" email instead (the first an hour after confirming, then at most one a day), so nobody
+     else can change someone's alerts. An email that could not be sent does not count for these waits. Spellings that reach one inbox (a `+tag`, and at Gmail dots) count as one
+     address. Sign-up is open only when its email would really go out (dry run off, Resend set up, and either
+     email going to every subscriber from our own domain or the address being the test inbox); otherwise the API
+     answers 503 and the tab says "Sign-up is not open yet". While email goes only to a test inbox that is set,
+     that answer shows that an address is not the test inbox, so it comes only after the sign-up limits, and the
+     try counts toward them.
+   * `GET` and `POST /api/alerts/confirm?token=`: the `GET` (the link in the email) confirms nothing by itself; its
+     page sends the `POST` that does, at once in a browser and with a button where JavaScript is off.
+   * `GET` and `POST /api/alerts/unsubscribe/one-click?token=` (the address in every email: `GET` shows one button
+     and deletes nothing, `POST` deletes the row at once); `GET` and `POST /api/alerts/unsubscribe?token=` (the
+     link of alert emails sent before December 25, 2026: deletes the row at once). A link whose subscription is
+     already gone says "This link is no longer in use".
    * `GET /api/alerts/status` (cached 5 minutes), `GET /api/alerts/replay/{event_id}`.
    * `GET /api/alerts/admin/summary` and `/admin/messages` with `Authorization: Bearer <ADMIN_TOKEN>`.
 9. **Alerts tab** (`frontend/src/components/alerts/`): status per ZIP, the sign-up form, and replay mode
@@ -92,8 +118,10 @@ written by a script from a JSON file. Anything that differs from the build spec 
 ### Privacy
 
 We keep an email address (encrypted with Fernet) and its peppered SHA-256 hash (to find duplicates), the ZIP
-codes and their labels, the language and level, the 18+ answer, two random tokens and timestamps. No names,
-street addresses, coordinates or health information. IP addresses are kept only as peppered hashes for the
+codes and their labels, the language and level, the 18+ answer, two random tokens and timestamps, and for each
+alert email which alert it was, when it was sent, whether it went out and Resend's id for it, so that nobody gets
+one twice or misses one. Unsubscribing cuts that record's link to the person. No names, street addresses,
+coordinates or health information. IP addresses are kept only as peppered hashes for the
 sign-up limit, blanked after about an hour (at the next sign-up the limits count after the hour, and by the
 hourly job); the time of each sign-up, with no IP or address, is kept for a day for the daily limit. The web
 server's access log has the confirm and unsubscribe tokens blanked out, and the hourly job's GitHub Actions
@@ -178,7 +206,7 @@ throwaway Postgres 16 service.
 | `ALERTS_API_BASE_URL` | Render, Actions | the backend, for confirm and unsubscribe links (`https://shared-skies-backend.onrender.com`); defaults to `PUBLIC_BASE_URL` |
 | `ALERTS_DRY_RUN` | Render, Actions | `true` (default): print emails instead of sending; sign-up stays closed |
 | `ALERTS_TEST_INBOX` | Render, Actions | with dry run off, the only address that gets email, and the only one that can sign up (with none set, nobody can) |
-| `ALERTS_SEND_TO_SUBSCRIBERS` | Render, Actions | `false` (default); `true` only after the authors approve sending to subscribers, which also opens sign-up to everyone |
+| `ALERTS_SEND_TO_SUBSCRIBERS` | Render, Actions | `false` (default); `true` only after the authors approve sending to subscribers (they did on December 24, 2026), which also opens sign-up to everyone |
 
 `EMAIL_ENCRYPTION_KEY` and `EMAIL_HASH_PEPPER` must be identical on Render and in GitHub Actions, or the job
 cannot read the addresses the API stored. Losing either makes the stored addresses unusable.
@@ -225,8 +253,18 @@ GitHub runs scheduled workflows only from the default branch.
    run the *Alerts hourly* workflow by hand with a ZIP code in `force_test_alert` and read the sample email it
    prints in the job log (sign-up is closed in dry run, so the hourly runs have nobody to email); then
    `ALERTS_DRY_RUN=false` with `ALERTS_TEST_INBOX` set (only that inbox gets email, and only that address can
-   sign up); then, only after the authors approve, `ALERTS_SEND_TO_SUBSCRIBERS=true` (sign-up opens to
-   everyone).
+   sign up); then, only after the authors approve and with `ALERTS_FROM_EMAIL` at the verified domain,
+   `ALERTS_SEND_TO_SUBSCRIBERS=true` (sign-up opens to everyone): GitHub first, then Render, so that nobody can
+   sign up while the hourly job still holds their alerts back. With Resend's test sender (`@resend.dev`),
+   which reaches only the Resend account's own address, sign-up stays closed to everyone else.
+7. **Later changes.** A push to `main` updates the Alerts tab (Vercel) and the alert emails (the next hourly run)
+   by itself. The sign-up emails and limits, the confirm and unsubscribe pages and the replays come from Render,
+   so after a change to `api.py`, `config.py`, `email_render.py`, `emailer.py`, `crypto.py`, `db.py`,
+   `static/zip_index.json` or `replay/` start *Manual Deploy, Deploy latest commit* there too. *Restart service*
+   is not enough: it picks up neither new code nor new settings. (Render can also do this after every push:
+   *Settings*, *Auto-Deploy*, *On Commit*.)
+8. **Stopping email.** Set `ALERTS_DRY_RUN=true` on Render first (it closes sign-up), then in the GitHub Actions
+   variables (it stops the alert emails).
 
 ### Keeping it hourly
 
@@ -255,18 +293,19 @@ Render has `ALERTS_DRY_RUN=false` and `ALERTS_TEST_INBOX` set to an inbox you ca
    other address gets "Sign-up is not open yet", because email goes only to the test inbox). Do this soon after
    turning dry run off: other people's tries count toward the limits for all IPs together, so when many people
    have tried, the answer can be "Too many sign-ups right now" while they keep trying and for up to a day after.
-2. **Confirm (1 min).** The confirmation email arrives in the test inbox (both languages). Click the link: a
-   thank-you page.
+2. **Confirm (1 min).** The confirmation email arrives in the test inbox (both languages). Click the button: "Your
+   air alerts are on", with the ZIP codes.
 3. **Send the alert (2 min).** Either run the *Alerts hourly* workflow by hand with `force_test_alert` = 75212
    and the repository variable `ALERTS_DRY_RUN` set to `false`, or locally, with the same `DATABASE_URL`,
    `EMAIL_ENCRYPTION_KEY`, `EMAIL_HASH_PEPPER`, `RESEND_API_KEY`, `ALERTS_FROM_EMAIL`, `ALERTS_TEST_INBOX`,
    `PUBLIC_BASE_URL` and `ALERTS_API_BASE_URL` as on Render (without the last two the email's links point at
    `localhost`): `ALERTS_DRY_RUN=false python -m alerts.run_hourly --force-test-alert 75212`.
-4. **Receive (1 min).** The alert email arrives: subject "[Test] / [Prueba] Air alert for West Dallas / Alerta
-   del aire para West Dallas" (language Both, marked as a test), the English and Spanish sentences, EPA's
-   protective steps, the distance note (75212's nearest sensor is about 8 km away), the AQI colour bar, links
-   to the Alerts tab and the map, and the footer.
-5. **Unsubscribe (1 min).** Click *Unsubscribe* in that email: a page says you are unsubscribed.
+4. **Receive (1 min).** The alert email arrives: subject "[Test] / [Prueba] West Dallas: 60% chance of orange air
+   by ..." with a time about 3 hours ahead, both headlines and one button at the top, then the English and the
+   Spanish part, each with what to do, the sentences and the distance (75212's nearest sensor is about 5 miles
+   away). The button opens the Alerts tab on 75212.
+5. **Unsubscribe (1 min).** Click *Unsubscribe* in that email, then the button on the page: it says you are
+   unsubscribed.
 6. **Check the row is gone (2 min).** In the Supabase SQL editor run `select count(*) from subscriptions;`
    (0 if the test inbox was the only subscriber), or call
    `curl -H "Authorization: Bearer $ADMIN_TOKEN" $ALERTS_API_BASE_URL/api/alerts/admin/summary`.
@@ -274,21 +313,23 @@ Render has `ALERTS_DRY_RUN=false` and `ALERTS_TEST_INBOX` set to an inbox you ca
 
 ## Known limits
 
-* **Mail filters that open links.** Some school and work mail filters open every link in an email. The
-  unsubscribe link in an alert email's footer deletes the subscription at once (the spec's one-click rule), so
-  such a filter could unsubscribe a reader without their knowing. The `List-Unsubscribe` header points
-  elsewhere, to an address where opening the link deletes nothing (only the mail program's one-click `POST`
-  does), and it is the only unsubscribe address in the confirmation and "already signed up" emails, which
-  have no visible unsubscribe link for this reason. If subscribers report lost subscriptions, see item 39 of
-  `DIFFERENCES_FROM_SPEC.md`. The same kind of filter could also open the confirmation link (the spec's
-  `GET /confirm`), confirming a sign-up the person never clicked; every alert email still has the unsubscribe
-  link.
-* **Resend's free plan** sends at most 100 emails a day and 3,000 a month, sign-up emails included, and
-  then pauses sending. Every alert and every improving note is one email per subscriber, so with more than a
-  few dozen subscribers in alerting ZIP codes a bad air day could reach the daily limit.
+* **Mail filters that open links.** Some school and work mail filters open every link in an email. Opening an
+  unsubscribe link deletes nothing, and opening the confirmation link confirms nothing (item 39 of
+  `DIFFERENCES_FROM_SPEC.md`). But a filter that also runs the page's JavaScript, as a browser does, would send
+  the confirmation: every alert email has the unsubscribe link.
+* **Resend's free plan** sends at most 100 emails a day (the day starts at midnight UTC, 6 or 7 PM in Dallas) and
+  3,000 a month, sign-up emails included, and then sends nothing more. Every alert and every note that one is over
+  is one email per subscriber and ZIP code, so 17 subscribers with three ZIP codes each are 102 emails for one
+  alert across the county, more than a day's 100. Then the hourly run is marked failed and its log says
+  `daily_quota_exceeded`, and the next hours' runs try again: an alert while the air is bad, a note for 6 hours.
+* **An email twice, rarely.** An email counts as sent once Resend has said so and the database has recorded it. If
+  Resend's answer comes too late (after 15 seconds) or the database is cut off at that moment, that reader may get
+  the news again an hour later. Two runs at the same time could also both send. On GitHub the workflow's
+  `concurrency` group keeps runs apart, so do not run the job by hand against the live database.
 * **Shared networks.** The spec's limit of 5 sign-ups per IP per hour also counts everyone on one network: a
   school, library or event Wi-Fi usually shares one public IP, so only 5 people there can sign up each hour.
-  For a sign-up drive, raise `config.SIGNUPS_PER_IP_PER_HOUR` for the day, or have people use mobile data.
+  For a sign-up drive, raise `config.SIGNUPS_PER_IP_PER_HOUR` for the day (it needs a deploy on Render, when you
+  raise it and when you set it back), or have people use mobile data.
 * **The per-IP sign-up limit** trusts the first `X-Forwarded-For` address, which someone calling the backend
   directly can make up. The limits for the whole service (30 sign-ups an hour and 50 in any 24 hours, in `api.py`)
   hold sign-up emails (confirmations and "already signed up" emails together) to 50 in any 24 hours while the
@@ -302,9 +343,8 @@ Render has `ALERTS_DRY_RUN=false` and `ALERTS_TEST_INBOX` set to an inbox you ca
   coming and for up to a day after.
 * **Changing choices.** To change ZIP codes, language or level, a subscriber unsubscribes and signs up
   again: a sign-up with an address that is already confirmed changes nothing (item 35 of
-  `DIFFERENCES_FROM_SPEC.md`) and only sends the "already signed up" email, at most once an hour. A
-  subscriber who has had no alert email yet, and whose mail program shows no Unsubscribe button, has no
-  unsubscribe link until the first alert email.
+  `DIFFERENCES_FROM_SPEC.md`) and only sends the "already signed up" email, at most once a day, which links to
+  both steps.
 * **Public logs.** This repository is public, so the hourly job's logs are too. The job never prints an email
   address there, but anyone can read the hour's email counts and the alert emails it prints in dry run. The counts
   are the hour's totals, so in an hour when only one ZIP code alerts, they show how many of its subscribers got
@@ -318,12 +358,12 @@ Render has `ALERTS_DRY_RUN=false` and `ALERTS_TEST_INBOX` set to an inbox you ca
 
 ## Before launch: native Spanish speaker review
 
-A native speaker must review, word for word: the Spanish protective steps for orange, red and purple
-(`templates.py`, `STEPS`), the Spanish footer and distance note, every Spanish fallback template (`FALLBACK`),
-the Spanish subjects and level names, the Spanish confirmation and "already signed up" emails and pages
-(`email_render.py`, `api.py`), the Spanish strings of the Alerts tab (`frontend/src/i18n.js`), and a sample of
-AI-written Spanish sentences from `eval/message_test_log.jsonl`. AirNow's own Spanish wording, if it is
-published for these steps, should replace ours word for word.
+A native speaker must review, word for word: every Spanish text in `templates.py` (what to do at each level,
+the lines for asthma, heart disease and 911, the notes, the subjects, the fallback templates and the fixed
+sentences) and in `email_render.py` (the headlines, the buttons and the two sign-up emails), the Spanish pages in
+`api.py`, the Spanish strings of the Alerts tab (`frontend/src/i18n.js`), and a sample of AI-written Spanish
+sentences from `eval/message_test_log.jsonl`. EPA's Spanish guide is from 2016 and lacks the changes of its
+English guide of February 2025; when EPA updates it, its wording should replace ours.
 
 ## Files
 
