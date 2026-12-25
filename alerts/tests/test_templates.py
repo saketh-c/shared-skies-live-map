@@ -1,11 +1,13 @@
 """Tests for the fixed text and helpers in alerts/templates.py (spec Phase 3).
 
-The expected strings below are copied word for word from the spec
-(SHARED_SKIES_ALERTS_SPEC.md, Phase 3: "Protective steps", "Footer and
-notes" and "Fallback templates").
+The spec's own words are still the orange forecast template, copied below word for word
+(SHARED_SKIES_ALERTS_SPEC.md, Phase 3). EPA's protective steps, the footer and the distance note
+were shortened after the build (DIFFERENCES_FROM_SPEC.md); the health advice is written out below
+as people read it, so that no edit changes it unnoticed.
 """
 import json
 import math
+import re
 from datetime import datetime
 from pathlib import Path
 
@@ -19,73 +21,120 @@ EM_DASH = "\u2014"
 EN_DASH = "\u2013"
 
 # ── Copied from the spec, word for word ──────────────────────────────────────
-SPEC_STEPS = {
-    "orange": {
-        "en": "Sensitive groups include people with heart or lung disease, older adults, children and teenagers, minority populations, and outdoor workers. Sensitive groups: Make outdoor activities shorter and less intense. It's OK to be active outdoors, but take more breaks. Watch for symptoms such as coughing or shortness of breath. People with asthma: Follow your asthma action plan and keep quick relief medicine handy. People with heart disease: Symptoms such as palpitations, shortness of breath, or unusual fatigue may indicate a serious problem. If you have any of these, contact your health care provider.",
-        "es": "Los grupos sensibles incluyen a personas con enfermedades del corazón o de los pulmones, adultos mayores, niños y adolescentes, poblaciones minoritarias y personas que trabajan al aire libre. Grupos sensibles: hagan sus actividades al aire libre más cortas y menos intensas. Está bien estar activo al aire libre, pero tomen más descansos. Estén atentos a síntomas como tos o dificultad para respirar. Personas con asma: sigan su plan de acción para el asma y tengan a la mano su medicamento de alivio rápido. Personas con enfermedades del corazón: síntomas como palpitaciones, dificultad para respirar o cansancio fuera de lo común pueden indicar un problema grave. Si tiene alguno de estos síntomas, comuníquese con su proveedor de atención médica.",
-    },
-    "red": {
-        "en": "Sensitive groups: Avoid long or intense outdoor activities. Consider rescheduling or moving activities indoors. Everyone else: Reduce long or intense activities. Take more breaks during outdoor activities.",
-        "es": "Grupos sensibles: eviten las actividades largas o intensas al aire libre. Consideren cambiar el horario o hacer las actividades bajo techo. Todos los demás: reduzcan las actividades largas o intensas. Tomen más descansos durante las actividades al aire libre.",
-    },
-    "purple": {
-        "en": "Sensitive groups: Avoid all physical activity outdoors. Reschedule to a time when air quality is better or move activities indoors. Everyone else: Avoid long or intense activities. Consider rescheduling or moving activities indoors.",
-        "es": "Grupos sensibles: eviten toda actividad física al aire libre. Cambien el horario a un momento en que la calidad del aire sea mejor o hagan las actividades bajo techo. Todos los demás: eviten las actividades largas o intensas. Consideren cambiar el horario o hacer las actividades bajo techo.",
-    },
-}
-SPEC_FOOTER = {
-    "en": "Shared Skies Alerts is not a medical service and does not replace AirNow or your doctor. If someone has trouble breathing, call 911. Written with help from AI and checked by our code. Unsubscribe: {unsubscribe_link}",
-    "es": "Shared Skies Alerts no es un servicio médico y no reemplaza a AirNow ni a su médico. Si alguien tiene dificultad para respirar, llame al 911. Escrito con ayuda de IA y revisado por nuestro código. Cancelar suscripción: {unsubscribe_link}",
-}
-SPEC_DISTANCE_NOTE = {
-    "en": "The closest sensor is about {km} km away, so the air where you are may be different.",
-    "es": "El sensor más cercano está a unos {km} km, así que el aire donde usted está puede ser diferente.",
-}
 SPEC_ORANGE_FORECAST = {
     "en": "Air alert for {place}: there is a {chance} chance the air reaches orange, Unhealthy for Sensitive Groups, in the next {hours} hours.",
     "es": "Alerta del aire para {place}: hay un {chance} de probabilidad de que la calidad del aire llegue al nivel naranja, Insalubre para grupos sensibles, en las próximas {hours} horas.",
 }
 
 
-# ── Word for word ────────────────────────────────────────────────────────────
-@pytest.mark.parametrize("lang", ["en", "es"])
-@pytest.mark.parametrize("level", ["orange", "red", "purple"])
-def test_protective_steps_match_the_spec_word_for_word(level, lang):
-    assert T.STEPS[level][lang] == SPEC_STEPS[level][lang]
+# ── The health advice, as people read it ─────────────────────────────────────
+ADVICE = {
+    ("en", "orange"): ["Sensitive groups: shorter, easier activity outside, more breaks. Coughing? Slow down."],
+    ("en", "red"): [
+        "Most at risk: avoid long or intense activity outside. Consider another time or going inside.",
+        "Everyone else: cut back on long or intense activity outside, take more breaks."],
+    ("en", "purple"): [
+        "Most at risk: avoid all physical activity outside. Wait for better air or go inside.",
+        "Everyone else: avoid long or intense activity outside. Consider another time or going inside."],
+    ("en", "hazardous"): [
+        "Everyone: avoid all physical activity outside.",
+        "Most at risk: stay inside and keep activity low. Run an air cleaner if you have one. No candles or smoking "
+        "inside."],
+    ("es", "orange"): [
+        "Grupos sensibles: actividades más cortas y ligeras afuera, más descansos. Si tosen, bajen el ritmo."],
+    ("es", "red"): [
+        "Personas con mayor riesgo: eviten las actividades largas o intensas afuera. Consideren hacerlas en otro "
+        "momento o adentro.",
+        "Los demás: reduzcan las actividades largas o intensas afuera y tomen más descansos."],
+    ("es", "purple"): [
+        "Personas con mayor riesgo: eviten toda actividad física afuera. Esperen a que mejore el aire o háganla "
+        "adentro.",
+        "Los demás: eviten las actividades largas o intensas afuera. Consideren hacerlas en otro momento o adentro."],
+    ("es", "hazardous"): [
+        "Todos: eviten toda actividad física afuera.",
+        "Personas con mayor riesgo: quédense adentro y hagan poca actividad. Si tienen purificador de aire, úsenlo. No "
+        "prendan velas ni fumen adentro."],
+}
+CONDITIONS = {
+    "en": ["Asthma: follow your action plan, keep quick relief medicine handy.",
+           "Heart disease: palpitations, shortness of breath or unusual tiredness? Call your doctor."],
+    "es": ["Asma: siga su plan de acción y tenga a la mano su medicina de alivio rápido.",
+           "Enfermedad del corazón: ¿palpitaciones, falta de aire o cansancio inusual? Llame a su médico."],
+}
+# EPA's sensitive groups (its guide of February 2025).
+GROUPS = {
+    "en": ("children", "teens", "older adults", "pregnant women", "outdoor workers", "minority populations",
+           "heart", "lung disease"),
+    "es": ("niños", "adolescentes", "adultos mayores", "mujeres embarazadas", "trabajadores al aire libre",
+           "poblaciones minoritarias", "corazón", "pulmón"),
+}
+
+
+@pytest.mark.parametrize("lang, level", ADVICE)
+def test_the_advice_reads_as_reviewed(lang, level):
+    lines = T.ADVICE[lang][level]
+    assert [" ".join(filter(None, line[:3])) for line in lines] == ADVICE[(lang, level)]
+    # The people at risk are named once per level, by the line that speaks to them.
+    explained = [who for who, _, _, explain in lines if explain]
+    assert len(explained) == 1 and explained[0] not in ("Everyone:", "Everyone else:", "Todos:", "Los demás:")
 
 
 @pytest.mark.parametrize("lang", ["en", "es"])
-def test_footer_matches_the_spec_word_for_word(lang):
-    assert T.FOOTER[lang] == SPEC_FOOTER[lang]
+def test_the_lines_for_asthma_heart_disease_and_911_read_as_reviewed(lang):
+    assert [" ".join(line) for line in T.CONDITIONS[lang]] == CONDITIONS[lang]
+    assert T.CALL_911 == {"en": "Trouble breathing? Call 911.", "es": "¿Dificultad para respirar? Llame al 911."}
+
+
+def test_the_advice_once_the_air_is_better_reads_as_reviewed():
+    def lines(lang, category):
+        return [" ".join(filter(None, line)) for line in T.AFTER[lang][category]]
+    assert lines("en", "good") == ["Everyone can be active outside."]
+    assert lines("en", "moderate") == [
+        "Most people can be active outside.",
+        "Unusually sensitive? Take it easier and watch for coughing or shortness of breath."]
+    assert lines("es", "good") == ["Todos pueden hacer actividades afuera."]
+    assert lines("es", "moderate") == [
+        "La mayoría puede hacer actividades afuera.",
+        "¿Muy sensible al aire contaminado? Baje el ritmo y fíjese si tiene tos o le falta el aire."]
 
 
 @pytest.mark.parametrize("lang", ["en", "es"])
-def test_distance_note_matches_the_spec_word_for_word(lang):
-    assert T.DISTANCE_NOTE[lang] == SPEC_DISTANCE_NOTE[lang]
+def test_all_of_epas_sensitive_groups_are_named(lang):
+    assert [g for g in GROUPS[lang] if g not in T.GROUPS[lang].lower()] == []
 
 
+def test_every_level_has_advice_in_both_languages():
+    for lang in T.LANGS:
+        assert set(T.ADVICE[lang]) == {*T.LEVELS, "hazardous"}
+        assert set(T.AFTER[lang]) == {"good", "moderate"}
+    assert all(len(T.ADVICE["en"][level]) == len(T.ADVICE["es"][level]) for level in T.ADVICE["en"])
+
+
+def test_the_note_on_heat_is_for_the_hot_months():
+    assert T.HEAT_MONTHS == (5, 6, 7, 8, 9)
+
+
+# ── Copied from the spec ─────────────────────────────────────────────────────
 @pytest.mark.parametrize("lang", ["en", "es"])
 def test_orange_forecast_template_matches_the_spec_example(lang):
     assert T.FALLBACK[("forecast", "orange")][lang] == SPEC_ORANGE_FORECAST[lang]
 
 
-def test_only_the_three_levels_have_steps():
-    assert set(T.STEPS) == {"orange", "red", "purple"}
-    assert all(set(v) == {"en", "es"} for v in T.STEPS.values())
+def _advice_strings(lang):
+    """Every line of advice, note and small print in one language."""
+    out = [part for lines in T.ADVICE[lang].values() for who, what, instead, _ in lines for part in (who, what, instead)]
+    out += [part for lines in (T.CONDITIONS[lang], [T.HEAT[lang]], *T.AFTER[lang].values()) for line in lines for part in line]
+    out += [table[lang] for table in (T.GROUPS, T.CALL_911, T.NOT_MEDICAL, T.AI_NOTE, T.DISTANCE_NOTE)]
+    return [text for text in out if text]
 
 
 # ── No em dashes ─────────────────────────────────────────────────────────────
 def _template_strings():
-    for by_lang in T.STEPS.values():
-        yield from by_lang.values()
-    yield from T.FOOTER.values()
-    yield from T.DISTANCE_NOTE.values()
-    for by_lang in T.LEVEL_NAMES.values():
-        yield from by_lang.values()
-    for by_lang in T.FALLBACK.values():
-        yield from by_lang.values()
-    for by_lang in T.SUBJECTS.values():
-        yield from by_lang.values()
+    for lang in T.LANGS:
+        yield from _advice_strings(lang)
+    for table in (T.LEVEL_NAMES, T.FALLBACK, T.FIXED, T.SUBJECTS):
+        for by_lang in table.values():
+            yield from by_lang.values()
 
 
 def test_no_em_dash_in_any_template_string():
@@ -172,12 +221,12 @@ def test_every_fallback_passes_every_message_check_at_its_level(monkeypatch, kin
 
 
 def _fixed_text(lang):
-    """Every fixed text in one language: EPA's steps, the footer, the distance
-    note, the fallback templates, the subjects and the level names."""
-    out = [T.STEPS[level][lang] for level in T.LEVELS] + [T.FOOTER[lang], T.DISTANCE_NOTE[lang]]
-    for table in (T.FALLBACK, T.SUBJECTS, T.LEVEL_NAMES):
+    """Every fixed text in one language: the advice, the notes, the fallback templates, the fixed
+    sentences, the subjects and the level names."""
+    out = _advice_strings(lang)
+    for table in (T.FALLBACK, T.FIXED, T.SUBJECTS, T.LEVEL_NAMES):
         out += [by_lang[lang] for by_lang in table.values()]
-    return out
+    return [text.replace("{miles}", "") for text in out]          # "miles" is also Spanish for thousands
 
 
 @pytest.mark.parametrize("text", _fixed_text("es"), ids=lambda t: t[:30])
@@ -222,9 +271,12 @@ def test_format_hour(hour, en, es):
     assert T.format_hour(t, "es") == es
 
 
-@pytest.mark.parametrize("km,expected", [(0.3, "1"), (2.4, "2"), (2.5, "3"), (7.93, "8"), (10.49, "10")])
-def test_format_km_whole_kilometres_at_least_1(km, expected):
-    assert T.format_km(km) == expected
+@pytest.mark.parametrize("km,en,es", [
+    (0.3, "1 mile", "1 milla"), (2.41, "1 mile", "1 milla"), (2.42, "2 miles", "2 millas"),
+    (7.93, "5 miles", "5 millas"), (8.05, "5 miles", "5 millas"), (16.1, "10 miles", "10 millas"),
+])
+def test_format_miles_whole_miles_at_least_1(km, en, es):
+    assert T.format_miles(km, "en") == en and T.format_miles(km, "es") == es
 
 
 def test_placeholders_in():
@@ -262,52 +314,63 @@ def test_fill_does_not_treat_a_m_p_m_as_a_sentence_end():
     assert out == "Desde las 4 p. m. el aire mejora."
 
 
-# ── compose: order and the distance note rule ────────────────────────────────
-LINK = "https://example.org/api/alerts/unsubscribe?token=abc"
-
-
-@pytest.mark.parametrize("lang", ["en", "es"])
-def test_compose_order_core_steps_distance_note_footer(lang):
-    out = T.compose("Core sentence.", lang, "forecast", "orange", LINK, distance_km=7.93)
-    assert out.split("\n\n") == [
-        "Core sentence.",
-        T.STEPS["orange"][lang],
-        T.DISTANCE_NOTE[lang].format(km="8"),
-        T.FOOTER[lang].format(unsubscribe_link=LINK),
-    ]
-    assert "{unsubscribe_link}" not in out and "{km}" not in out
-
-
-@pytest.mark.parametrize("level", ["orange", "red", "purple"])
-def test_compose_uses_the_steps_for_the_level(level):
-    out = T.compose("Core.", "en", "sensor_first", level, LINK)
-    assert out.split("\n\n")[1] == T.STEPS[level]["en"]
-
-
+# ── The distance note, the fixed sentences and the subjects ──────────────────
 @pytest.mark.parametrize("km,note", [(None, False), (0.4, False), (1.99, False), (2.0, False),
-                                     (2.01, True), (7.93, True)])
+                                     (2.01, True), (7.93, True), (float("nan"), False)])
 def test_distance_note_only_when_the_nearest_sensor_is_more_than_2_km_away(km, note):
     assert C.DISTANCE_NOTE_KM == 2.0
-    out = T.compose("Core.", "en", "forecast", "orange", LINK, distance_km=km)
-    assert ("The closest sensor is about" in out) is note
-    assert len(out.split("\n\n")) == (4 if note else 3)
+    assert (T.distance_note(km, "en") is not None) is note
 
 
-def test_improving_note_has_no_steps_but_keeps_the_note_and_footer():
-    out = T.compose("Core.", "es", "improving", "orange", LINK, distance_km=5.0)
-    assert out.split("\n\n") == ["Core.", T.DISTANCE_NOTE["es"].format(km="5"),
-                                 T.FOOTER["es"].format(unsubscribe_link=LINK)]
+def test_the_distance_note_says_why_it_matters():
+    assert T.distance_note(7.93, "en") == "Closest sensor: 5 miles away, so your air may differ."
+    assert T.distance_note(7.93, "es") == "Sensor más cercano: a 5 millas, así que su aire puede ser diferente."
 
 
-def test_compose_strips_the_core():
-    out = T.compose("  Core.  \n", "en", "improving", "orange", LINK)
-    assert out.startswith("Core.\n\n")
+@pytest.mark.parametrize("reached, key, en, es", [
+    (False, "not_reached", "The air in ZIP 75052 did not reach orange.",
+     "El aire en el código postal 75052 no llegó al nivel naranja."),
+    (None, "below_orange", "The air in ZIP 75052 is below orange.",
+     "El aire en el código postal 75052 está por debajo del nivel naranja."),
+])
+def test_an_alert_that_ends_without_orange_air_has_its_own_sentence(reached, key, en, es):
+    assert T.not_reached(reached) == key
+    assert T.fill(T.FIXED[key]["en"], {"place": "ZIP 75052"}, "en") == en
+    assert T.fill(T.FIXED[key]["es"], {"place": "el código postal 75052"}, "es") == es
 
 
-def test_subjects():
-    assert T.subject("forecast", "West Dallas", "en") == "Air alert for West Dallas"
-    assert T.subject("sensor_first", "West Dallas", "es") == "Alerta del aire para West Dallas"
-    assert T.subject("improving", "el código postal 75216", "es") == "Actualización del aire para el código postal 75216"
+@pytest.mark.parametrize("lang, text, expected", [
+    ("en", "A nearby sensor shows the air is orange. Go inside if a nearby sensor shows red.",
+     "The closest sensor shows the air is orange. Go inside if the closest sensor shows red."),
+    ("es", "Un sensor cercano muestra aire naranja. Según un sensor cercano, el aire empeoró.",
+     "El sensor más cercano muestra aire naranja. Según el sensor más cercano, el aire empeoró."),
+    ("es", "Los datos de un sensor cercano. De acuerdo a un sensor cercano, mejora.",
+     "Los datos del sensor más cercano. De acuerdo al sensor más cercano, mejora."),
+    ("en", "Two nearby sensors agree.", "Two nearby sensors agree."),
+    ("es", "Dos sensores cercanos coinciden.", "Dos sensores cercanos coinciden."),
+])
+def test_a_sensor_miles_away_is_the_closest_one_not_a_nearby_one(lang, text, expected):
+    assert T.closest_sensor(text, lang) == expected
+
+
+def test_no_saved_message_or_fixed_text_still_calls_a_far_sensor_nearby():
+    """Every sentence the model really wrote in the 200-message test, and every fixed one."""
+    texts = [(lang, t[lang]) for table in (T.FALLBACK, T.FIXED) for t in table.values() for lang in T.LANGS]
+    for line in (C.EVAL / "message_test_log.jsonl").read_text(encoding="utf-8").splitlines():
+        row = json.loads(line)
+        texts += [(lang, row[lang]) for lang in T.LANGS if row.get(lang)]
+    changed = 0
+    for lang, text in texts:
+        out = T.closest_sensor(text, lang)
+        assert not re.search(r"nearby sensor\b|sensor cercano\b", out, re.I), out
+        assert not re.search(r"\b(de|a) el sensor\b|\b(the|el) (the|el)\b", out, re.I), out
+        changed += out != text
+    assert changed > 50
+
+
+def test_every_fixed_sentence_needs_only_the_place():
+    for by_lang in T.FIXED.values():
+        assert [T.placeholders_in(by_lang[lang]) for lang in T.LANGS] == [["place"], ["place"]]
 
 
 @pytest.mark.parametrize("nowcast,level", [

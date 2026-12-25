@@ -36,8 +36,9 @@ How one alert message is made:
    minutes in all, or once the run reaches its own time limit (the guard's
    deadline, 11 minutes after the hourly run started), the rest of the run
    uses the templates without calling (reason "api_skipped:...").
-6. Code fills the placeholders. `templates.compose` later appends EPA's steps
-   and the footer word for word.
+6. Code fills the placeholders. A forecast that says "in {hours} hours" first
+   becomes "in the next {hours} hours" (`_as_window`). `email_render` shows the
+   filled sentences word for word and adds everything else in the email.
 7. Every attempt is passed to `log(row)` with the alert_messages columns.
 
 The anthropic SDK, textstat and NLTK are imported only inside the functions
@@ -1082,6 +1083,34 @@ def _tidy(text: str, lang: str) -> str:
     return text
 
 
+# "in {hours} hours", "in about {hours} hours", "in {hours} hours from now"; "en / dentro de / en unas
+# {hours} horas", "en {hours} horas más".
+_IN_HOURS = {
+    "en": (re.compile(r"\b(i)n (?:about |around |roughly )?\{hours\} hours\b(?: from now|['’] time)?",
+                      re.IGNORECASE),
+           "n the next {hours} hours"),
+    "es": (re.compile(r"\b(e|d)(?:n|entro de) (?:unas |cerca de |aproximadamente )?\{hours\} horas\b"
+                      r"(?: más(?! o menos)| (?:a partir|después) de ahora| desde ahora)?", re.IGNORECASE),
+           "n las próximas {hours} horas"),
+}
+
+
+def _as_window(core: dict, kind: str, vals: dict, level: str) -> dict:
+    """A forecast's sentences with its time as a window: "in 3 hours" and, more so, "en 3 horas" or
+    "dentro de 3 horas" read as three hours from now, but the forecast is for any of the next three.
+    The new words pass the same checks as the model's own; if they do not (a sentence at the length
+    or reading limit), the model's stay."""
+    if kind != "forecast":
+        return core
+    out = {}
+    for lang, (pattern, window) in _IN_HOURS.items():
+        first = {"en": "i", "es": "e"}[lang]
+        out[lang] = pattern.sub(lambda m: (first.upper() if m.group(1).isupper() else first) + window, core[lang])
+    if out == core or not check(json.dumps(out), kind, vals, level)[0]:
+        return core
+    return out
+
+
 def _template_level(level: str) -> str:
     """Improving notes share one template; any alert level finds it."""
     return level if level in templates.LEVELS else "orange"
@@ -1090,13 +1119,13 @@ def _template_level(level: str) -> str:
 def generate(place_label: str, place_label_es: str, level: str, kind: str, trend: str,
              values: dict, client: Any = None, log: Optional[Callable[[dict], Any]] = None,
              zip_code: Optional[str] = None, alert_id: Optional[int] = None,
-             guard: Optional[CallGuard] = None) -> dict:
+             guard: Optional[CallGuard] = None, far: bool = False) -> dict:
     """Write one message (both languages, one model call) and check it.
 
     Returns {"en": filled core text, "es": filled core text, "used": "ai" or
     "template", "passed": bool, "reasons": [...], "raw": Claude's raw reply or
-    None, "model": model id}. The core text still needs `templates.compose`
-    (EPA's steps, distance note, footer). `level` is the alert's level; for an
+    None, "model": model id}. `email_render.alert_email` puts the core text into
+    the email. `level` is the alert's level; for an
     improving note, the episode's level (or "improving"). The checks get it
     too (`check`).
 
@@ -1117,6 +1146,9 @@ def generate(place_label: str, place_label_es: str, level: str, kind: str, trend
     does reaching its time budget or its deadline. Without a guard, every
     call is made, and without an injected client each call builds a new
     client with the SDK's default retries.
+
+    `far` is for a ZIP whose only sensor is more than 2 km away: the text then says "the closest
+    sensor" where it says "a nearby sensor" (templates.closest_sensor).
 
     `log(row)` is called once with the alert_messages columns; an error inside
     `log` is reported on stderr and does not stop the alert.
@@ -1189,13 +1221,15 @@ def generate(place_label: str, place_label_es: str, level: str, kind: str, trend
                 reasons.insert(0, f"stop_reason:{stop}")
 
     if passed and parsed:
-        core = parsed
+        core = _as_window(parsed, kind, vals, level)
         used = "ai"
     else:
         core = template
         used = "template"
     en = _tidy(templates.fill(core["en"], vals["en"], "en"), "en")
     es = _tidy(templates.fill(core["es"], vals["es"], "es"), "es")
+    if far:
+        en, es = templates.closest_sensor(en, "en"), templates.closest_sensor(es, "es")
 
     if log is not None:
         row = {"zip": zip_code, "level": level, "kind": kind, "model": served, "inputs": inputs,

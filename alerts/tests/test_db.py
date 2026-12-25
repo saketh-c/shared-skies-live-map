@@ -306,8 +306,8 @@ def test_log_message_round_trip(database):
 
 
 def test_record_send_once_per_alert_and_subscriber(database):
-    assert database.record_send(1, 7, "en", "dry_run") is True
-    assert database.record_send(1, 7, "en", "sent", "re_1") is False           # already recorded
+    assert database.record_send(1, 7, "en", "sent", "re_1") is True
+    assert database.record_send(1, 7, "en", "sent", "re_9") is False           # already recorded
     assert database.record_send(1, 8, "both", "sent", "re_2") is True
     assert database.record_send(2, 7, "es", "blocked_not_test_inbox") is True
     assert database.record_send(3, None, "en", "dry_run") is True              # demo sends: no subscriber
@@ -315,7 +315,64 @@ def test_record_send_once_per_alert_and_subscriber(database):
     with pytest.raises(ValueError, match="unknown send status"):
         database.record_send(4, 7, "en", "bounced")
     rows = database._all("SELECT * FROM sends ORDER BY id")
-    assert rows[0]["status"] == "dry_run" and rows[1]["provider_id"] == "re_2"
+    assert [r["provider_id"] for r in rows] == ["re_1", "re_2", None, None, None]
+
+
+def test_a_send_that_failed_is_replaced_by_the_next_try(database):
+    assert database.record_send(1, 7, "en", "error") is True
+    assert database.record_send(1, 7, "en", "error") is True                   # failed again
+    assert database.record_send(1, 7, "es", "sent", "re_1") is True            # sent an hour later
+    assert database.record_send(1, 7, "en", "error") is False                  # it went out: this stays
+    [row] = database._all("SELECT * FROM sends")
+    assert (row["status"], row["provider_id"], row["language"]) == ("sent", "re_1", "es")
+
+
+def test_the_email_that_told_a_reader_most_is_the_one_on_record(database):
+    def row():
+        [r] = database._all("SELECT * FROM sends")
+        return r["status"], r["severity"], r["provider_id"]
+    assert database.record_send(1, 7, "en", "sent", "re_1", 1) is True         # orange now
+    assert database.record_send(1, 7, "en", "sent", "re_2", 1) is False
+    assert database.record_send(1, 7, "en", "sent", "re_3", 0) is False        # a chance says less
+    assert database.record_send(1, 7, "en", "error", None, 2) is False         # red, but it did not go out
+    assert row() == ("sent", 1, "re_1")
+    assert database.record_send(1, 7, "en", "sent", "re_4", 2) is True
+    assert row() == ("sent", 2, "re_4")
+    # One that was only printed or held back gives way to one that went out, whatever it said.
+    database._execute("UPDATE sends SET status = 'blocked_not_test_inbox', severity = 3")
+    assert database.record_send(1, 7, "en", "sent", "re_5", 1) is True
+    assert row() == ("sent", 1, "re_5")
+
+
+def test_told_lists_who_got_an_email_that_said_the_air_is_this_bad(database):
+    hour = 1_766_300_400
+    old = database.insert_alert("75212", "orange", hour - 5 * 3600, "forecast", {})
+    now = database.insert_alert("75212", "red", hour, "sensor_first", {})
+    note = database.insert_alert("75212", "improving", hour, "improving", {})
+    other = database.insert_alert("75216", "red", hour, "sensor_first", {})
+    for alert, sub, status, severity in (
+            (old, 1, "sent", 0), (now, 2, "sent", 2), (now, 3, "dry_run", 2), (now, 4, "blocked_not_test_inbox", 2),
+            (now, 5, "error", 2), (now, None, "sent", 2), (now, 6, "sent", 1), (now, 7, "sent", None),
+            (note, 8, "sent", None), (other, 9, "sent", 2)):
+        database.record_send(alert, sub, "en", status, severity=severity)
+    assert database.told("75212", old) == {1, 2, 6, 7}                         # 5 failed; 8 got the note; 9 is elsewhere
+    assert database.told("75212", now) == {2, 6, 7}
+    assert database.told("75212", old, 1) == {2, 6, 7}                         # 1 was only told of a chance
+    assert database.told("75212", old, 2) == {2, 7}                            # 7: a row from before severities
+    assert database.told("75212", old, 2, ("sent", "dry_run", "blocked_not_test_inbox")) == {2, 3, 4, 7}
+    assert database.told("75212", note + 1) == database.told("75001", 0) == set()
+    assert database.sent_to(now) == {2, 6, 7} and database.sent_to(note) == {8}
+    assert database.sent_to(now, ("dry_run",)) == {3}
+
+
+def test_init_adds_the_severity_to_a_table_made_by_an_older_version(database):
+    database.record_send(1, 7, "en", "sent", "re_1")
+    database._execute("ALTER TABLE sends DROP COLUMN severity")
+    assert "severity" not in database._all("SELECT * FROM sends")[0]
+    for _ in range(2):
+        database.init()
+        assert database._all("SELECT * FROM sends")[0]["severity"] is None
+    assert database.record_send(2, 7, "en", "sent", "re_2", 1) is True
 
 
 def test_alert_status_upsert_and_read_all(database):
@@ -357,6 +414,9 @@ def test_subscription_lifecycle(database):
     with pytest.raises(ValueError, match="unknown subscriptions columns"):
         database.update_subscription(sub_id, {"name": "Jo"})
 
+    assert database.get_subscription_by_confirm_token("confirm-h1")["confirmed"] is False     # reading confirms nothing
+    assert database.get_subscription_by_confirm_token("unknown") is None
+    assert database.get_subscription_by_confirm_token("") is None
     confirmed = database.confirm_subscription("confirm-h1")
     assert confirmed["id"] == sub_id and confirmed["confirmed"] is True and confirmed["confirmed_at"]
     again = database.confirm_subscription("confirm-h1")
@@ -492,18 +552,21 @@ def test_signup_records_keep_their_hash_and_row_to_the_second(database, pruned_b
     assert database.count_all_signup_attempts(now - day) == len(expected)
 
 
-def test_reopen_confirmation_only_for_the_same_unconfirmed_link(database):
-    database.add_subscription(_sub("h1", updated_at="2026-12-21T05:00:00Z"))
-    database.add_subscription(_sub("h2", updated_at="2026-12-21T05:00:00Z", confirmed=True))
-    token = database.get_subscription_by_hash("h1")["confirm_token"]
+def test_the_wait_is_lifted_only_for_the_email_that_failed(database):
+    noted = "2026-12-21T05:00:00Z"
+    database.add_subscription(_sub("h1", updated_at=noted))
+    database.add_subscription(_sub("h2", updated_at=noted, confirmed=True))
     earlier = datetime(2026, 12, 21, 4, 0, tzinfo=timezone.utc)
-    assert database.reopen_confirmation("h1", "some-other-token", earlier) is False   # a newer link went out
-    assert database.get_subscription_by_hash("h1")["updated_at"] == "2026-12-21T05:00:00Z"
-    assert database.reopen_confirmation("h1", token, earlier) is True
-    assert database.get_subscription_by_hash("h1")["updated_at"] == "2026-12-21T04:00:00Z"
-    confirmed_token = database.get_subscription_by_hash("h2")["confirm_token"]
-    assert database.reopen_confirmation("h2", confirmed_token, earlier) is False      # already confirmed
-    assert database.reopen_confirmation("", token, earlier) is False
+    times = lambda: [database.get_subscription_by_hash(h)["updated_at"] for h in ("h1", "h2")]
+    assert database.lift_signup_wait("unsub-h1", "some-other-token", earlier) is False   # a newer link went out
+    assert database.lift_signup_wait("unsub-h2", "confirm-h2", earlier) is False         # confirmed meanwhile
+    assert database.lift_signup_wait("unsub-h1", None, earlier) is False                 # a notice, but not confirmed
+    assert database.lift_signup_wait("", "confirm-h1", earlier) is False
+    assert times() == [noted, noted]
+    assert database.lift_signup_wait("unsub-h1", "confirm-h1", earlier) is True
+    assert times() == ["2026-12-21T04:00:00Z", noted]
+    assert database.lift_signup_wait("unsub-h2", None, earlier) is True                  # its notice failed
+    assert times() == ["2026-12-21T04:00:00Z", "2026-12-21T04:00:00Z"]
 
 
 def test_prune_forecasts_keeps_ninety_days(database):

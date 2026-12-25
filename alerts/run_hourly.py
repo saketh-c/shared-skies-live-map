@@ -34,11 +34,21 @@ Each run:
     level 1 (orange) if any sensor's probability >= the threshold or any
     NowCast >= 35.5; level 2 (red, or purple at 125.5) if any NowCast >= 55.5
     (the sensor-first rule only, see DIFFERENCES_FROM_SPEC.md). The highest
-    level that fires and is out of cooldown is sent.
- 5. Cooldown: one alert per ZIP and level every 6 hours (a red or purple alert
-    also counts for orange). After an alert, one "air is improving" note once
-    every fresh sensor of the ZIP has stayed below 35.5 for 2 straight hours.
- 6. Idempotent: the key (zip, level, hour) is unique, so a rerun never sends twice.
+    level that fires is sent, unless the pause (5) holds it back. The ZIP codes
+    with the worst air come first (urgency).
+ 5. The pause: after an alert, the ZIP's next one waits 6 hours, unless the air
+    is worse than that alert said (orange now after only a chance of it, then
+    red, purple, Hazardous), or a sensor shows bad air after the note that the
+    alert is over (pause). During the pause, the air now still goes to each
+    subscriber whose emails so far said less than that: one failed, or went out
+    in a milder hour, or they confirmed after it. After an alert, one note that
+    it is over ("improving"), to those who were sent an alert, once every fresh
+    sensor of the ZIP has stayed below 35.5 for 2 straight hours.
+ 6. Idempotent: the key (zip, level, hour) is unique, and an email that went out
+    is never sent again. One that failed is tried again by a second run of the
+    hour and by the next hours' runs: an alert while it is open, the note that
+    it is over for NOTE_TRIES_H hours. (Two runs at the same time could both
+    send: the workflow's concurrency group keeps them apart.)
  7. Messages (alerts.messages) once per ZIP and level, both languages; emails
     (alerts.emailer) only to confirmed subscribers of that ZIP and level, and
     only as config allows (dry run by default; then the test inbox only).
@@ -57,10 +67,10 @@ Each run:
     current readings, else "No current data". Inside a ZIP, an email that
     cannot be prepared or sent does not stop the others: it is recorded in
     `sends` with status "error" and counted as failed in the done line (one
-    that raised is also logged, by ZIP code and exception name), and the ZIP
-    is not listed as failed for it. A send that cannot be recorded, or a
-    message log row that cannot be written, does not stop the emails either,
-    but then the ZIP is listed as failed. A ZIP listed as failed makes the run
+    that raised is also logged, by ZIP code and exception name), the ZIP is
+    not listed as failed for it, and the run exits with code 1. A send that
+    cannot be recorded, or a message log row that cannot be written, does not
+    stop the emails either, but then the ZIP is listed as failed. A ZIP listed as failed makes the run
     exit with code 1, so GitHub marks it failed. A failure before the ZIP loop
     (static files, database, forecast) stops the run; once the database is
     open and its tables are made, the housekeeping below still runs first.
@@ -115,6 +125,7 @@ from .emailer import in_github_actions
 from .templates import level_for_nowcast
 
 FETCH_HOURS = 14            # NowCast and lags need 12 hours; one more for the 1-hour change and slack
+NOTE_TRIES_H = 6            # for so many hours a note that an alert is over is sent to those whose email failed
 # The hourly PurpleAir fetch starts no new sensor after FETCH_BUDGET_S. Each request waits at most
 # FETCH_TIMEOUT_S for an answer and is not tried again after a timeout; a 429 or 5xx answer, or a
 # network error other than a timeout, is tried twice more, after FETCH_RETRY_DELAYS (the history
@@ -133,7 +144,7 @@ SEND_BUDGET_S = 300
 RUN_BUDGET_S = 660
 FORECAST_KEEP_DAYS = 90     # forecasts older than this are deleted, so the table stays small
 SAMPLE_PROB = 0.6           # the chance shown in a --force-test-alert sample (marked [Test])
-LEVEL_NUM = {"orange": 1, "red": 2, "purple": 2}
+SEVERITY = {"orange": 1, "red": 2, "purple": 3}     # the alert levels; severity() adds Hazardous air
 ZIP_RE = re.compile(r"^\d{5}$")
 EMAIL_STATUSES = ("dry_run", "sent", "blocked_not_test_inbox", "error")   # what alerts.emailer.send returns
 
@@ -443,10 +454,66 @@ def decide(st: dict, threshold: float) -> dict | None:
     return None
 
 
-def in_cooldown(db, zip_code: str, level: str, t_now: int) -> bool:
-    levels = ("orange", "red", "purple") if LEVEL_NUM[level] == 1 else ("red", "purple")
-    last = db.last_alert(zip_code, levels)
-    return last is not None and t_now - int(last["hour_utc"]) < C.COOLDOWN_H * 3600
+def severity(level: str, kind: str, nowcast: float | None) -> int:
+    """How bad an alert says the air is: 0 a chance of orange (a forecast), 1 orange now, 2 red,
+    3 purple, and 4 Hazardous (a purple alert whose NowCast is 225.5 or more: the email has its own
+    words for it)."""
+    if kind == "forecast":
+        return 0
+    if level == "purple" and nowcast is not None and category(nowcast)["key"] == "hazardous":
+        return 4
+    return SEVERITY[level]
+
+
+def pause(db, zip_code: str, d: dict, mine: int, t_now: int) -> tuple[bool, list[dict]]:
+    """(held, open): whether the 6-hour pause holds back the alert `d` (from decide), whose severity
+    is `mine`, and the ZIP's alerts of the last COOLDOWN_H hours that are still open, oldest first.
+
+    An alert is held back while one that said the air is at least as bad is less than COOLDOWN_H
+    hours old. So air that has got worse is never held back, and neither is orange air after an email
+    that only gave a chance of it. Nor is bad air that a sensor shows after the note that the alert is
+    over, which closes the alerts before it: the last thing their readers were told is that they can
+    be active outside. (A forecast still waits for them.)"""
+    rows = db.alerts_since(zip_code, t_now - (C.COOLDOWN_H - 1) * 3600)
+    after_note = 1 + max((i for i, r in enumerate(rows) if r["level"] == "improving"), default=-1)
+    still_open = rows[after_note:]
+    counted = still_open if d["kind"] == "sensor_first" else [r for r in rows if r["level"] in SEVERITY]
+    return any(severity(r["level"], r["kind"], (r["trigger"] or {}).get("nowcast_max")) >= mine
+               for r in counted), still_open
+
+
+def counts_as_told() -> tuple[str, ...]:
+    """The send statuses after which a reader has been told. While email is off (dry run) or goes only
+    to the test inbox, printed and held-back emails count too, so the hours pass as they would with
+    email on. Once it is on, only an email that went out counts: whoever's was printed or held back
+    gets the air now."""
+    if C.dry_run():
+        return ("sent", "dry_run", "blocked_not_test_inbox")
+    return ("sent",) if C.send_to_subscribers() else ("sent", "blocked_not_test_inbox")
+
+
+def open_alert(db, zip_code: str) -> dict | None:
+    """The ZIP's last alert, or None if it has had none or a note said since then that it is over."""
+    last = db.last_alert(zip_code, (*SEVERITY, "improving"))
+    return last if last and last["level"] != "improving" else None
+
+
+def _later(a: dict, b: dict) -> bool:
+    """Whether alert row a came after row b: a rerun can add both in the same hour."""
+    return (a["hour_utc"], a["id"]) > (b["hour_utc"], b["id"])
+
+
+def urgency(z: dict, fc: dict) -> int:
+    """The place of a ZIP in the hour's order (lowest first): the worst air first, then forecasts, then
+    everything else. Resend's free plan takes 100 emails a day, so if they run out, it is the notes
+    and the forecasts that wait. Never raises: a ZIP that cannot be judged goes last and fails in
+    its own turn."""
+    try:
+        st = zip_state(z, fc)
+        d = decide(st, fc["threshold"])
+        return -1 - severity(d["level"], d["kind"], st["nowcast_max"]) if d else 0
+    except Exception:
+        return 0
 
 
 def improving_due(db, zip_code: str, st: dict, t_now: int) -> dict | None:
@@ -454,11 +521,8 @@ def improving_due(db, zip_code: str, st: dict, t_now: int) -> dict | None:
     stayed below 35.5 for the last 2 hours (both after the last alert). The episode
     is every alert since the ZIP's last improving note (all of its alerts if it has
     had none), however long ago it began; the note goes out at its highest level."""
-    last = db.last_alert(zip_code, ("orange", "red", "purple"))
+    last = open_alert(db, zip_code)
     if last is None:
-        return None
-    since_alert = db.alerts_since(zip_code, int(last["hour_utc"]))
-    if any(r["level"] == "improving" for r in since_alert):
         return None
     if t_now - C.IMPROVING_H * 3600 < int(last["hour_utc"]):
         return None
@@ -469,12 +533,43 @@ def improving_due(db, zip_code: str, st: dict, t_now: int) -> dict | None:
     # The episode: every alert after the ZIP's last improving note, with no time limit, so a
     # purple alert days before the last orange one still sets the level.
     note = db.last_alert(zip_code, ("improving",))
-    episode = db.alerts_since(zip_code, int(note["hour_utc"]) + 1 if note else 0)
-    levels = {r["level"] for r in episode if r["level"] in LEVEL_NUM}
+    alerts = [r for r in db.alerts_since(zip_code, int(note["hour_utc"]) if note else 0)
+              if r["level"] in SEVERITY and (note is None or _later(r, note))]
+    levels = {r["level"] for r in alerts}
     top = "purple" if "purple" in levels else ("red" if "red" in levels else "orange")
     # Readings are stamped at the end of their hour (as in active_alert and last_update_utc):
     # the first of the two clean hours, t_now - 1h, was reported at t_now.
-    return {"level": top, "since_utc": t_now}
+    return {"level": top, "since_utc": t_now, "first_hour_utc": int(alerts[0]["hour_utc"]),
+            "first_id": int(alerts[0]["id"]), "sensor_first": any(r["kind"] == "sensor_first" for r in alerts)}
+
+
+def note_to_send(db, zip_code: str, t_now: int) -> dict | None:
+    """The note that the ZIP's alert is over, if it is from this hour, or from the last NOTE_TRIES_H
+    hours and no alert came after it: then some of its emails may have failed."""
+    last = db.last_alert(zip_code, (*SEVERITY, "improving"))
+    if last is None or last["level"] != "improving" or int(last["hour_utc"]) < t_now - NOTE_TRIES_H * 3600:
+        return None
+    return last if (last["trigger"] or {}).get("first_id") else None      # not a note of the version before
+
+
+def reached_orange(z: dict, fc: dict, imp: dict, t_now: int) -> bool | None:
+    """Whether the air really was orange during the episode that improving_due wants to close: a
+    sensor-first alert says so, and so does a NowCast of 35.5 or more in any hour after the first
+    alert (one that no run saw at the time records no alert). False when every sensor that was
+    current at the first alert has a NowCast below that in each of those hours; None when it cannot
+    be told, because one is missing (the sensor that caused the alert may be the one that stopped)
+    or the episode is older than the run's FETCH_HOURS."""
+    if imp["sensor_first"]:
+        return True
+    t_s, first = [int(t.timestamp()) for t in fc["times"]], imp["first_hour_utc"]
+    cols = [fc["col"][s] for s in zip_sensors(z) if s in fc["col"]]
+    nowcast = fc["nowcast"][np.ix_([i for i, t in enumerate(t_s) if first < t <= t_now], cols)]
+    if (nowcast[np.isfinite(nowcast)] >= C.LEVEL1).any():
+        return True
+    if first not in t_s:
+        return None
+    current = fc["fresh"][t_s.index(first), cols]
+    return False if current.any() and np.isfinite(nowcast[:, current]).all() else None
 
 
 # ── Sending ──────────────────────────────────────────────────────────────────
@@ -551,8 +646,19 @@ _send_clock = time.monotonic   # times the sends a SendGuard counts and its dead
 
 def send_alert(db, alert_id: int | None, zip_code: str, z: dict, level: str, kind: str, st: dict,
                subs: list[dict], since_utc: int | None = None, test_to: str | None = None,
-               counts: dict | None = None, guard=None, send_guard: SendGuard | None = None) -> dict:
+               counts: dict | None = None, guard=None, send_guard: SendGuard | None = None, *,
+               as_of_utc: int, reached: bool | None = True, refused: dict | None = None) -> dict:
     """Write the message once (both languages) and email each recipient.
+
+    `as_of_utc` is the end of the run's hour, the time of its NowCasts. The email gives it as a clock
+    time, and for a forecast the end of the forecast window (config.HORIZON_H hours later): someone
+    who opens the email hours later could not tell which "next 3 hours" it means.
+
+    `reached` is for an improving note: whether the air really was orange since the alert
+    (reached_orange). The model only knows "the air has gone back below orange", which is untrue
+    when a forecast did not come true. So for False, and for None (some readings are missing), a
+    fixed sentence is used and no call is made; the same for Hazardous air, a level the model is
+    not told about.
 
     `guard` is the run's messages.CallGuard (see run()), shared by every message of the hour, so
     that once a call to Claude fails, or the hour's calls have used up their time, the hour's other
@@ -569,17 +675,19 @@ def send_alert(db, alert_id: int | None, zip_code: str, z: dict, level: str, kin
     run exits with code 1.
 
     Each email's status is also added to `counts` (the hour's totals, when given) as soon as it is
-    known, so the totals include the emails of a ZIP that is reported as failed afterwards.
+    known, so the totals include the emails of a ZIP that is reported as failed afterwards. Why an
+    email did not go out is counted in `refused` in the same way, as a short code ("resend 429
+    daily_quota_exceeded"), never with an address or Resend's own message.
 
     With `test_to` (the --force-test-alert demo), the one recipient is that address: if it has a
     confirmed subscription, its language, its label for this ZIP and its real unsubscribe link and
     List-Unsubscribe headers are used, so the test plan can unsubscribe from the alert; if not, the
-    sample is in both languages with no label, its footer's link goes to the Alerts tab, and it has
+    sample is in both languages with no label, its Unsubscribe link goes to the Alerts tab, and it has
     no List-Unsubscribe headers. An unconfirmed sign-up for the address is passed over: anyone who
     knows the address can make one, with any choices, and in GitHub Actions the sample is printed in
     the public log (dry run), where those choices would show that the address was not confirmed
     yet. Test sends are not recorded in `sends`."""
-    from . import crypto, email_render, emailer, messages
+    from . import crypto, email_render, emailer, messages, templates
     first_error: list[Exception] = []                # raised once every recipient was handled
 
     def record_message(row: dict) -> None:
@@ -591,14 +699,25 @@ def send_alert(db, alert_id: int | None, zip_code: str, z: dict, level: str, kin
             if not first_error:
                 first_error.append(e)
 
-    since_local = (datetime.fromtimestamp(since_utc, timezone.utc).astimezone(_tz()).replace(tzinfo=None)
-                   if since_utc else None)
-    trend = messages.trend_phrase(kind, level, st.get("recent_max") or [], st.get("prob_max"))
-    values = messages.values_for(kind, st.get("prob_max"), since_local)
-    msg = messages.generate(z["label"], z["label_es"], level, kind, trend, values, log=record_message,
-                            zip_code=zip_code, alert_id=alert_id, guard=guard)
     status = _status_for_email(st)
     distance = z["nearest"]["km"] if z["distance_note"] else None
+    fixed = None
+    if kind == "improving" and reached is not True:
+        fixed = templates.not_reached(reached)
+    elif kind == "sensor_first" and status["category"] == "hazardous":
+        fixed = "hazardous"
+    if fixed:
+        text = templates.FIXED[fixed]
+        msg = {"en": templates.fill(text["en"], {"place": z["label"]}, "en"),
+               "es": templates.fill(text["es"], {"place": z["label_es"]}, "es"), "used": "fixed", "reasons": [fixed]}
+        if distance is not None:
+            msg.update({lang: templates.closest_sensor(msg[lang], lang) for lang in templates.LANGS})
+        record_message({"alert_id": alert_id, "zip": zip_code, "level": level, "kind": kind, **msg})
+    else:
+        trend = messages.trend_phrase(kind, level, st.get("recent_max") or [], st.get("prob_max"))
+        values = messages.values_for(kind, st.get("prob_max"), _local_time(since_utc) if since_utc else None)
+        msg = messages.generate(z["label"], z["label_es"], level, kind, trend, values, log=record_message,
+                                zip_code=zip_code, alert_id=alert_id, guard=guard, far=distance is not None)
     sent = dict.fromkeys(EMAIL_STATUSES, 0)
     if test_to:
         try:
@@ -614,24 +733,28 @@ def send_alert(db, alert_id: int | None, zip_code: str, z: dict, level: str, kin
                     "zip_label": label, "unsubscribe_token": sub["unsubscribe_token"] if sub else None}]
     else:
         targets = subs
+    said = None if kind == "improving" else severity(level, kind, st.get("nowcast_max"))
     for t in targets:
+        if not test_to and _unsubscribed(db, t["id"]):
+            continue                                 # the page has told them that no more emails come
         try:
             email = t["email"] if test_to else crypto.decrypt_email(t["email_enc"])
             token = t.get("unsubscribe_token")
-            # The footer's link, and the List-Unsubscribe headers' address (none for a test email
-            # with no subscription behind it: there is nothing to unsubscribe).
-            unsub = email_render.unsubscribe_url_for(token) if token else email_render.alerts_tab_url(zip_code)
+            # The visible link and the List-Unsubscribe headers have the same address (no headers for a
+            # test email with no subscription behind it: there is nothing to unsubscribe).
             one_click = email_render.one_click_url_for(token) if token else None
+            unsub = one_click or email_render.alerts_tab_url(zip_code)
             subject, html, text, headers = email_render.alert_email(
                 t["language"], kind, level, {"en": msg["en"], "es": msg["es"]},
                 {"en": z["label"], "es": z["label_es"]}, t.get("zip_label"), zip_code, distance, status, unsub,
-                one_click)
+                one_click, as_of=_local_time(as_of_utc), until=_local_time(as_of_utc + C.HORIZON_H * 3600),
+                chance=st.get("prob_max"), ai=msg["used"] == "ai")
             if test_to:
                 prefix = " / ".join(TEST_SUBJECT_PREFIX[lang] for lang in email_render.languages(t["language"]))
                 subject = f"{prefix} {subject}"
             if send_guard is not None and send_guard.out_of_time():
                 send_guard.skipped += 1                  # the hour's sends are out of time: not sent
-                res = {"status": "error", "id": None}
+                res = {"status": "error", "id": None, "error": "out of time"}
             else:
                 started = _send_clock()
                 try:
@@ -641,13 +764,16 @@ def send_alert(db, alert_id: int | None, zip_code: str, z: dict, level: str, kin
                         send_guard.spent_s += _send_clock() - started
         except Exception as e:                       # one bad row must not stop the other emails
             log(f"{zip_code}: could not prepare or send one email ({type(e).__name__})")
-            res = {"status": "error", "id": None}
+            res = {"status": "error", "id": None, "error": type(e).__name__}
         sent[res["status"]] = sent.get(res["status"], 0) + 1
         if counts is not None:
             counts[res["status"]] = counts.get(res["status"], 0) + 1
+        if res["status"] == "error" and refused is not None:
+            why = emailer.error_code(res.get("error"))
+            refused[why] = refused.get(why, 0) + 1
         if not test_to and alert_id is not None:
             try:
-                db.record_send(alert_id, t["id"], t["language"], res["status"], res.get("id"))
+                db.record_send(alert_id, t["id"], t["language"], res["status"], res.get("id"), said)
             except Exception as e:                   # one unrecorded send must not stop the other emails
                 if not first_error:
                     first_error.append(e)
@@ -656,9 +782,23 @@ def send_alert(db, alert_id: int | None, zip_code: str, z: dict, level: str, kin
     return {"message_used": msg["used"], "reasons": msg["reasons"], **sent}
 
 
+def _unsubscribed(db, sub_id: int) -> bool:
+    """Whether a subscriber has unsubscribed since the run read the list: a run can send for minutes.
+    If the database does not say, no: the email goes out."""
+    try:
+        return not db.subscription_exists(sub_id)
+    except Exception:
+        return False
+
+
 def _tz():
     from zoneinfo import ZoneInfo
     return ZoneInfo(C.LOCAL_TZ)
+
+
+def _local_time(utc: int) -> datetime:
+    """A UNIX time as the clock in Dallas shows it (no time zone attached)."""
+    return datetime.fromtimestamp(utc, timezone.utc).astimezone(_tz()).replace(tzinfo=None)
 
 
 def _status_for_email(st: dict) -> dict:
@@ -681,11 +821,8 @@ def status_payload(zip_code: str, z: dict, st: dict | None, active: dict | None,
 
 
 def active_alert(db, zip_code: str, t_now: int) -> dict | None:
-    last = db.last_alert(zip_code, ("orange", "red", "purple"))
+    last = open_alert(db, zip_code)
     if not last or t_now - int(last["hour_utc"]) >= C.COOLDOWN_H * 3600:
-        return None
-    later = db.alerts_since(zip_code, int(last["hour_utc"]))
-    if any(r["level"] == "improving" for r in later):
         return None
     return {"level": last["level"], "kind": last["kind"], "since_utc": iso(int(last["hour_utc"]) + 3600)}
 
@@ -698,6 +835,7 @@ def handle_zip(db, zip_code: str, z: dict, fc: dict, subs: list[dict], t_now: in
     `guard` (the run's messages.CallGuard) and `send_guard` (its SendGuard) are passed on to
     send_alert."""
     emails = summary.setdefault("emails", dict.fromkeys(EMAIL_STATUSES, 0))
+    refused = summary.setdefault("emails_refused", {})
     st = zip_state(z, fc)
     if not st["fresh"]:
         db.upsert_alert_status(zip_code, status_payload(zip_code, z, st, None, t_now, now_iso), now_iso)
@@ -705,29 +843,45 @@ def handle_zip(db, zip_code: str, z: dict, fc: dict, subs: list[dict], t_now: in
         return
     d = decide(st, fc["threshold"])
     if d:
-        if not in_cooldown(db, zip_code, d["level"], t_now):
+        mine = severity(d["level"], d["kind"], st["nowcast_max"])
+        rc = recipients(subs, zip_code, d["level"])
+        held, still_open = pause(db, zip_code, d, mine, t_now)
+        if not held:
             trig = {"nowcast_max": st["nowcast_max"], "prob_max": st["prob_max"],
                     "threshold": fc["threshold"], "fresh_sensors": st["fresh"]}
             alert_id = db.insert_alert(zip_code, d["level"], t_now, d["kind"], trig)
             if alert_id is not None:
                 summary["alerts"].append({"zip": zip_code, **d})
-                rc = recipients(subs, zip_code, d["level"])
-                if rc:
-                    r = send_alert(db, alert_id, zip_code, z, d["level"], d["kind"], st, rc, counts=emails,
-                                   guard=guard, send_guard=send_guard)
-                    summary["sends"][zip_code] = r
+                still_open.append({"id": alert_id})
+        if rc and still_open:
+            # A new alert goes to everyone. During the pause (and in a second run of the same hour) the
+            # air now goes to those whose emails so far said less, or did not go out, or who
+            # confirmed their sign-up since.
+            told = db.told(zip_code, still_open[0]["id"], mine, counts_as_told())
+            rc = [s for s in rc if s["id"] not in told]
+            if rc:
+                r = send_alert(db, still_open[-1]["id"], zip_code, z, d["level"], d["kind"], st, rc, counts=emails,
+                               guard=guard, send_guard=send_guard, as_of_utc=t_now + 3600, refused=refused)
+                summary["sends"][zip_code] = r
     else:
         imp = improving_due(db, zip_code, st, t_now)
         if imp:
-            alert_id = db.insert_alert(zip_code, "improving", t_now, "improving",
-                                       {"nowcast_max": st["nowcast_max"], "episode_level": imp["level"]})
-            if alert_id is not None:
+            trig = {"nowcast_max": st["nowcast_max"], "episode_level": imp["level"], "first_id": imp["first_id"],
+                    "reached_orange": reached_orange(z, fc, imp, t_now)}
+            if db.insert_alert(zip_code, "improving", t_now, "improving", trig) is not None:
                 summary["improving"].append(zip_code)
-                rc = recipients(subs, zip_code, imp["level"])
-                if rc:
-                    r = send_alert(db, alert_id, zip_code, z, imp["level"], "improving", st, rc,
-                                   since_utc=imp["since_utc"], counts=emails, guard=guard, send_guard=send_guard)
-                    summary["sends"][zip_code] = r
+        note = note_to_send(db, zip_code, t_now) if subs and st["nowcast_max"] is not None else None
+        if note:
+            # Only for those who were sent an alert: to anyone else, "the air alert is over" is news.
+            # And only until it has reached them: this hour, or the next ones if their email failed.
+            told = db.told(zip_code, note["trigger"]["first_id"], 0, counts_as_told())
+            told -= db.sent_to(note["id"], counts_as_told())
+            rc = [s for s in recipients(subs, zip_code, note["trigger"]["episode_level"]) if s["id"] in told]
+            if rc:
+                r = send_alert(db, note["id"], zip_code, z, note["trigger"]["episode_level"], "improving", st, rc,
+                               since_utc=int(note["hour_utc"]), counts=emails, guard=guard, send_guard=send_guard,
+                               as_of_utc=t_now + 3600, reached=note["trigger"]["reached_orange"], refused=refused)
+                summary["sends"][zip_code] = r
     db.upsert_alert_status(zip_code, status_payload(zip_code, z, st, active_alert(db, zip_code, t_now),
                                                     t_now, now_iso), now_iso)
 
@@ -852,6 +1006,11 @@ def done_line(summary: dict) -> str:
             f"(not the test inbox), {e['error']} failed; old rows: {pruned_text(summary['pruned'])}")
 
 
+def refused_text(refused: dict | None) -> str:
+    """'resend 429 daily_quota_exceeded: 18, network error ReadTimeout: 2': why emails did not go out."""
+    return ", ".join(f"{why}: {n}" for why, n in sorted((refused or {}).items())) or "reason unknown"
+
+
 # ── The run ──────────────────────────────────────────────────────────────────
 def run(now: datetime | None = None, skip_fetch: bool = False, weather_frames: dict | None = None) -> dict:
     """One hourly run, for the latest complete hour before `now` (default: the current time).
@@ -863,6 +1022,8 @@ def run(now: datetime | None = None, skip_fetch: bool = False, weather_frames: d
         status could not be written) is in it and in errors too;
       emails: the hour's email totals across all ZIPs by status ("dry_run", "sent",
         "blocked_not_test_inbox", "error"), including the emails of a ZIP reported as failed;
+      emails_refused: why the emails with status "error" did not go out: a short code
+        (emailer.error_code) and how many emails it stopped;
       errors: one {"zip", "error"} per ZIP whose handling failed, with the exception's name;
       fetch_error: why the PurpleAir fetch counts as failed (see fetch_problem), or None;
       model_error: the name of the error that kept the model from being used this hour (forecast
@@ -872,6 +1033,8 @@ def run(now: datetime | None = None, skip_fetch: bool = False, weather_frames: d
       pruned: the rows each housekeeping step deleted or changed, None for a step that failed;
       housekeeping_errors: one {"table", "error"} per failed housekeeping step ("table" is its key
         in pruned, "error" the exception's name).
+
+    The ZIP codes are handled in the order of `urgency`, the worst air first.
 
     A failure while handling one ZIP is logged and listed in errors, and the other ZIPs are still
     handled. A failed housekeeping step is logged and listed in housekeeping_errors, and the other
@@ -913,14 +1076,15 @@ def run(now: datetime | None = None, skip_fetch: bool = False, weather_frames: d
             no_current = not any(fc["fresh"][-1, fc["col"][s]] for s in core if s in fc["col"])
             subs = db.confirmed_subscriptions()
             summary = {"hour_utc": iso(t_now), "alerts": [], "improving": [], "no_data": 0, "sends": {},
-                       "emails": dict.fromkeys(EMAIL_STATUSES, 0), "errors": [], "fetch_error": fetch_error,
+                       "emails": dict.fromkeys(EMAIL_STATUSES, 0), "emails_refused": {}, "errors": [],
+                       "fetch_error": fetch_error,
                        "model_error": fc["model_error"], "no_current_data": no_current}
             # The run's own time limit, on each guard's clock: no call to Claude and no email starts
             # once RUN_BUDGET_S have passed since the run started.
             left = RUN_BUDGET_S - (_send_clock() - run_started)
             guard = messages.CallGuard(deadline=messages._clock() + left)   # every message of this hour
             send_guard = SendGuard(deadline=_send_clock() + left)            # every email of this hour
-            for zip_code, z in static["zip_index"]["zips"].items():
+            for zip_code, z in sorted(static["zip_index"]["zips"].items(), key=lambda item: urgency(item[1], fc)):
                 try:
                     handle_zip(db, zip_code, z, fc, subs, t_now, now_iso, summary, guard=guard,
                                send_guard=send_guard)
@@ -978,15 +1142,18 @@ def force_test_alert(zip_code: str) -> dict:
         cur = db.alert_status_all().get(zip_code) or {}
         nc = cur.get("nowcast")
         # A sample orange forecast alert. The chance is the fixed SAMPLE_PROB, not a forecast, so
-        # the subject says [Test]; the "Now" line shows the ZIP's last stored status, if any.
+        # the subject says [Test].
         st = {"fresh": [], "nowcast_max": nc, "prob_max": SAMPLE_PROB,
               "recent_max": [nc] if nc is not None else []}
         alert_id = db.insert_alert(zip_code, "test", hour, "forecast", {"forced": True, "sample_prob": SAMPLE_PROB})
         if alert_id is None:
             log(f"a test alert for {zip_code} was already recorded this hour; sending another sample")
-        r = send_alert(db, alert_id, zip_code, z, "orange", "forecast", st, [], test_to=inbox)
+        refused: dict = {}
+        r = send_alert(db, alert_id, zip_code, z, "orange", "forecast", st, [], test_to=inbox, as_of_utc=hour,
+                       refused=refused)
         log(f"test alert for {zip_code}: message {r['message_used']}, "
-            + ", ".join(f"{k} {v}" for k, v in r.items() if isinstance(v, int) and v))
+            + ", ".join(f"{k} {v}" for k, v in r.items() if isinstance(v, int) and v)
+            + (f" ({refused_text(refused)})" if refused else ""))
         return r
     finally:
         db.close()
@@ -1024,16 +1191,17 @@ def main(argv=None) -> int:
     use was current (summary["no_current_data"]), when the model could not be used
     (summary["model_error"]; forecast alerts were off, the alerts from current readings still
     ran), when a ZIP code failed this hour (summary["errors"]; the other ZIP codes were still
-    handled) or when a housekeeping step failed (summary["housekeeping_errors"]; the other steps
-    still ran), else 0. Its last log line then says so, in that order, naming each ZIP code and
-    step that failed with its exception's name: "exit code 1: these ZIP codes failed this hour:
-    75212 (RuntimeError). ZIP codes not listed here were handled. These housekeeping steps failed:
-    forecasts (OperationalError). Housekeeping steps not listed here ran." A fetch failure comes
-    first: "exit code 1: no sensor could be read from PurpleAir this hour (40 failed); this hour
-    went on with the readings already stored." Emails that failed (counted in the done line) and
-    subscriptions that could not be read do not by themselves make it return 1.
-    --force-test-alert returns 0 when it ends normally, even if its email failed (its log line then
-    counts "error 1").
+    handled), when an email could not be sent (summary["emails"]["error"]) or when a housekeeping
+    step failed (summary["housekeeping_errors"]; the other steps still ran), else 0. Its last log
+    line then says so, in that order, naming each ZIP code and step that failed with its exception's
+    name: "exit code 1: these ZIP codes failed this hour: 75212 (RuntimeError). ZIP codes not listed
+    here were handled. These housekeeping steps failed: forecasts (OperationalError). Housekeeping
+    steps not listed here ran." A fetch failure comes first: "exit code 1: no sensor could be read
+    from PurpleAir this hour (40 failed); this hour went on with the readings already stored."
+    Emails that failed are counted by reason: "3 emails could not be sent (resend 429
+    daily_quota_exceeded: 3); the next hours try again." Subscriptions that
+    could not be read do not by themselves make it return 1.
+    --force-test-alert returns 1 when its email could not be sent (its log line says why).
 
     Without PURPLEAIR_API_KEY, but with DATABASE_URL, it runs only the housekeeping
     (housekeeping_only), so the privacy promises (IP hashes blanked after an hour, sign-up records
@@ -1061,8 +1229,7 @@ def main(argv=None) -> int:
     failure = None
     try:
         if a.force_test_alert:
-            force_test_alert(a.force_test_alert.strip())
-            return 0
+            return 1 if force_test_alert(a.force_test_alert.strip())["error"] else 0
         missing = configured()
         if missing == ["PURPLEAIR_API_KEY"]:
             # Nothing to read or forecast, but the database still gets its housekeeping.
@@ -1092,7 +1259,8 @@ def main(argv=None) -> int:
     fetch = summary.get("fetch_error")
     model = summary.get("model_error")
     no_current = summary.get("no_current_data")
-    if not errors and not steps and not fetch and not model and not no_current:
+    unsent = (summary.get("emails") or {}).get("error", 0)
+    if not errors and not steps and not fetch and not model and not no_current and not unsent:
         return 0
     said = []
     if fetch:
@@ -1106,6 +1274,9 @@ def main(argv=None) -> int:
     if errors:
         failed = ", ".join(f"{e['zip']} ({e['error']})" for e in errors)
         said.append(f"these ZIP codes failed this hour: {failed}. ZIP codes not listed here were handled.")
+    if unsent:
+        said.append(f"{plural_emails(unsent)} could not be sent ({refused_text(summary.get('emails_refused'))}); "
+                    f"the next hours try again.")
     if steps:
         failed = ", ".join(f"{e['table']} ({e['error']})" for e in steps)
         said.append(f"these housekeeping steps failed: {failed}. Housekeeping steps not listed here ran.")

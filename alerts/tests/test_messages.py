@@ -1105,6 +1105,46 @@ def test_generate_good_json_uses_the_ai_text():
     }
 
 
+# ── The forecast's time as a window ──────────────────────────────────────────
+@pytest.mark.parametrize("en, es", [
+    ("in {hours} hours", "en {hours} horas"), ("in about {hours} hours", "en unas {hours} horas"),
+    ("in around {hours} hours", "dentro de {hours} horas"), ("in roughly {hours} hours", "dentro de unas {hours} horas"),
+    ("in {hours} hours", "en aproximadamente {hours} horas"), ("in {hours} hours", "en cerca de {hours} horas"),
+])
+def test_a_forecast_for_the_next_hours_does_not_read_as_hours_from_now(en, es):
+    client = FakeClient(js(f"The air in {{place}} may reach orange {en}. There is a {{chance}} chance.",
+                           f"El aire en {{place}} podría llegar al nivel naranja {es}. Hay un {{chance}} de probabilidad."))
+    out = run_generate(client)
+    assert (out["used"], out["en"], out["es"]) == (
+        "ai", "The air in West Dallas may reach orange in the next 3 hours. There is a 45% chance.",
+        "El aire en West Dallas podría llegar al nivel naranja en las próximas 3 horas. Hay un 45% de probabilidad.")
+    assert out["raw"] == client.messages.outcomes[0]                    # the log keeps what the model wrote
+
+
+def test_the_window_keeps_a_capital_letter_and_the_words_that_are_clear_already():
+    client = FakeClient(js("In {hours} hours, the air in {place} may reach orange. There is a {chance} chance.",
+                           "Dentro de {hours} horas, el aire en {place} podría llegar al nivel naranja. Hay un "
+                           "{chance} de probabilidad."))
+    out = run_generate(client)
+    assert out["en"].startswith("In the next 3 hours, the air") and out["es"].startswith("En las próximas 3 horas, el aire")
+    clear = js("The air in {place} may reach orange within {hours} hours. There is a {chance} chance.",
+               "El aire en {place} podría llegar al nivel naranja en las próximas {hours} horas. Hay un {chance} de "
+               "probabilidad.")
+    out = run_generate(FakeClient(clear))
+    assert "may reach orange within 3 hours." in out["en"] and "en las próximas 3 horas." in out["es"]
+
+
+def test_the_models_own_words_stay_when_the_window_would_break_a_check():
+    """A Spanish text at the word limit: "las próximas" would make it two words too long."""
+    start = "El aire en {place} podría llegar al nivel naranja en {hours} horas. Hay un {chance} de probabilidad."
+    filler = " Es un pronóstico" + " del aire" * 20
+    es = (start + filler).split()
+    es = " ".join(es[:M.MAX_WORDS - 1]) + "."                           # {place} is two words here
+    assert M.word_count(es.replace("{place}", WD)) == M.MAX_WORDS
+    out = run_generate(FakeClient(js("The air in {place} may reach orange in {hours} hours. There is a {chance} chance.", es)))
+    assert out["used"] == "ai" and " en 3 horas." in out["es"] and " in 3 hours." in out["en"]
+
+
 def test_generate_makes_one_call_with_only_the_four_facts_and_no_temperature():
     client = FakeClient(GOOD["forecast"])
     run_generate(client)

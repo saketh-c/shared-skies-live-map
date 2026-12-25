@@ -141,6 +141,7 @@ CREATE TABLE IF NOT EXISTS sends (
     language        TEXT NOT NULL,
     status          TEXT NOT NULL,
     provider_id     TEXT,
+    severity        INTEGER,
     created_at      TEXT NOT NULL,
     UNIQUE (alert_id, subscription_id)
 );
@@ -381,6 +382,8 @@ class DB:
             self._conn.execute(SCHEMA_POSTGRES_PATH.read_text(encoding="utf-8"))
         else:
             self._conn.executescript(SCHEMA_SQLITE)
+            if not any(col[1] == "severity" for col in self._conn.execute("PRAGMA table_info(sends)")):
+                self._conn.execute("ALTER TABLE sends ADD COLUMN severity INTEGER")   # a file made by an older version
 
     # ── hourly data ──────────────────────────────────────────────────────────
     def upsert_sensor_hourly(self, rows: list[dict]) -> int:
@@ -475,9 +478,10 @@ class DB:
                          "ORDER BY hour_utc DESC, id DESC LIMIT 1", (str(zip), *levels))
 
     def alerts_since(self, zip: str, t0: int) -> list[dict]:
-        """The ZIP's alerts with hour_utc >= t0, oldest first."""
-        return self._all("SELECT * FROM alerts WHERE zip = ? AND hour_utc >= ? ORDER BY hour_utc, id",
-                         (str(zip), int(t0)))
+        """The ZIP's alerts and notes with hour_utc >= t0, oldest first, without the samples of
+        --force-test-alert."""
+        return self._all("SELECT * FROM alerts WHERE zip = ? AND hour_utc >= ? AND level <> 'test' "
+                         "ORDER BY hour_utc, id", (str(zip), int(t0)))
 
     def log_message(self, row: dict) -> int:
         """Log one message attempt (the columns of alert_messages; created_at defaults to now)."""
@@ -488,18 +492,40 @@ class DB:
                                    [_encode(c, values[c]) for c in cols]))
 
     def record_send(self, alert_id: int, subscription_id: Optional[int], language: str, status: str,
-                    provider_id: Optional[str] = None) -> bool:
-        """Record that an alert went to a subscriber; False if that pair is already recorded.
-        (A send with no subscriber, such as a demo to the test inbox, may pass None; those
-        are never deduplicated.)"""
+                    provider_id: Optional[str] = None, severity: Optional[int] = None) -> bool:
+        """Record an email of an alert to a subscriber. `severity` is how bad it said the air is
+        (run_hourly.severity), None for the note that an alert is over. Each pair has one row, for the
+        email that told them most: a new try replaces a row whose email did not go out, and an email
+        that went out replaces one that said less. False if the row stays as it was. (A send with no
+        subscriber, such as a demo to the test inbox, may pass None; those are never deduplicated.)"""
         if status not in SEND_STATUSES:
             raise ValueError(f"unknown send status {status!r}")
         cur = self._execute(
-            "INSERT INTO sends (alert_id, subscription_id, language, status, provider_id, created_at) "
-            "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (alert_id, subscription_id) DO NOTHING",
+            "INSERT INTO sends (alert_id, subscription_id, language, status, provider_id, severity, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (alert_id, subscription_id) DO UPDATE SET "
+            "language = excluded.language, status = excluded.status, provider_id = excluded.provider_id, "
+            "severity = excluded.severity, created_at = excluded.created_at WHERE sends.status <> 'sent' "
+            "OR (excluded.status = 'sent' AND excluded.severity > sends.severity)",
             (int(alert_id), None if subscription_id is None else int(subscription_id), language, status,
-             provider_id, now_iso()))
+             provider_id, None if severity is None else int(severity), now_iso()))
         return cur.rowcount == 1
+
+    def told(self, zip: str, first_alert_id: int, severity: int = 0, statuses: tuple[str, ...] = ("sent",)) -> set[int]:
+        """The ids of the subscriptions that got an email which said the air of this ZIP is at least as
+        bad as `severity`, for the alert `first_alert_id` or a later one. Notes that an alert is over
+        do not count. `statuses`: the send statuses that count as an email. (A row from before
+        December 24, 2026 has no severity: it counts for every one.)"""
+        rows = self._all("SELECT DISTINCT s.subscription_id AS id FROM sends s JOIN alerts a ON a.id = s.alert_id "
+                         "WHERE a.zip = ? AND a.id >= ? AND a.level <> 'improving' AND s.subscription_id IS NOT NULL "
+                         f"AND s.status IN ({_marks(len(statuses))}) AND (s.severity IS NULL OR s.severity >= ?)",
+                         (str(zip), int(first_alert_id), *statuses, int(severity)))
+        return {int(r["id"]) for r in rows}
+
+    def sent_to(self, alert_id: int, statuses: tuple[str, ...] = ("sent",)) -> set[int]:
+        """The ids of the subscriptions that got the email of this one alert or note."""
+        rows = self._all("SELECT subscription_id AS id FROM sends WHERE alert_id = ? AND subscription_id IS NOT NULL "
+                         f"AND status IN ({_marks(len(statuses))})", (int(alert_id), *statuses))
+        return {int(r["id"]) for r in rows}
 
     def upsert_alert_status(self, zip: str, payload: dict, updated_at: str) -> None:
         """Replace the ZIP's status (the JSON payload the Alerts tab reads)."""
@@ -555,6 +581,12 @@ class DB:
     def get_subscription_by_hash(self, email_hash: str) -> Optional[dict]:
         return self._one("SELECT * FROM subscriptions WHERE email_hash = ?", (email_hash,))
 
+    def get_subscription_by_confirm_token(self, token: str) -> Optional[dict]:
+        return self._one("SELECT * FROM subscriptions WHERE confirm_token = ?", (token,)) if token else None
+
+    def subscription_exists(self, sub_id: int) -> bool:
+        return self._one("SELECT id FROM subscriptions WHERE id = ?", (int(sub_id),)) is not None
+
     def update_subscription(self, sub_id: int, fields: dict) -> None:
         """Set some columns of one subscription; updated_at defaults to now."""
         values = {"updated_at": now_iso(), **_known(fields, SUBSCRIPTION_COLUMNS, "subscriptions")}
@@ -567,9 +599,7 @@ class DB:
         the token. Confirming twice is harmless: confirmed_at keeps the first time. The returned
         row also has newly_confirmed (not a column): True if this call confirmed it, False if it
         was confirmed already."""
-        if not token:
-            return None
-        row = self._one("SELECT * FROM subscriptions WHERE confirm_token = ?", (token,))
+        row = self.get_subscription_by_confirm_token(token)
         if row is None:
             return None
         row["newly_confirmed"] = not row["confirmed"]
@@ -634,16 +664,16 @@ class DB:
                                     (now - int(keep_hash_s),)).rowcount
         return int(deleted) + int(blanked)
 
-    def reopen_confirmation(self, email_hash: str, confirm_token: str, updated_at: datetime) -> bool:
-        """Set an unconfirmed sign-up's updated_at back to `updated_at`, but only while it still
-        has this confirm token. The API calls this when a confirmation email could not be sent, so
-        the resend cooldown (counted from updated_at) does not hold back the next try. True if a row
-        changed."""
-        if not email_hash or not confirm_token:
-            return False
-        return self._execute(
-            "UPDATE subscriptions SET updated_at = ? WHERE email_hash = ? AND confirm_token = ? AND confirmed = ?",
-            (_iso_text(updated_at), email_hash, confirm_token, False)).rowcount > 0
+    def lift_signup_wait(self, unsubscribe_token: str, confirm_token: Optional[str], updated_at: datetime) -> bool:
+        """Set a subscription's updated_at back to `updated_at`. The API calls this when a sign-up
+        email could not be sent, so that the wait counted from updated_at does not hold back the next
+        try. For a confirmation email give its confirm token: the row changes only while it is
+        unconfirmed and still has that token (no newer link went out). For the "already signed up"
+        notice give None: the row changes only while it is confirmed. True if a row changed."""
+        same, values = (("confirmed = ?", (True,)) if confirm_token is None else
+                        ("confirmed = ? AND confirm_token = ?", (False, confirm_token)))
+        return self._execute(f"UPDATE subscriptions SET updated_at = ? WHERE unsubscribe_token = ? AND {same}",
+                             (_iso_text(updated_at), unsubscribe_token, *values)).rowcount > 0
 
     def prune_forecasts(self, keep_days: int = 90, now: Optional[int] = None) -> int:
         """Delete forecasts older than `keep_days` before `now`, so the table stays small on a free

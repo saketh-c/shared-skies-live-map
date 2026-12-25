@@ -41,6 +41,7 @@ TEST_ZIP = "75212"
 LOW_CF1 = 5.0           # corrected to about 4 µg/m³ at 50% RH
 ORANGE_CF1 = 70.0       # about 38 µg/m³: NowCast orange (USG)
 NEAR_CF1 = 57.4         # about 31.5 µg/m³: below orange, where the fake model says 0.9
+NAN = float("nan")
 
 
 def cf1_for(pm25: float, rh: float = 50.0) -> float:
@@ -328,6 +329,374 @@ def test_forecast_alert_and_red_escalation(env, static, capsys):
     assert {"zip": TEST_ZIP, "level": "red", "kind": "sensor_first"} in s1["alerts"]
     sends = rows("SELECT * FROM sends")
     assert len(sends) == 1 and sends[0]["status"] == "dry_run"
+
+
+# ── The pause after an alert ─────────────────────────────────────────────────
+def pause_case(past: list[tuple], level: str, kind: str, nowcast: float | None) -> bool:
+    """Whether the pause holds back an alert now, after `past`: (hours ago, level, NowCast then), oldest
+    first. The level "chance" is a forecast alert."""
+    with dbm.connect() as db:
+        db.init()
+        for ago, lvl, nc in past:
+            stored = {"chance": ("orange", "forecast"), "improving": ("improving", "improving")}.get(
+                lvl, (lvl, "sensor_first"))
+            assert db.insert_alert(TEST_ZIP, stored[0], H0 - ago * 3600, stored[1], {"nowcast_max": nc}) is not None
+        return R.pause(db, TEST_ZIP, {"level": level, "kind": kind}, R.severity(level, kind, nowcast), H0)[0]
+
+
+@pytest.mark.parametrize("past, level, kind, nowcast, held", [
+    ([], "orange", "forecast", 20.0, False),
+    # An alert at least as serious in the last 6 hours holds the next one back, and no longer.
+    ([(1, "orange", 40.0)], "orange", "sensor_first", 45.0, True),
+    ([(5, "orange", 40.0)], "orange", "sensor_first", 45.0, True),
+    ([(6, "orange", 40.0)], "orange", "sensor_first", 45.0, False),
+    ([(2, "red", 60.0)], "orange", "sensor_first", 45.0, True),
+    ([(5, "red", 60.0), (3, "orange", 40.0)], "red", "sensor_first", 60.0, True),
+    ([(1, "orange", 40.0)], "orange", "forecast", 30.0, True),
+    ([(1, "chance", 25.0)], "orange", "forecast", 30.0, True),
+    ([(6, "chance", 25.0)], "orange", "forecast", 30.0, False),
+    # Air that got worse than the alert said is never held back: orange now after only a chance of it,
+    # and up to Hazardous.
+    ([(1, "chance", 25.0)], "orange", "sensor_first", 36.0, False),
+    ([(3, "chance", 25.0), (2, "orange", 36.0)], "orange", "sensor_first", 40.0, True),
+    ([(1, "orange", 40.0)], "red", "sensor_first", 60.0, False),
+    ([(1, "red", 60.0)], "purple", "sensor_first", 130.0, False),
+    ([(1, "purple", 130.0)], "purple", "sensor_first", 180.0, True),
+    ([(1, "purple", 225.4)], "purple", "sensor_first", 225.5, False),
+    ([(1, "purple", 300.0)], "purple", "sensor_first", 400.0, True),
+    ([(3, "purple", 300.0), (1, "orange", 40.0)], "red", "sensor_first", 60.0, True),
+    # After the note that it is over, a sensor that shows bad air starts a new alert; a forecast waits.
+    ([(4, "orange", 40.0), (1, "improving", 20.0)], "orange", "sensor_first", 36.0, False),
+    ([(4, "red", 60.0), (1, "improving", 20.0)], "orange", "sensor_first", 36.0, False),
+    ([(4, "orange", 40.0), (1, "improving", 20.0)], "orange", "forecast", 30.0, True),
+    ([(4, "chance", 25.0), (1, "improving", 20.0)], "orange", "forecast", 30.0, True),
+    ([(5, "orange", 40.0), (3, "improving", 20.0), (1, "orange", 36.0)], "orange", "sensor_first", 37.0, True),
+])
+def test_what_the_six_hour_pause_holds_back(env, past, level, kind, nowcast, held):
+    assert pause_case(past, level, kind, nowcast) is held
+
+
+def addressed(out: str) -> list[tuple[str, str]]:
+    """(masked address, subject) of every email a dry run printed, in order."""
+    return re.findall(r"  to:      (\S+)\n  subject: (.+)\n", out)
+
+
+def test_bad_air_after_the_all_clear_is_a_new_alert_at_once(env, static, capsys):
+    """Orange, then two clean hours and the note that the alert is over, then a sensor reads orange
+    again, 3 hours after the first alert: people were just told that they can be active outside."""
+    hours = [H0 - k * 3600 for k in range(R.FETCH_HOURS - 1, -1, -1)] + [H0 + k * 3600 for k in (1, 2, 3, 4)]
+    write_hours(static, hours, {h: ORANGE_CF1 for h in hours if h <= H0} | {H0 + 3 * 3600: cf1_for(80.0),
+                                                                            H0 + 4 * 3600: cf1_for(60.0)})
+    subscribe("only.person@example.com", [{"zip": TEST_ZIP, "label": None}], "sensitive", "en")
+    seen = []
+    for k in range(5):
+        run_at(H0 + k * 3600)
+        seen.append([subject for _, subject in addressed(capsys.readouterr().out)])
+    assert seen == [["West Dallas: orange air now (9 AM)"], [], ["West Dallas: air alert is over (11 AM)"],
+                    ["West Dallas: orange air now (noon)"], []]
+
+
+def test_an_all_clear_and_a_new_alert_in_the_same_hour_leave_the_alert_open(env):
+    """A rerun can read a value that was missing before: the note went out, then the alert."""
+    st = {"nowcast_max": 10.0, "nowcast_prev_max": 11.0}
+    with dbm.connect() as db:
+        db.init()
+        db.insert_alert(TEST_ZIP, "orange", H0 - 3 * 3600, "sensor_first", {"nowcast_max": 40.0})
+        db.insert_alert(TEST_ZIP, "improving", H0, "improving", {"nowcast_max": 10.0})
+        assert R.open_alert(db, TEST_ZIP) is None and R.active_alert(db, TEST_ZIP, H0) is None
+        second = db.insert_alert(TEST_ZIP, "orange", H0, "sensor_first", {"nowcast_max": 36.0})
+        assert R.open_alert(db, TEST_ZIP)["id"] == second and R.active_alert(db, TEST_ZIP, H0)["level"] == "orange"
+        assert R.improving_due(db, TEST_ZIP, st, H0 + 2 * 3600) == {
+            "level": "orange", "since_utc": H0 + 2 * 3600, "first_hour_utc": H0, "first_id": second,
+            "sensor_first": True}
+
+
+def test_who_confirms_during_an_alert_gets_it_once_and_the_all_clear_is_only_for_those_told(env, static, capsys):
+    """A smoky day is when people sign up. The alert went out before they confirmed, so the next hour
+    sends them the air now; without it, the first email they ever get would say that an alert is over."""
+    hours = [H0 - k * 3600 for k in range(R.FETCH_HOURS - 1, -1, -1)] + [H0 + k * 3600 for k in range(1, 5)]
+    write_hours(static, hours, {h: ORANGE_CF1 for h in hours if h <= H0 + 2 * 3600})
+    here = [{"zip": TEST_ZIP, "label": None}]
+    early = subscribe("early.person@example.com", here, "sensitive", "en")
+    run_at(H0)
+    assert addressed(capsys.readouterr().out) == [("e***@e***.com", "West Dallas: orange air now (9 AM)")]
+    late = subscribe("late.person@example.com", here, "sensitive", "en")
+    subscribe("red.only@example.com", here, "everyone", "en")           # orange is not for this one, then or now
+    summary = run_at(H0 + 3600)
+    assert summary["alerts"] == []                                      # no new alert: the pause holds
+    assert addressed(capsys.readouterr().out) == [("l***@e***.com", "West Dallas: orange air now (10 AM)")]
+    run_at(H0 + 2 * 3600)
+    assert addressed(capsys.readouterr().out) == []                     # each of them once
+    run_at(H0 + 3 * 3600)
+    subscribe("after.person@example.com", here, "sensitive", "en")      # confirmed once the air was clean again
+    assert TEST_ZIP in run_at(H0 + 4 * 3600)["improving"]
+    assert addressed(capsys.readouterr().out) == [("e***@e***.com", "West Dallas: air alert is over (1 PM)"),
+                                                  ("l***@e***.com", "West Dallas: air alert is over (1 PM)")]
+    [alert] = rows("SELECT * FROM alerts WHERE zip = ? AND level = 'orange'", (TEST_ZIP,))
+    told = rows("SELECT subscription_id FROM sends WHERE alert_id = ? ORDER BY id", (alert["id"],))
+    assert [r["subscription_id"] for r in told] == [early["id"], late["id"]]
+
+
+def test_a_forecast_during_the_pause_after_an_all_clear_is_sent_to_nobody(env, static, capsys):
+    hours = [H0 - k * 3600 for k in range(R.FETCH_HOURS - 1, -1, -1)] + [H0 + k * 3600 for k in (1, 2, 3)]
+    write_hours(static, hours, {h: ORANGE_CF1 for h in hours if h <= H0} | {H0 + 3 * 3600: cf1_for(52.0)})
+    here = [{"zip": TEST_ZIP, "label": None}]
+    subscribe("only.person@example.com", here, "sensitive", "en")
+    for k in range(3):
+        run_at(H0 + k * 3600)
+    subscribe("late.person@example.com", here, "sensitive", "en")
+    capsys.readouterr()
+    run_at(H0 + 3 * 3600)                                               # NowCast about 32: a forecast, not orange yet
+    [forecast] = rows("SELECT * FROM forecasts WHERE time_utc = ? AND sensor_index = ?",
+                      (H0 + 3 * 3600, target_sensor(static)))
+    assert forecast["prob"] == pytest.approx(0.9) and forecast["nowcast"] < C.LEVEL1
+    assert addressed(capsys.readouterr().out) == []
+
+
+def test_an_email_that_failed_is_tried_again_the_next_hour(env, static, monkeypatch, capsys):
+    """Resend's free plan takes 100 emails a day. Whoever was refused gets the air now an hour later,
+    nobody gets an email twice, and the run that failed them says why without naming them."""
+    hours = [H0 - k * 3600 for k in range(R.FETCH_HOURS - 1, -1, -1)] + [H0 + 3600, H0 + 2 * 3600]
+    write_hours(static, hours, {h: ORANGE_CF1 for h in hours})
+    here = [{"zip": TEST_ZIP, "label": None}]
+    people = [subscribe(f"p{k}.person@example.com", here, "sensitive", "en") for k in range(3)]
+    handed, full = [], [True]
+
+    def send(to, subject, html, text, headers=None):
+        handed.append((to[:2], subject))
+        if full[0] and to != "p0.person@example.com":
+            return {"status": "error", "id": None,
+                    "error": "resend 429 daily_quota_exceeded: You (p***@e***.com) have reached your daily limit"}
+        return {"status": "sent", "id": "re_1", "error": None}
+    monkeypatch.setattr(emailer, "send", send)
+
+    code, summary = main_at(monkeypatch, H0)
+    assert code == 1 and [to for to, _ in handed] == ["p0", "p1", "p2"]
+    assert summary["emails_refused"] == {"resend 429 daily_quota_exceeded": 2}
+    lines = own_lines(capsys.readouterr().out)
+    assert lines[-1].endswith("] exit code 1: 2 emails could not be sent (resend 429 daily_quota_exceeded: 2); the "
+                              "next hours try again.")
+    assert_no_subscriber_data(lines, "daily limit")
+
+    handed.clear(); full[0] = False
+    code, summary = main_at(monkeypatch, H0 + 3600)
+    assert code == 0 and summary["alerts"] == []
+    assert handed == [("p1", "West Dallas: orange air now (10 AM)"), ("p2", "West Dallas: orange air now (10 AM)")]
+    handed.clear()
+    assert main_at(monkeypatch, H0 + 2 * 3600)[0] == 0 and handed == []
+    assert [(r["subscription_id"], r["status"]) for r in rows("SELECT * FROM sends ORDER BY subscription_id")] == [
+        (p["id"], "sent") for p in people]
+
+
+class Story:
+    """TEST_ZIP hour by hour, with the NowCast and the chance given instead of read and email on for
+    everyone. hour(k, ...) is one run for the hour H0 + k and gives {reader: subject} of the emails that
+    went out in it, without the place."""
+
+    def __init__(self, static, monkeypatch):
+        self.z, self.monkeypatch, self.readers, self.nowcast, self.failing = (
+            static["zip_index"]["zips"][TEST_ZIP], monkeypatch, {}, {}, set())
+        monkeypatch.setattr(R, "reached_orange", lambda z, fc, imp, t_now: imp["sensor_first"])
+        monkeypatch.setattr(emailer, "send", self.send)
+        self.email_for("everyone")
+
+    def email_for(self, who: str) -> None:
+        self.monkeypatch.setenv("ALERTS_DRY_RUN", "true" if who == "nobody" else "false")
+        self.monkeypatch.setenv("ALERTS_SEND_TO_SUBSCRIBERS", "true" if who == "everyone" else "false")
+        self.status = {"nobody": "dry_run", "test inbox": "blocked_not_test_inbox", "everyone": "sent"}[who]
+
+    def add(self, name: str, level: str = "sensitive") -> dict:
+        self.readers[name] = subscribe(f"{name}@example.com", [{"zip": TEST_ZIP, "label": None}], level, "en")
+        return self.readers[name]
+
+    def send(self, to, subject, html, text, headers=None):
+        name = to.split("@")[0]
+        if name in self.failing:
+            return {"status": "error", "id": None, "error": "resend 429 daily_quota_exceeded: no more today"}
+        assert name not in self.out                                    # never two emails in one run
+        self.out[name] = subject.removeprefix("West Dallas: ")
+        return {"status": self.status, "id": "re_1", "error": None}
+
+    def hour(self, k: int, nowcast: float, chance: float = 0.0, fail: tuple = ()) -> dict:
+        self.nowcast[k], self.failing, self.out = nowcast, set(fail), {}
+        state = {"fresh": [1], "sensors": [], "nowcast_max": nowcast, "nowcast_prev_max": self.nowcast.get(k - 1),
+                 "prob_max": chance, "recent_max": [self.nowcast.get(k - j) for j in (3, 2, 1, 0)]}
+        self.monkeypatch.setattr(R, "zip_state", lambda z, fc: state)
+        self.summary = {"alerts": [], "improving": [], "sends": {}, "no_data": 0}
+        t_now = H0 + k * 3600
+        with dbm.connect() as db:
+            db.init()
+            R.handle_zip(db, TEST_ZIP, self.z, {"threshold": 0.14}, db.confirmed_subscriptions(), t_now,
+                         R.iso(t_now + 3900), self.summary)
+        return self.out
+
+
+@pytest.fixture
+def story(env, static, monkeypatch):
+    return Story(static, monkeypatch)
+
+
+def test_orange_air_is_news_to_who_was_only_told_of_a_chance(story):
+    """The forecast's email says that the air will probably stay below orange."""
+    story.add("ana")
+    assert story.hour(0, 24.0, 0.25) == {"ana": "25% chance of orange air by noon"}
+    assert story.hour(1, 43.0, 0.5) == {"ana": "orange air now (10 AM)"}
+    assert [story.hour(k, 45.0, 0.5) for k in range(2, 7)] == [{}] * 5             # the 6-hour pause
+    assert story.hour(7, 45.0, 0.5) == {"ana": "orange air now (4 PM)"}
+    assert (story.hour(8, 30.0), story.hour(9, 20.0)) == ({}, {"ana": "air alert is over (6 PM)"})
+
+
+def test_a_catch_up_that_says_less_than_the_alert_does_not_count_as_the_alert(story):
+    story.add("ana"), story.add("ben"), story.add("cal", "everyone")
+    assert story.hour(0, 60.0, fail=("ben", "cal")) == {"ana": "red air now (9 AM)"}
+    story.add("late")
+    # An hour of orange: whoever has heard nothing yet gets that (not cal, who chose red and up).
+    assert story.hour(1, 53.2) == dict.fromkeys(("ben", "late"), "orange air now (10 AM)")
+    assert story.hour(2, 60.3) == dict.fromkeys(("ben", "cal", "late"), "red air now (11 AM)")
+    assert story.hour(3, 66.7) == story.hour(4, 40.0) == {}
+    story.add("later")
+    assert story.hour(5, 30.0, 0.2) == {"later": "20% chance of orange air by 5 PM"}
+    assert story.hour(6, 60.0) == dict.fromkeys(("ana", "ben", "cal", "late", "later"), "red air now (3 PM)")
+
+
+def test_a_note_that_failed_is_tried_again_for_six_hours_and_only_while_no_alert_is_open(story):
+    story.add("ana"), story.add("ben")
+    both = dict.fromkeys(("ana", "ben"), "red air now (9 AM)")
+    assert (story.hour(0, 60.0), story.hour(1, 20.0)) == (both, {})
+    assert story.hour(2, 10.0, fail=("ben",)) == {"ana": "air alert is over (11 AM)"}
+    assert story.hour(2, 10.0, fail=("ben",)) == story.hour(3, 10.0, fail=("ben",)) == {}
+    story.add("late")                                                   # was told of no alert: gets no note
+    assert story.hour(4, 10.0) == {"ben": "air alert is over (1 PM)"}
+    assert story.hour(5, 10.0) == {}
+    # The next episode. Its note fails for ana until a new alert makes it untrue.
+    assert set(story.hour(6, 40.0)) == {"ana", "ben", "late"}
+    story.hour(7, 20.0)
+    assert set(story.hour(8, 10.0, fail=("ana",))) == {"ben", "late"}
+    assert story.hour(9, 36.0) == dict.fromkeys(("ana", "ben", "late"), "orange air now (6 PM)")
+    story.hour(10, 20.0)
+    assert set(story.hour(11, 10.0, fail=("ana",))) == {"ben", "late"}
+    for k in range(12, 18):
+        assert story.hour(k, 10.0, fail=("ana",)) == {} and story.summary["emails"]["error"] == 1
+    assert story.hour(18, 10.0) == {} and story.summary["emails"]["error"] == 0        # 6 hours are over
+
+
+def test_a_second_run_of_an_hour_sends_what_failed_and_what_is_worse(story):
+    story.add("ana"), story.add("ben")
+    assert story.hour(0, 24.0, 0.25, fail=("ben",)) == {"ana": "25% chance of orange air by noon"}
+    assert story.hour(0, 24.0, 0.25) == {"ben": "25% chance of orange air by noon"}
+    for nowcast, subject in ((40.0, "orange"), (60.0, "red"), (130.0, "purple"), (230.0, "Hazardous")):
+        got = story.hour(0, nowcast, fail=("ben",))                     # a value that was missing came in
+        assert set(got) == {"ana"} and subject.lower() in got["ana"].lower()
+        assert set(story.hour(0, nowcast)) == {"ben"} and story.hour(0, nowcast) == {}
+    assert story.hour(1, 230.0) == {}
+
+
+@pytest.mark.parametrize("forced", [1, 5, 6])
+def test_a_forced_test_alert_changes_nothing_for_the_subscribers(story, forced):
+    """Its row has the clock hour, an hour later than the rows of the run that follows it."""
+    def hour(k, *a, **kw):
+        if k + 1 == forced:                                             # forced just before this run
+            with dbm.connect() as db:
+                assert db.insert_alert(TEST_ZIP, "test", H0 + forced * 3600, "forecast", {"forced": True})
+        return set(story.hour(k, *a, **kw))
+    story.add("ana")
+    assert hour(0, 60.0) == {"ana"}
+    story.add("late")
+    assert [hour(k, nowcast) for k, nowcast in ((1, 60.0), (2, 60.0), (3, 20.0))] == [{"late"}, set(), set()]
+    assert hour(4, 10.0) == {"ana", "late"}                             # the note that the alert is over
+    assert hour(5, 10.0, 0.2) == set()                                  # a mere chance still waits
+
+
+@pytest.mark.parametrize("before", ["nobody", "test inbox"])
+def test_once_email_is_on_for_everyone_only_an_email_that_went_out_counts(story, before):
+    """While it is off, a printed or held-back email counts, so the hours pass as they would with it on."""
+    story.email_for(before)
+    story.add("ana")
+    assert (set(story.hour(0, 40.0)), story.hour(1, 41.0)) == ({"ana"}, {})
+    story.email_for("everyone")
+    assert (story.hour(2, 42.0), story.hour(3, 43.0)) == ({"ana": "orange air now (11 AM)"}, {})
+
+
+def test_the_note_goes_to_nobody_whose_alert_was_only_printed(story):
+    story.email_for("nobody")
+    story.add("ana")
+    assert set(story.hour(0, 40.0)) == {"ana"}
+    story.email_for("everyone")
+    assert (story.hour(1, 20.0), story.hour(2, 10.0), story.hour(3, 10.0)) == ({}, {}, {})
+
+
+def test_who_unsubscribes_during_the_run_gets_no_email_after_it(story, monkeypatch):
+    story.add("ana")
+    ben = story.add("ben")
+
+    def send(to, *a, **kw):
+        with dbm.connect() as db:                                       # ben clicks Unsubscribe as ana's email goes out
+            db.delete_subscription_by_token(ben["unsubscribe_token"])
+        return story.send(to, *a, **kw)
+    monkeypatch.setattr(emailer, "send", send)
+    assert story.hour(0, 40.0) == {"ana": "orange air now (9 AM)"}
+    assert len(rows("SELECT * FROM sends")) == 1
+
+    def broken(self, sub_id):
+        raise FakeFailure(LEAKY_MESSAGE)
+    monkeypatch.setattr(dbm.DB, "subscription_exists", broken)          # the database does not say: it goes out
+    assert story.hour(1, 60.0) == {"ana": "red air now (10 AM)"}
+
+
+@pytest.mark.parametrize("seed", range(6))
+def test_nobody_is_left_with_an_email_that_says_the_air_is_better_than_it_is(story, seed):
+    """Random days, with emails that fail and readers who join late. While a sensor shows orange or
+    worse, the last email of every reader whose email goes out this hour says that the air is at least
+    that bad, and is from the last 6 hours."""
+    rng = np.random.default_rng(seed)
+    rank = {"chance": 0, "orange": 1, "red": 2, "purple": 3}
+    last, checked, nowcast = {}, 0, 20.0                                # last: {reader: (hour, rank; None for "over")}
+    for k in range(40):
+        if k in (0, 5, 17):
+            story.add(f"s{k}"), story.add(f"e{k}", "everyone")
+        nowcast = float(np.clip(nowcast * rng.choice([0.4, 0.8, 1.0, 1.3, 1.9]), 8.0, 170.0))
+        chance = float(rng.choice([0.0, 0.3]))
+        fail = tuple(n for n in story.readers if rng.random() < 0.25)
+        for name, subject in story.hour(k, nowcast, chance, fail).items():
+            said = next((r for word, r in rank.items() if word in subject.split(" of ")[0]), None)
+            if said is None:                                            # "air alert is over"
+                assert "over" in subject and nowcast < 35.5 and last[name][1] is not None
+            last[name] = (k, said)
+        now = 3 if nowcast >= 125.5 else 2 if nowcast >= 55.5 else 1 if nowcast >= 35.5 else None
+        for name in story.readers:
+            if now is None or name in fail or (now == 1 and name.startswith("e")):
+                continue
+            hour, said = last[name]
+            assert said is not None and said >= now and k - hour < 6
+            checked += 1
+    assert checked >= 20
+
+
+def test_the_worst_air_is_handled_first(env, static, monkeypatch):
+    """When the day's emails run out, it is the forecasts and the notes that wait, not a red alert."""
+    states = {"1": ("orange", "forecast", 20.0), "2": None, "3": ("orange", "sensor_first", 40.0),
+              "4": ("purple", "sensor_first", 130.0), "5": ("purple", "sensor_first", 300.0),
+              "6": ("red", "sensor_first", 60.0), "7": "broken"}
+
+    def zip_state(z, fc):
+        if states[z] == "broken":
+            raise FakeFailure(LEAKY_MESSAGE)
+        return {"nowcast_max": states[z][2] if states[z] else 5.0, "key": z}
+    with monkeypatch.context() as m:
+        m.setattr(R, "zip_state", zip_state)
+        m.setattr(R, "decide", lambda st, threshold: states[st["key"]] and dict(
+            zip(("level", "kind"), states[st["key"]])))
+        assert sorted(states, key=lambda z: R.urgency(z, {"threshold": 0.5})) == ["5", "4", "6", "3", "1", "2", "7"]
+
+    # In a run: the ZIP codes of the sensor that reads red come before every other one.
+    order = []
+    monkeypatch.setattr(R, "handle_zip", lambda db, zip_code, *a, **kw: order.append(zip_code))
+    hours = [H0 - k * 3600 for k in range(R.FETCH_HOURS - 1, -1, -1)]
+    write_hours(static, hours, {h: cf1_for(70.0) for h in hours})
+    run_at(H0)
+    bad = zips_using(static, target_sensor(static))
+    assert set(order[:len(bad)]) == bad and len(order) == len(static["zip_index"]["zips"])
+    assert order[:len(bad)] == sorted(bad)
 
 
 def test_stale_sensor_means_no_data_and_no_alert(env, static):
@@ -1091,17 +1460,127 @@ def test_the_improving_note_uses_the_episodes_highest_level_however_long_ago_it_
         db.init()
         db.insert_alert(TEST_ZIP, "red", start - 30 * 3600, "sensor_first", {})
         db.insert_alert(TEST_ZIP, "improving", start - 20 * 3600, "improving", {})
-        db.insert_alert(TEST_ZIP, "purple", start, "sensor_first", {})
+        first = db.insert_alert(TEST_ZIP, "purple", start, "sensor_first", {})
         for k in range(1, 11):
             db.insert_alert(TEST_ZIP, "orange", start + 6 * k * 3600, "sensor_first", {})
         t_now = start + 62 * 3600
-        assert R.improving_due(db, TEST_ZIP, st, t_now) == {"level": "purple", "since_utc": t_now}
+        assert R.improving_due(db, TEST_ZIP, st, t_now) == {"level": "purple", "since_utc": t_now,
+                                                            "first_hour_utc": start, "first_id": first,
+                                                            "sensor_first": True}
 
         other = "75216"
         db.insert_alert(other, "red", start - 30 * 3600, "sensor_first", {})
         db.insert_alert(other, "improving", start - 20 * 3600, "improving", {})
-        db.insert_alert(other, "orange", start, "forecast", {})
-        assert R.improving_due(db, other, st, start + 2 * 3600) == {"level": "orange", "since_utc": start + 2 * 3600}
+        first = db.insert_alert(other, "orange", start, "forecast", {})
+        assert R.improving_due(db, other, st, start + 2 * 3600) == {
+            "level": "orange", "since_utc": start + 2 * 3600, "first_hour_utc": start, "first_id": first,
+            "sensor_first": False}
+
+
+def episode(nowcast_by_hour: dict[int, float], first_alert: int = H0) -> tuple[dict, dict, dict]:
+    """(z, fc, imp) for reached_orange: one sensor's NowCast per hour (NaN: no reading), and a first
+    alert, a forecast, at first_alert."""
+    hours = sorted(nowcast_by_hour)
+    fc = {"col": {7: 0}, "times": pd.to_datetime(hours, unit="s", utc=True), "fresh": np.ones((len(hours), 1), bool),
+          "nowcast": np.array([[nowcast_by_hour[h]] for h in hours])}
+    z = {"uses_nearest": True, "nearest": {"sensor_index": 7, "km": 3.0}, "sensors": []}
+    return z, fc, {"first_hour_utc": first_alert, "sensor_first": False}
+
+
+@pytest.mark.parametrize("nowcasts, reached", [
+    ([30.0, 20.0, 12.0], False),                    # the hours after the alert all stayed below orange
+    ([30.0, 35.5, 12.0], True),                     # orange during the 6-hour pause, with no second alert
+    ([36.0, 20.0, 12.0], False),                    # the alert's own hour decided the alert: not counted again
+    ([30.0, float("nan"), 12.0], None),             # an hour without a reading: it cannot be told
+    ([30.0, float("nan"), 40.0], True),             # ... unless another hour was orange
+])
+def test_whether_the_air_really_was_orange_after_a_forecast(monkeypatch, nowcasts, reached):
+    z, fc, imp = episode({H0 + k * 3600: v for k, v in enumerate(nowcasts)})
+    monkeypatch.setattr(R, "zip_sensors", lambda _: [7])
+    assert R.reached_orange(z, fc, imp, H0 + 2 * 3600) is reached
+    assert R.reached_orange(z, fc, {**imp, "sensor_first": True}, H0 + 2 * 3600) is True
+
+
+@pytest.mark.parametrize("second, current_at_first, reached", [
+    ([20.0, 36.0, 12.0], True, True),               # orange at any sensor of the ZIP counts
+    ([20.0, 14.0, 12.0], True, False),
+    ([20.0, NAN, NAN], True, None),                 # it went silent, and it may be the one that caused the alert
+    ([NAN, NAN, NAN], False, False),                # it was already silent at the alert: it says nothing either way
+])
+def test_a_silent_sensor_leaves_open_whether_the_air_was_orange(second, current_at_first, reached):
+    fc = {"col": {7: 0, 8: 1}, "times": pd.to_datetime([H0, H0 + 3600, H0 + 7200], unit="s", utc=True),
+          "nowcast": np.column_stack([[30.0, 20.0, 12.0], second]),
+          "fresh": np.array([[True, current_at_first], [True, False], [True, False]])}
+    z = {"uses_nearest": False, "nearest": {"sensor_index": 7, "km": 0.5}, "sensors": [7, 8]}
+    assert R.reached_orange(z, fc, {"first_hour_utc": H0, "sensor_first": False}, H0 + 7200) is reached
+
+
+def test_an_episode_older_than_the_readings_cannot_be_told(monkeypatch):
+    z, fc, imp = episode({H0 + k * 3600: 12.0 for k in range(R.FETCH_HOURS)}, first_alert=H0 - 3 * 3600)
+    monkeypatch.setattr(R, "zip_sensors", lambda _: [7])
+    assert R.reached_orange(z, fc, imp, H0 + (R.FETCH_HOURS - 1) * 3600) is None
+
+
+def test_an_alert_that_did_not_come_true_does_not_say_the_air_went_back_below_orange(env, static, monkeypatch, capsys):
+    """A forecast alert, then clean air: the note says that the air did not reach orange. The model is
+    not asked, because the only thing it knows to say is that the air has gone back below orange."""
+    from alerts import messages as M
+    hours = [H0 - k * 3600 for k in range(R.FETCH_HOURS - 1, -1, -1)] + [H0 + 3600, H0 + 2 * 3600]
+    write_hours(static, hours, {h: NEAR_CF1 for h in hours if h <= H0})
+    subscribe("only.person@example.com", [{"zip": TEST_ZIP, "label": None}], "sensitive", "both")
+    assert {"zip": TEST_ZIP, "level": "orange", "kind": "forecast"} in run_at(H0)["alerts"]
+    assert run_at(H0 + 3600)["improving"] == []
+    capsys.readouterr()
+    monkeypatch.setattr(M, "generate", lambda *a, **kw: pytest.fail("the model was asked"))
+    assert TEST_ZIP in run_at(H0 + 2 * 3600)["improving"]
+    out = capsys.readouterr().out
+    assert "    The air alert is over\n" in out and "    La alerta del aire terminó\n" in out
+    assert "    The air in West Dallas did not reach orange.\n" in out
+    assert "    El aire en West Dallas no llegó al nivel naranja.\n" in out
+    # The note has the time of its own reading: this hour is the one from 10 to 11 AM in Dallas.
+    assert "  subject: West Dallas: air alert is over (11 AM)\n" in out and "    Air at 11 AM: " in out
+    assert "Written with AI" not in out and "Escrito con IA" not in out
+    [note] = rows("SELECT * FROM alerts WHERE level = 'improving' AND zip = ?", (TEST_ZIP,))
+    assert note["trigger"]["reached_orange"] is False
+    # The admin page's message log has the fixed sentence too.
+    [logged] = rows("SELECT * FROM alert_messages WHERE kind = 'improving' AND zip = ?", (TEST_ZIP,))
+    assert logged["used"] == "fixed" and logged["reasons"] == ["not_reached"] and logged["alert_id"] == note["id"]
+    assert logged["en"] == "The air in West Dallas did not reach orange."
+
+
+# ── What the emails say ──────────────────────────────────────────────────────
+def test_the_forecast_email_gives_the_end_of_its_window_as_a_clock_time(env, static, capsys):
+    """H0 is the hour from 8 to 9 AM in Dallas: its readings are from 9 AM, and the forecast is for the
+    three hours after it."""
+    hours = [H0 - k * 3600 for k in range(R.FETCH_HOURS - 1, -1, -1)]
+    write_hours(static, hours, {h: NEAR_CF1 for h in hours})
+    subscribe("only.person@example.com", [{"zip": TEST_ZIP, "label": None}], "sensitive", "en")
+    run_at(H0)
+    out = capsys.readouterr().out
+    assert "  subject: West Dallas: 90% chance of orange air by noon\n" in out
+    assert "    90% chance of orange air by noon\n    Orange: Unhealthy for Sensitive Groups\n" in out
+    assert "/api/alerts/unsubscribe/one-click?token=***" in out         # the page whose button unsubscribes
+    assert "there is a 90% chance" in out and "Written with AI" not in out   # there is no key: the template wrote it
+
+
+def test_the_clock_in_dallas_in_winter_and_in_summer():
+    assert R._local_time(int(datetime(2026, 12, 21, 15, tzinfo=timezone.utc).timestamp())) == datetime(2026, 12, 21, 9)
+    assert R._local_time(int(datetime(2026, 7, 1, 15, tzinfo=timezone.utc).timestamp())) == datetime(2026, 7, 1, 10)
+
+
+def test_hazardous_air_has_fixed_words_and_the_model_is_not_asked(env, static, monkeypatch, capsys):
+    from alerts import messages as M
+    hours = [H0 - k * 3600 for k in range(R.FETCH_HOURS - 1, -1, -1)]
+    write_hours(static, hours, {h: cf1_for(240.0) for h in hours})
+    subscribe("only.person@example.com", [{"zip": TEST_ZIP, "label": None}], "everyone", "en")
+    monkeypatch.setattr(M, "generate", lambda *a, **kw: pytest.fail("the model was asked"))
+    assert {"zip": TEST_ZIP, "level": "purple", "kind": "sensor_first"} in run_at(H0)["alerts"]
+    out = capsys.readouterr().out
+    assert "  subject: West Dallas: hazardous air now (9 AM)\n" in out
+    # West Dallas has no sensor of its own, so the text says "the closest sensor", not "a nearby sensor".
+    assert "    The closest sensor shows the air in West Dallas is now maroon, Hazardous, the highest level.\n" in out
+    assert "    - Everyone: avoid all physical activity outside.\n" in out and "Written with AI" not in out
+    assert [r["reasons"] for r in rows("SELECT * FROM alert_messages")] == [["hazardous"]]
 
 
 # ── The saved model files ────────────────────────────────────────────────────
@@ -1153,6 +1632,17 @@ def test_force_test_alert_goes_to_the_test_inbox_only(env, static, monkeypatch, 
     # Again in the same hour: the alert row exists already, the sample is still sent.
     assert R.force_test_alert(TEST_ZIP)["dry_run"] == 1
     assert len(rows("SELECT * FROM alerts WHERE level = 'test'")) == 1
+
+
+def test_a_test_alert_that_could_not_be_sent_fails_the_run_and_says_why(env, static, monkeypatch, capsys):
+    monkeypatch.setenv("ALERTS_TEST_INBOX", "tester@example.com")
+    answer = {"status": "error", "id": None, "error": "resend 403 validation_error: verify a domain, t***@e***.com"}
+    monkeypatch.setattr(emailer, "send", lambda *a, **kw: answer)
+    assert R.main(["--force-test-alert", TEST_ZIP]) == 1
+    assert own_lines(capsys.readouterr().out)[-1].endswith("error 1 (resend 403 validation_error: 1)")
+    monkeypatch.setattr(emailer, "send", lambda *a, **kw: {"status": "sent", "id": "re_1", "error": None})
+    assert R.main(["--force-test-alert", TEST_ZIP]) == 0
+    assert own_lines(capsys.readouterr().out)[-1].endswith("sent 1")
 
 
 def test_force_test_alert_needs_inbox_and_known_zip(env):
@@ -1422,13 +1912,14 @@ def test_main_returns_0_after_a_clean_run(env, static, monkeypatch, capsys):
 
 EVERY_FAILURE = {"fetch_error": "PurpleAir says the account is out of points", "no_current_data": True,
                  "model_error": "LightGBMError", "errors": [{"zip": TEST_ZIP, "error": "FakeFailure"}],
+                 "emails": {"dry_run": 0, "sent": 100, "blocked_not_test_inbox": 0, "error": 21},
                  "housekeeping_errors": [{"table": "forecasts", "error": "OperationalError"}]}
 
 
 @pytest.mark.parametrize("failure", list(EVERY_FAILURE))
 def test_each_failure_alone_means_exit_code_1(monkeypatch, capsys, failure):
     clean = {"fetch_error": None, "no_current_data": False, "model_error": None, "errors": [],
-             "housekeeping_errors": []}
+             "emails": dict.fromkeys(R.EMAIL_STATUSES, 0), "housekeeping_errors": []}
     monkeypatch.setattr(R, "configured", lambda: [])
     monkeypatch.setattr(R, "run", lambda: clean)
     assert R.main([]) == 0 and own_lines(capsys.readouterr().out) == []
@@ -1439,18 +1930,20 @@ def test_each_failure_alone_means_exit_code_1(monkeypatch, capsys, failure):
 
 
 def test_the_exit_line_names_every_failure_in_order(monkeypatch, capsys):
-    """The fetch, the ZIP codes' data, the model, the ZIP codes that failed, then the housekeeping:
-    one sentence or two each, every one starting with a capital letter after the first."""
+    """The fetch, the ZIP codes' data, the model, the ZIP codes that failed, the emails, then the
+    housekeeping: one sentence or two each, every one starting with a capital letter after the first."""
     monkeypatch.setattr(R, "configured", lambda: [])
-    monkeypatch.setattr(R, "run", lambda: EVERY_FAILURE)
+    monkeypatch.setattr(R, "run", lambda: {**EVERY_FAILURE, "emails_refused": {
+        "resend 429 daily_quota_exceeded": 20, "network error ReadTimeout": 1}})
     assert R.main([]) == 1
     assert own_lines(capsys.readouterr().out)[-1].endswith(
         f"] exit code 1: PurpleAir says the account is out of points; this hour went on with the readings "
         f"already stored. Every ZIP code shows No current data: each sensor the ZIP codes use is more than 2 "
         f"hours out of date. The model could not be used (LightGBMError); forecast alerts were off this hour, "
         f"and the alerts from current readings still ran. These ZIP codes failed this hour: {TEST_ZIP} "
-        f"(FakeFailure). ZIP codes not listed here were handled. These housekeeping steps failed: forecasts "
-        f"(OperationalError). Housekeeping steps not listed here ran.")
+        f"(FakeFailure). ZIP codes not listed here were handled. 21 emails could not be sent (network error "
+        f"ReadTimeout: 1, resend 429 daily_quota_exceeded: 20); the next hours try again. These housekeeping steps "
+        f"failed: forecasts (OperationalError). Housekeeping steps not listed here ran.")
 
 
 def test_old_forecasts_readings_and_signup_records_are_deleted(env, static, capsys):
@@ -1771,9 +2264,9 @@ def test_the_done_line_gives_the_hours_email_totals_and_nothing_per_zip(env, sta
 
     code, summary = main_at(monkeypatch, H0)
 
-    assert code == 0 and summary["errors"] == []
+    assert code == 1 and summary["errors"] == []                       # an alert nobody got is a failed run
     totals = {"dry_run": 1, "sent": 1, "blocked_not_test_inbox": 1, "error": 2}
-    assert summary["emails"] == totals
+    assert summary["emails"] == totals and summary["emails_refused"] == {"FakeFailure": 2}
     assert {k: sum(r[k] for r in summary["sends"].values()) for k in totals} == totals
     out = capsys.readouterr().out
     lines = own_lines(out)
@@ -1781,6 +2274,7 @@ def test_the_done_line_gives_the_hours_email_totals_and_nothing_per_zip(env, sta
     assert len(done) == 1
     assert "; emails: 1 dry run, 1 sent, 1 blocked (not the test inbox), 2 failed; " in done[0]
     assert not re.search(r"\b75\d{3}\b", done[0])                     # counts only, no ZIP code
+    assert lines[-1].endswith("] exit code 1: 2 emails could not be sent (FakeFailure: 2); the next hours try again.")
     assert_no_subscriber_data(lines, *(s["unsubscribe_token"] for s in subs), *(s["confirm_token"] for s in subs))
     for leak in ("hunter2", "Zz9Zz9Zz9", "re_123", ".person"):
         assert leak not in out
@@ -1891,7 +2385,7 @@ def test_once_the_hours_emails_took_their_time_budget_the_later_ones_are_not_sen
                                                                                      capsys):
     """A slow Resend: once the hour's sends have taken SEND_BUDGET_S (5 minutes) in all, the later
     emails are not handed to it. Each is counted as failed and recorded as "error", the ZIP is not
-    failed for it, and one log line gives how many were not sent."""
+    failed for it, one log line gives how many were not sent, and the run fails."""
     hours = [H0 - k * 3600 for k in range(R.FETCH_HOURS - 1, -1, -1)]
     write_hours(static, hours, {h: ORANGE_CF1 for h in hours})
     first = first_affected_zip(static)                       # handled before TEST_ZIP
@@ -1910,7 +2404,7 @@ def test_once_the_hours_emails_took_their_time_budget_the_later_ones_are_not_sen
     code, summary = main_at(monkeypatch, H0)
 
     assert handed == ["first.person@example.com"]            # the send that reached the budget finished
-    assert code == 0 and summary["errors"] == []
+    assert code == 1 and summary["errors"] == [] and summary["emails_refused"] == {"out of time": 2}
     assert summary["emails"] == {"dry_run": 0, "sent": 1, "blocked_not_test_inbox": 0, "error": 2}
     by_sub = {r["subscription_id"]: r["status"] for r in rows("SELECT * FROM sends")}
     assert by_sub == {early["id"]: "sent", later[0]["id"]: "error", later[1]["id"]: "error"}
@@ -1967,7 +2461,7 @@ def slow_forecast(monkeypatch, now: list, seconds: float) -> None:
 def test_once_the_run_reaches_its_time_limit_no_more_emails_are_sent(env, static, monkeypatch, capsys):
     """The hour's work before its ZIP loop took 10.5 minutes, so its emails have 30 seconds left of
     the run's 11. Each send takes 20 s: two go out, well within the emails' own 5 minutes, and the
-    third is not sent (counted as failed). The run is not failed for it, and one log line says why."""
+    third is not sent (counted as failed). One log line says why, and the run fails."""
     hours = [H0 - k * 3600 for k in range(R.FETCH_HOURS - 1, -1, -1)]
     write_hours(static, hours, {h: ORANGE_CF1 for h in hours})
     subs = [subscribe(f"p{k}.person@example.com", [{"zip": TEST_ZIP, "label": None}], "sensitive", "en")
@@ -1984,7 +2478,7 @@ def test_once_the_run_reaches_its_time_limit_no_more_emails_are_sent(env, static
 
     code, summary = main_at(monkeypatch, H0)
 
-    assert len(handed) == 2 and code == 0 and summary["errors"] == []
+    assert len(handed) == 2 and code == 1 and summary["errors"] == []
     assert summary["emails"] == {"dry_run": 0, "sent": 2, "blocked_not_test_inbox": 0, "error": 1}
     assert sorted(r["status"] for r in rows("SELECT * FROM sends")) == ["error", "sent", "sent"]
     assert {r["subscription_id"] for r in rows("SELECT * FROM sends")} == {s["id"] for s in subs}
@@ -2079,7 +2573,7 @@ def test_the_runs_time_limit_counts_from_its_start_the_fetch_included(env, stati
     code, summary = main_with_fetch(monkeypatch, H0)
 
     assert built == [] and handed == []
-    assert code == 0 and summary["fetch_error"] is None and summary["errors"] == []
+    assert code == 1 and summary["fetch_error"] is None and summary["errors"] == []    # 1 for the two emails
     assert summary["emails"] == {"dry_run": 0, "sent": 0, "blocked_not_test_inbox": 0, "error": 2}
     logged = rows("SELECT reasons, used FROM alert_messages")
     assert logged and {r["used"] for r in logged} == {"template"}
@@ -2207,10 +2701,10 @@ def test_in_github_actions_the_hour_shows_no_subscriber_and_each_email_once(acti
     emails = printed_emails(out)
     assert len(emails) == 3 and len(set(emails)) == 3
     assert all("\n  to:      (not shown in GitHub Actions logs)\n" in e and "token=***" in e for e in emails)
-    zip_lines = sorted(line.strip() for e in emails for line in e.split("\n")
-                       if line.strip().startswith(("Your ZIP code:", "Su código postal:")))
-    assert zip_lines == sorted([f"Your ZIP code: {TEST_ZIP}", f"Your ZIP code: {TEST_ZIP} (Home)",
-                                f"Su código postal: {TEST_ZIP}"])
+    place, place_es = static["zip_index"]["zips"][TEST_ZIP]["label"], static["zip_index"]["zips"][TEST_ZIP]["label_es"]
+    first_lines = sorted(re.search(r"\n    (.+)\n    (?:The air is unhealthy for sensitive groups now|"
+                                   r"El aire es insalubre para grupos sensibles ahora)\n", e).group(1) for e in emails)
+    assert first_lines == sorted([place, f"{place} (Home)", place_es])
     # Nothing printed points to a subscriber: no address, not even masked, no token and no id.
     for text in (out, err):
         assert "@" not in text
@@ -2436,5 +2930,6 @@ def test_force_test_alert_passes_over_an_unconfirmed_sign_up_for_the_test_inbox(
     assert len(when_new) == 1 and when_unconfirmed == when_new
     sample = when_new[0]
     assert "\n  subject: [Test] / [Prueba] " in sample
-    assert f"\n    Your ZIP code: {TEST_ZIP}\n" in sample and f"\n    Su código postal: {TEST_ZIP}\n" in sample
-    assert "token=" not in sample and "(Other)" not in sample and "(Otro)" not in sample
+    # The headline follows the place's line with nothing added to it: no label.
+    assert f"\n    {static['zip_index']['zips'][TEST_ZIP]['label']}\n    60% chance of orange air by " in sample
+    assert "\n    Español\n" in sample and "token=" not in sample

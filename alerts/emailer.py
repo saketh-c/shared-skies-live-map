@@ -20,7 +20,8 @@
 
 Otherwise `send` makes one POST to https://api.resend.com/emails with RESEND_API_KEY as a Bearer
 token, from ALERTS_FROM_EMAIL. A 429 answer (rate limited, so nothing was sent) is retried twice
-after a short wait. Nothing else is retried, so an email is never sent twice. The API key and full
+after a short wait, unless it says that the day's or the month's emails are used up. Nothing else is
+retried here, so one call never sends an email twice. The API key and full
 email addresses are never printed or logged, not even in error messages.
 """
 from __future__ import annotations
@@ -130,6 +131,23 @@ def _describe_error(response: httpx.Response) -> str:
     return f"resend {response.status_code} {name}" + (f": {message}" if message else "")
 
 
+_ERROR_CODE = re.compile(r"(resend \d{3} \w+|network error: \w+|[A-Za-z_]+(?: [a-z]+)*)")
+
+
+def error_code(error: Optional[str]) -> str:
+    """The short, fixed part of a send's "error", for a public log: 'resend 429 daily_quota_exceeded',
+    'network error ReadTimeout', 'not_configured'. Resend's own message, which can quote an address,
+    is left out."""
+    found = _ERROR_CODE.match(error or "")
+    return found.group(1).replace(": ", " ") if found else "unknown error"
+
+
+def _test_sender() -> bool:
+    """Whether ALERTS_FROM_EMAIL is Resend's own test sender (onboarding@resend.dev), which delivers
+    only to the Resend account's own address."""
+    return "@resend.dev" in C.env("ALERTS_FROM_EMAIL").lower()
+
+
 def sending_on() -> bool:
     """Whether send() can hand an email for some address to Resend now: dry run is off, Resend is
     set up (RESEND_API_KEY and ALERTS_FROM_EMAIL), and email goes either to every subscriber
@@ -142,12 +160,13 @@ def sending_on() -> bool:
 
 def delivers_to(to: str) -> bool:
     """Whether send() would hand an email for this address to Resend now: sending is on
-    (sending_on), and either email goes to every subscriber (ALERTS_SEND_TO_SUBSCRIBERS) or the
-    address is ALERTS_TEST_INBOX. The sign-up API refuses a sign-up whose confirmation would not go
-    out, so nobody is told to look for an email that will not come."""
+    (sending_on), and either email goes to every subscriber (ALERTS_SEND_TO_SUBSCRIBERS, from an
+    address of our own, not Resend's test sender) or the address is ALERTS_TEST_INBOX. The sign-up
+    API refuses a sign-up whose confirmation would not go out, so nobody is told to look for an email
+    that will not come."""
     if not sending_on():
         return False
-    if C.send_to_subscribers():
+    if C.send_to_subscribers() and not _test_sender():
         return True
     test_inbox = normalize_email(C.env("ALERTS_TEST_INBOX"))
     return bool(test_inbox) and normalize_email(to) == test_inbox
@@ -179,7 +198,7 @@ def send(to: str, subject: str, html: str, text: str, headers: Optional[dict] = 
         with _http_client() as client:
             for attempt in range(RETRIES_ON_429 + 1):
                 response = client.post(RESEND_URL, json=payload, headers=request_headers)
-                if response.status_code != 429 or attempt == RETRIES_ON_429:
+                if response.status_code != 429 or attempt == RETRIES_ON_429 or "quota_exceeded" in response.text:
                     break
                 time.sleep(_retry_after(response))
     except httpx.HTTPError as exc:

@@ -76,6 +76,7 @@ CASES = [   # (ALERTS_DRY_RUN, ALERTS_SEND_TO_SUBSCRIBERS, RESEND_API_KEY, ALERT
     ("false", "true", FAKE_KEY, None, TO, False),
     ("false", "yes please", FAKE_KEY, "alerts@example.org", TO, False),      # unclear: the safe side
 ]
+TEST_SENDER = "Shared Skies Alerts <onboarding@resend.dev>"
 
 
 @pytest.mark.parametrize("dry, subscribers, key, sender, to, delivered", CASES)
@@ -93,6 +94,19 @@ def test_delivers_to_says_whether_send_would_hand_the_email_to_resend(env, capsy
         lambda request: posted.append(request) or httpx.Response(200, json={"id": "re_1"}))))
     result = emailer.send(to, SUBJECT, "<p>html</p>", TEXT, HEADERS)
     assert (result["status"] == "sent") is delivered and (len(posted) == 1) is delivered
+
+
+def test_with_resends_test_sender_only_the_test_inbox_counts_as_reached(env):
+    """onboarding@resend.dev delivers only to the Resend account's own address. An address of our own is
+    any other one, whatever its spelling."""
+    for name, value in (("ALERTS_DRY_RUN", "false"), ("ALERTS_SEND_TO_SUBSCRIBERS", "true"),
+                        ("RESEND_API_KEY", FAKE_KEY), ("ALERTS_TEST_INBOX", TEST_INBOX)):
+        env.setenv(name, value)
+    for sender, everyone in ((TEST_SENDER, False), (TEST_SENDER.upper(), False), ("onboarding@resend.dev", False),
+                             ("Shared Skies Alerts <alerts@example.org>", True), ("alerts@notresend.dev", True)):
+        env.setenv("ALERTS_FROM_EMAIL", sender)
+        assert emailer.sending_on() is True and emailer.delivers_to(TEST_INBOX) is True
+        assert emailer.delivers_to(TO) is everyone, sender
 
 
 @pytest.mark.parametrize("inbox", [None, "", "   "])
@@ -269,6 +283,29 @@ def test_a_429_that_persists_is_an_error(resend):
     result = emailer.send(TEST_INBOX, "s", "h", "t")
     assert result["status"] == "error" and "429" in result["error"]
     assert len(requests) == emailer.RETRIES_ON_429 + 1
+
+
+@pytest.mark.parametrize("name", ["daily_quota_exceeded", "monthly_quota_exceeded"])
+def test_when_the_quota_is_used_up_there_is_no_second_try(resend, name):
+    """Waiting a second does not help then: the free plan's 100 emails a day are gone. With many
+    readers, two more tries for each of them would only cost the run its time."""
+    requests, answers = resend
+    answers.extend(httpx.Response(429, json={"name": name, "message": "You have reached your quota"}) for _ in range(5))
+    result = emailer.send(TEST_INBOX, "s", "h", "t")
+    assert result["status"] == "error" and result["error"].startswith(f"resend 429 {name}") and len(requests) == 1
+
+
+@pytest.mark.parametrize("error, code", [
+    ("resend 429 daily_quota_exceeded: You (o***@g***.com) have reached your quota", "resend 429 daily_quota_exceeded"),
+    ("resend 403 validation_error", "resend 403 validation_error"),
+    ("resend 500 error: <html>name@example.org</html>", "resend 500 error"),
+    ("network error: ReadTimeout", "network error ReadTimeout"),
+    ("not_configured: RESEND_API_KEY and ALERTS_FROM_EMAIL must be set", "not_configured"),
+    ("invalid_recipient", "invalid_recipient"), ("out of time", "out of time"), ("InvalidToken", "InvalidToken"),
+    ("name@example.org was refused", "name"), ("", "unknown error"), (None, "unknown error"),
+])
+def test_the_public_log_gets_only_the_fixed_part_of_an_error(error, code):
+    assert emailer.error_code(error) == code and "@" not in code
 
 
 def test_network_errors_are_reported_without_the_key(env):
