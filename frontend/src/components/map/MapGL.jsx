@@ -652,8 +652,9 @@ export default memo(function MapGL({
     if (!b) return;
     const box = [b.west, b.south, b.east, b.north];
     const p = paddingIn(map.getContainer(), box);
-    // Room for the dots' own size, and for the note at the bottom left.
-    const padding = { top: p.top + 24, right: p.right + 24, bottom: p.bottom + 56, left: p.left + 24 };
+    // Room for the dots' own size, for the note at the bottom left (up to 103 px
+    // high with its margin), and on phones for the zoom buttons (up to 54 px).
+    const padding = { top: p.top + 24, right: p.right + 24, bottom: Math.max(p.bottom + 56, 116), left: Math.max(p.left + 24, 70) };
     flyToBounds(box, { padding, maxZoom: 11 });
   }, [map, drawable, alertHighlight, flyToBounds]);
 
