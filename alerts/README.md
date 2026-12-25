@@ -30,8 +30,8 @@ written by a script from a JSON file. Anything that differs from the build spec 
    hit, lead-time and false-alarm definitions (`events.py`, `evaluate.py`), and `report.py` writes
    `eval/REPORT_NUMBERS.md`.
 5. **Every hour** (`run_hourly.py`, run by `.github/workflows/alerts_hourly.yml`, which `timer.py` starts again
-   about an hour after each run; see *Keeping it hourly* below): fetch the new hourly values
-   of the sensors the ZIP codes use, in and around Dallas County (the counts by county are in
+   about an hour after each run; see *Keeping it hourly* below): fetch the new hourly values (an hour counts
+   as complete 6 minutes after it ends, when PurpleAir has it for every sensor) of the sensors the ZIP codes use, in and around Dallas County (the counts by county are in
    `eval/REPORT_NUMBERS.md`), and of their neighbors within 10 km, forecast for the sensors the ZIP codes use,
    and for each ZIP code decide:
    * **orange** if any of the ZIP's sensors has a chance at or above the threshold, or already reads orange

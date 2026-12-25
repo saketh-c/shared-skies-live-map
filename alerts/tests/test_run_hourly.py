@@ -35,7 +35,7 @@ from alerts import weather as W
 
 RUN_AT = datetime(2026, 12, 21, 15, 5, tzinfo=timezone.utc)      # the run's clock time
 H0 = int(RUN_AT.timestamp()) // 3600 * 3600 - 3600                # its latest complete hour
-CLOCK = H0 + 3600 + 300                                            # run_at(H0)'s clock time, in UNIX seconds
+CLOCK = H0 + 3600 + 420                                            # run_at(H0)'s clock time, in UNIX seconds
 DAY = 86400
 TEST_ZIP = "75212"
 LOW_CF1 = 5.0           # corrected to about 4 µg/m³ at 50% RH
@@ -145,7 +145,7 @@ def rows(sql: str, params=()) -> list[dict]:
 
 def run_at(hour_utc: int) -> dict:
     """One hourly run whose latest complete hour is hour_utc."""
-    return R.run(now=datetime.fromtimestamp(hour_utc + 3600 + 300, timezone.utc), skip_fetch=True,
+    return R.run(now=datetime.fromtimestamp(hour_utc + 3600 + 420, timezone.utc), skip_fetch=True,
                  weather_frames={})
 
 
@@ -861,7 +861,7 @@ def test_a_bad_answer_no_longer_stops_the_hour(env, static, monkeypatch, capsys)
             raise ValueError("Expecting value: line 1 column 1 (char 0)")
         return history_answer(hours, ORANGE_CF1 if sid == target else LOW_CF1)
     monkeypatch.setattr(pa, "history", history)
-    summary = R.run(now=datetime.fromtimestamp(H0 + 3600 + 300, timezone.utc), weather_frames={})
+    summary = R.run(now=datetime.fromtimestamp(H0 + 3600 + 420, timezone.utc), weather_frames={})
     assert summary["errors"] == [] and summary["fetch_error"] is None
     assert {"zip": TEST_ZIP, "level": "orange", "kind": "sensor_first"} in summary["alerts"]
     lines = own_lines(capsys.readouterr().out)
@@ -869,6 +869,21 @@ def test_a_bad_answer_no_longer_stops_the_hour(env, static, monkeypatch, capsys)
     assert any(line.endswith(f"] PurpleAir: {len(R.fetch_set(static)) - 1} calls, "
                              f"{(len(R.fetch_set(static)) - 1) * len(hours)} rows stored, 1 failed")
                for line in lines)
+
+
+def test_an_hour_counts_as_complete_only_some_minutes_after_its_end(env, static, monkeypatch):
+    """A run right on the hour stays with the hour before, which PurpleAir has for every sensor: asked too
+    early for the new one, it answers with nothing and can go on doing so when the regular run asks."""
+    asked = []
+    monkeypatch.setattr(pa, "history", lambda sid, start, end, **kw: asked.append(end) or history_answer([], LOW_CF1))
+    for seconds, hour in ((0, H0 - 3600), (15, H0 - 3600), (R.SETTLE_S - 1, H0 - 3600), (R.SETTLE_S, H0),
+                          (420, H0), (3599, H0), (3600 + 15, H0)):
+        asked.clear()
+        summary = R.run(now=datetime.fromtimestamp(H0 + 3600 + seconds, timezone.utc), weather_frames={})
+        assert summary["hour_utc"] == R.iso(hour), seconds
+        assert set(asked) == {hour + 3600}, seconds            # never a request that reaches into the new hour
+    from alerts import timer
+    assert R.SETTLE_S < timer.MINUTE * 60                      # the regular run is never too early
 
 
 def test_the_fetch_starts_no_request_after_its_time_limit(env, static, monkeypatch, capsys):
@@ -1077,7 +1092,7 @@ def main_with_fetch(monkeypatch, hour_utc: int) -> tuple[int, dict | None]:
     kept = {}
 
     def run():
-        kept["summary"] = REAL_RUN(now=datetime.fromtimestamp(hour_utc + 3600 + 300, timezone.utc),
+        kept["summary"] = REAL_RUN(now=datetime.fromtimestamp(hour_utc + 3600 + 420, timezone.utc),
                                    weather_frames={})
         return kept["summary"]
 
@@ -1743,7 +1758,7 @@ def main_at(monkeypatch, hour_utc: int) -> tuple[int, dict | None]:
     kept = {}
 
     def run():
-        kept["summary"] = REAL_RUN(now=datetime.fromtimestamp(hour_utc + 3600 + 300, timezone.utc),
+        kept["summary"] = REAL_RUN(now=datetime.fromtimestamp(hour_utc + 3600 + 420, timezone.utc),
                                    skip_fetch=True, weather_frames={})
         return kept["summary"]
 
@@ -1950,8 +1965,8 @@ def test_old_forecasts_readings_and_signup_records_are_deleted(env, static, caps
     assert R.FORECAST_KEEP_DAYS == 90 and C.SENSOR_HOURLY_KEEP_DAYS == 7 and C.UNCONFIRMED_KEEP_DAYS == 7
     hours = [H0 - k * 3600 for k in range(R.FETCH_HOURS - 1, -1, -1)]
     write_hours(static, hours, {})
-    # Hours just past and just inside the limits, timed from the run's clock (CLOCK = H0 + 1h 5m):
-    # 5 minutes past 90 days (deleted) and 55 minutes short of it (kept); the same for 7 days.
+    # Hours just past and just inside the limits, timed from the run's clock (CLOCK = H0 + 1h 7m):
+    # 7 minutes past 90 days (deleted) and 53 minutes short of it (kept); the same for 7 days.
     old_fc, kept_fc = H0 - 90 * DAY + 3600, H0 - 90 * DAY + 7200
     old_reading, kept_reading = H0 - 7 * DAY + 3600, H0 - 7 * DAY + 7200
     with dbm.connect() as db:

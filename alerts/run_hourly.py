@@ -125,6 +125,10 @@ from .emailer import in_github_actions
 from .templates import level_for_nowcast
 
 FETCH_HOURS = 14            # NowCast and lags need 12 hours; one more for the 1-hour change and slack
+# PurpleAir has an hour for every sensor only some minutes after it ends, and asked too early it can go on
+# giving its empty answer for a while. So an hour counts as complete only SETTLE_S after its end. The regular
+# run comes at 7 minutes past the hour, but one that GitHub's own schedule starts can come at any minute.
+SETTLE_S = 360
 NOTE_TRIES_H = 6            # for so many hours a note that an alert is over is sent to those whose email failed
 # The hourly PurpleAir fetch starts no new sensor after FETCH_BUDGET_S. Each request waits at most
 # FETCH_TIMEOUT_S for an answer and is not tried again after a timeout; a 429 or 5xx answer, or a
@@ -1013,7 +1017,7 @@ def refused_text(refused: dict | None) -> str:
 
 # ── The run ──────────────────────────────────────────────────────────────────
 def run(now: datetime | None = None, skip_fetch: bool = False, weather_frames: dict | None = None) -> dict:
-    """One hourly run, for the latest complete hour before `now` (default: the current time).
+    """One hourly run, for the latest complete hour (see SETTLE_S) before `now` (default: the current time).
 
     Returns its summary:
       hour_utc, alerts, improving and no_data;
@@ -1055,7 +1059,7 @@ def run(now: datetime | None = None, skip_fetch: bool = False, weather_frames: d
     run_started = _send_clock()
     now = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     clock = int(now.timestamp())
-    t_now = clock // 3600 * 3600 - 3600                          # the latest complete hour
+    t_now = (clock - SETTLE_S) // 3600 * 3600 - 3600             # the latest complete hour
     now_iso = now.strftime("%Y-%m-%dT%H:%M:%SZ")
     static = load_static()
     db = dbm.connect()

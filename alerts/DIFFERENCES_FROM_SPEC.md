@@ -11,7 +11,10 @@ left a choice open and we had to pick. Update the written report to match.
    for indoor and ATM variant for outdoor": for outdoor sensors they are ATM, not cf_1, so they would not match
    the model's inputs or the EPA correction. No multi-sensor field gives hourly cf_1 A and B. The job therefore
    calls Get Sensor History (`average=60`, `pm2.5_cf_1_a`, `pm2.5_cf_1_b`, `humidity`) once per sensor, asking
-   only for the hours it has not stored yet. Each request waits at most 30 seconds for an answer and is not
+   only for the hours it has not stored yet. An hour counts as complete 6 minutes after it ends: a run that
+   GitHub's own schedule started 15 seconds after 9 PM Central on December 24, 2026 got the hour for 24 of the 40
+   sensors, and the regular run 8 minutes later, asking again for the other 16, still got nothing. So a run that
+   comes too early repeats the hour before. Each request waits at most 30 seconds for an answer and is not
    repeated after a timeout (no answer, or a body that stops arriving); a 429 or 5xx answer, or another network
    error, is retried at most twice (after 2 and 4 seconds), and any other error answer is not retried. The fetch
    starts no sensor once it has run for 5 minutes, so it ends within about 7, and a slow or failing PurpleAir
