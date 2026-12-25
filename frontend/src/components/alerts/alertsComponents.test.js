@@ -162,7 +162,7 @@ describe("ReplayPlayer (server render)", () => {
   it("keeps a DST change straight: 1 AM comes twice when daylight saving time ends", () => {
     const dst = normalizeReplay(replayDstFall);
     const out = renderToStaticMarkup(h(ReplayPlayer, { replay: dst, lang: "en", initialFrame: 11 }));
-    expect(out).toContain("<strong>Alert sent</strong> · Nov 1, 1 AM: a sensor within 1.5 km reached orange");
+    expect(out).toContain("<strong>Alert sent</strong> · Nov 1, 1 AM: a sensor within a mile reached orange");
     expect(out).toContain("<strong>Air turned orange</strong> · Nov 1, 2 AM");
     expect(out).toContain(html(t("en", "alerts.replay.lead", 1)));
     expect(sliderText(out)).toBe("Nov 1, 1 AM, 1 h before the air turned orange");

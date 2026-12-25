@@ -10,7 +10,7 @@ import { SearchIcon } from "./components/SearchIcons.jsx";
 import { lazyPart, LoadGuard } from "./components/LoadGuard.jsx";
 import { findNearestTract } from "./utils/geo.js";
 import { tractAt } from "./components/map/tractAt.js";
-import { t, translateCategory } from "./i18n.js";
+import { linkedLang, t, translateCategory } from "./i18n.js";
 import { useDismiss } from "./utils/useDismiss.js";
 import { ignoreNextPress } from "./utils/ignoreNextPress.js";
 import { tractNumber } from "./components/map/tractTiles.js";
@@ -142,8 +142,10 @@ export default function App() {
   const [quantumSensors, setQuantumSensors] = useState(null);
   const [existingSensors, setExistingSensors] = useState(null);
 
-  // Language (persisted)
+  // Language (persisted). A link can name it: the Spanish alert emails open the site with &lang=es.
   const [lang, setLang] = useState(() => {
+    const linked = linkedLang(window.location.search);
+    if (linked) return linked;
     try { return localStorage.getItem("ssi_lang") || "en"; } catch (e) { return "en"; }
   });
   const langCtx = useMemo(() => ({ lang, setLang }), [lang]);

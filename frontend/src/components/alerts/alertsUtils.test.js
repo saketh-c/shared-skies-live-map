@@ -15,7 +15,7 @@ import {
   clampIndex,
   distanceNoteKm,
   formatChance,
-  formatKm,
+  formatMiles,
   formatLocalHour,
   hexToRgba,
   hourEndLocal,
@@ -200,8 +200,8 @@ describe("ZIP codes (bundled zip_index.json)", () => {
     }
   });
 
-  it("rounds kilometres like templates.format_km", () => {
-    expect([7.93, 2.4, 0.3, 2.5, 7.5, 4.87, 1.49].map(formatKm)).toEqual(["8", "2", "1", "3", "8", "5", "1"]);
+  it("gives kilometres as whole miles like templates.format_miles", () => {
+    expect([7.93, 2.01, 0.3, 2.41, 2.42, 26.57, 16.09344].map(formatMiles)).toEqual(["5", "1", "1", "1", "2", "17", "10"]);
   });
 
   it("maps a ZIP to its own sensors, or to the closest one", () => {
@@ -235,7 +235,7 @@ describe("ZIP codes (bundled zip_index.json)", () => {
     expect(h.bbox).toEqual(zipEntry(zipIndex, "75212").bbox);
     expect(h.usesNearest).toBe(true);
     expect(h.nearestKm).toBe(7.93);
-    expect(h.nearestKmText).toBe("8"); // printed by the map, which does not import this module
+    expect(h.nearestMilesText).toBe("5"); // printed by the map, which does not import this module
     expect(h.place).toEqual({ en: "West Dallas (75212)", es: "West Dallas (75212)" });
     expect(h.sensors).toHaveLength(1);
     expect(zipHighlight(zipIndex, "00000")).toBeNull();
@@ -357,6 +357,11 @@ describe("URL parameters", () => {
     expect(alertsSearch("?tab=alerts&zip=75212", { open: true, zip: "75216" })).toBe("?tab=alerts&zip=75216");
     expect(alertsSearch("?tab=alerts&zip=75212", { open: true, replay: "abc" })).toBe("?replay=abc");
     expect(alertsSearch("?replay=abc", { open: true })).toBe("?tab=alerts");
+  });
+
+  it("drops a link's language once it is read, so that a later choice of language stays", () => {
+    expect(alertsSearch("?tab=alerts&zip=75212&lang=es", { open: true, zip: "75212" })).toBe("?tab=alerts&zip=75212");
+    expect(alertsSearch("?tab=alerts&lang=es", { open: false })).toBe("");
   });
 
   it("removes only its own parameters when the tab closes", () => {
@@ -812,9 +817,9 @@ describe("Alerts translations", () => {
 
   it("uses the exact privacy note", () => {
     expect(t("en", "alerts.signup.privacy")).toBe(
-      "We only keep your email and ZIP codes. No account, no password. Unsubscribe anytime and your info is deleted.");
+      "We keep your email, your alert choices and which alerts we send you. No account, no password. Unsubscribe anytime and your info is deleted.");
     expect(t("es", "alerts.signup.privacy")).toBe(
-      "Solo guardamos su correo electrónico y sus códigos postales. Sin cuenta y sin contraseña. Cancele su suscripción cuando quiera y su información se borrará.");
+      "Guardamos su correo electrónico, sus opciones de alerta y qué alertas le enviamos. Sin cuenta y sin contraseña. Cancele su suscripción cuando quiera y su información se borrará.");
   });
 
   it("counts only the sensors with a current reading in the NowCast label", () => {
@@ -827,10 +832,12 @@ describe("Alerts translations", () => {
   });
 
   it("uses the exact distance note (alerts/templates.py DISTANCE_NOTE)", () => {
-    expect(t("en", "alerts.distance_note", "8")).toBe(
-      "The closest sensor is about 8 km away, so the air where you are may be different.");
-    expect(t("es", "alerts.distance_note", "8")).toBe(
-      "El sensor más cercano está a unos 8 km, así que el aire donde usted está puede ser diferente.");
+    expect(t("en", "alerts.distance_note", "5")).toBe(
+      "The closest sensor is about 5 miles away, so the air where you are may be different.");
+    expect(t("es", "alerts.distance_note", "5")).toBe(
+      "El sensor más cercano está a unas 5 millas, así que el aire donde usted está puede ser diferente.");
+    expect(t("en", "alerts.distance_note", "1")).toContain("about 1 mile away");
+    expect(t("es", "alerts.distance_note", "1")).toContain("está a cerca de 1 milla, así");
   });
 
   it("names every AQI category in both languages", () => {
@@ -858,12 +865,12 @@ describe("Alerts translations", () => {
   // The Spanish ZIP label starts with the article: "el código postal 75001".
   it("contracts 'a el' to 'al' before a Spanish ZIP label and leaves names alone", () => {
     expect(t("es", "alerts.map_sensor_nearest", "el código postal 75001", "6"))
-      .toBe("Sensor más cercano al código postal 75001, a unos 6 km");
-    expect(t("es", "alerts.map_sensor_nearest", "West Dallas (75212)", "8"))
-      .toBe("Sensor más cercano a West Dallas (75212), a unos 8 km");
+      .toBe("Sensor más cercano al código postal 75001, a unas 6 millas");
+    expect(t("es", "alerts.map_sensor_nearest", "West Dallas (75212)", "1"))
+      .toBe("Sensor más cercano a West Dallas (75212), a cerca de 1 milla");
     // A proper name keeps its article whole: "a El Paso", never "al Paso".
-    expect(t("es", "alerts.map_sensor_nearest", "El Paso", "9")).toBe("Sensor más cercano a El Paso, a unos 9 km");
-    expect(t("en", "alerts.map_sensor_nearest", "ZIP 75001", "6")).toBe("Closest sensor to ZIP 75001, about 6 km away");
+    expect(t("es", "alerts.map_sensor_nearest", "El Paso", "9")).toBe("Sensor más cercano a El Paso, a unas 9 millas");
+    expect(t("en", "alerts.map_sensor_nearest", "ZIP 75001", "6")).toBe("Closest sensor to ZIP 75001, about 6 miles away");
   });
 
   it("writes every ZIP's map tooltip without 'a el' or 'de el'", () => {
@@ -871,15 +878,15 @@ describe("Alerts translations", () => {
     for (const zip of Object.keys(zipIndex.zips)) {
       const hl = zipHighlight(zipIndex, zip);
       const lines = [
-        t("es", "alerts.map_sensor_nearest", hl.place.es, hl.nearestKmText ?? "1"),
+        t("es", "alerts.map_sensor_nearest", hl.place.es, hl.nearestMilesText ?? "1"),
         t("es", "alerts.map_sensor_used", hl.place.es),
         t("es", "alerts.map_chip", hl.place.es),
       ];
       for (const line of lines) expect(line, zip).not.toMatch(wrong);
-      expect(lines[0], zip).toMatch(zipEntry(zipIndex, zip).named ? /^Sensor más cercano a [^e]/ : /^Sensor más cercano al código postal \d{5}, a unos \d+ km$/);
+      expect(lines[0], zip).toMatch(zipEntry(zipIndex, zip).named ? /^Sensor más cercano a [^e]/ : /^Sensor más cercano al código postal \d{5}, a (?:cerca de 1 milla|unas \d+ millas)$/);
     }
     expect(t("es", "alerts.map_sensor_nearest", zipHighlight(zipIndex, "75001").place.es, "6"))
-      .toBe("Sensor más cercano al código postal 75001, a unos 6 km");
+      .toBe("Sensor más cercano al código postal 75001, a unas 6 millas");
   });
 
   it("has no Spanish Alerts string with 'a el' or 'de el' when given a ZIP label", () => {

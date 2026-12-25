@@ -434,7 +434,7 @@ function LiveSensorLayer({ sensors, monitors, calibrated, lang }) {
 // the Alerts tab), as large highlighted dots in their own pane above the other
 // markers, built like LiveSensorLayer. Drawn only while App passes
 // alertHighlight = {zip, sensors: [{id, lat, lon}], bbox: [latMin, lonMin,
-// latMax, lonMax], usesNearest, nearestKmText, place: {en, es}}.
+// latMax, lonMax], usesNearest, nearestMilesText, place: {en, es}}.
 const ALERT_PANE = "alertSensorsPane";
 const ALERT_SENSOR_STYLE = {
   radius: 9, color: "#ffffff", weight: 2.5, fillColor: "#38bdf8", fillOpacity: 0.95,

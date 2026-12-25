@@ -141,7 +141,7 @@ describe("alert highlight (\"Show sensors on map\")", () => {
   const NEAREST = {
     zip: "75212", place: { en: "West Dallas (75212)", es: "West Dallas (75212)" },
     sensors: [{ id: 280474, lat: 32.777, lon: -96.89 }], bbox: [32.75, -96.92, 32.8, -96.85],
-    usesNearest: true, nearestKmText: "8",
+    usesNearest: true, nearestMilesText: "5",
   };
 
   it("names the place in the page's language, else in English, else by the ZIP code", () => {
@@ -154,15 +154,15 @@ describe("alert highlight (\"Show sensors on map\")", () => {
 
   it("says how far the closest sensor is when the ZIP code has none of its own", () => {
     expect(alertSensorTip(NEAREST.sensors[0], NEAREST, "en")).toEqual({
-      title: "PurpleAir sensor 280474", lines: ["Closest sensor to West Dallas (75212), about 8 km away"],
+      title: "PurpleAir sensor 280474", lines: ["Closest sensor to West Dallas (75212), about 5 miles away"],
     });
     expect(alertSensorTip(NEAREST.sensors[0], NEAREST, "es")).toEqual({
-      title: "Sensor PurpleAir 280474", lines: ["Sensor más cercano a West Dallas (75212), a unos 8 km"],
+      title: "Sensor PurpleAir 280474", lines: ["Sensor más cercano a West Dallas (75212), a unas 5 millas"],
     });
   });
 
   it("otherwise says which place the sensor is used for, also when the distance is missing", () => {
-    for (const highlight of [{ ...NEAREST, usesNearest: false }, { ...NEAREST, nearestKmText: null }]) {
+    for (const highlight of [{ ...NEAREST, usesNearest: false }, { ...NEAREST, nearestMilesText: null }]) {
       expect(alertSensorTip(highlight.sensors[0], highlight, "en").lines).toEqual(["Used for West Dallas (75212)"]);
       expect(alertSensorTip(highlight.sensors[0], highlight, "es").lines).toEqual(["Usado para West Dallas (75212)"]);
     }
@@ -209,7 +209,7 @@ describe("all tooltips", () => {
         sensorTip({ pm25: 5.9, pm25_raw: 8.4 }, true, lang),
         monitorTip({ id: "1", pm25: 7, hours: 22, map_pm25: 6 }, lang),
         alertSensorTip({ id: 1 }, highlight, lang),
-        alertSensorTip({ id: 1 }, { ...highlight, usesNearest: true, nearestKmText: "8" }, lang),
+        alertSensorTip({ id: 1 }, { ...highlight, usesNearest: true, nearestMilesText: "5" }, lang),
       ];
       for (const tip of tips) {
         expect(words(tip)).not.toContain("\u2014");

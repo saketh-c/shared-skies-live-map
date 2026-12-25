@@ -11,7 +11,7 @@ import {
   activeAlerts,
   alertsSearch,
   distanceNoteKm,
-  formatKm,
+  formatMiles,
   isStale,
   normalizeStatus,
   readAlertsParams,
@@ -275,7 +275,7 @@ function StatusCard({ zip, status, phase, now, lang, headingRef, onShowSensors }
             <line x1="12" y1="11" x2="12" y2="16.5" />
             <circle cx="12" cy="7.6" r="0.6" fill="currentColor" />
           </svg>
-          <span>{A("distance_note", formatKm(distanceKm))}</span>
+          <span>{A("distance_note", formatMiles(distanceKm))}</span>
         </p>
       )}
       <div>

@@ -172,13 +172,13 @@ export function placeInSentence(entry, zip, lang) {
   return str(entry?.label) ?? `ZIP ${zip}`;
 }
 
-/** Whole kilometres, at least 1, like templates.format_km. */
-export function formatKm(km) {
-  return String(Math.max(1, Math.floor(Number(km) + 0.5)));
+/** A distance in kilometres as whole miles, at least 1, like templates.format_miles. */
+export function formatMiles(km) {
+  return String(Math.max(1, Math.floor(Number(km) / 1.609344 + 0.5)));
 }
 
 /**
- * Kilometres for the distance note ("The closest sensor is about N km away"),
+ * Kilometres for the distance note ("The closest sensor is about N miles away"),
  * or null when the ZIP has a sensor inside it or within 1.5 km, or the
  * closest one is no more than 2 km away.
  */
@@ -217,7 +217,7 @@ export function zipMapSensors(index, zip) {
 /**
  * What the map needs to highlight a ZIP's sensors: {zip, sensors: [{id, lat,
  * lon}], bbox: [latMin, lonMin, latMax, lonMax], usesNearest, nearestKm,
- * nearestKmText, place: {en, es}}. Everything is ready to print, so the map
+ * nearestMilesText, place: {en, es}}. Everything is ready to print, so the map
  * (in the main bundle) never imports this module. Null for an unknown ZIP.
  */
 export function zipHighlight(index, zip) {
@@ -230,7 +230,7 @@ export function zipHighlight(index, zip) {
     bbox: validBbox(entry.bbox) ? [...entry.bbox] : null,
     usesNearest: entry.uses_nearest === true,
     nearestKm: km,
-    nearestKmText: km == null ? null : formatKm(km),
+    nearestMilesText: km == null ? null : formatMiles(km),
     place: { en: placeInSentence(entry, zip, "en"), es: placeInSentence(entry, zip, "es") },
   };
 }
@@ -359,13 +359,15 @@ export function readAlertsParams(search) {
 /**
  * The query string for the tab's state, keeping every other parameter:
  * "?tab=alerts&zip=75212", "?replay=<id>", or, once the tab is closed, the
- * original query without the Alerts parameters.
+ * original query without the Alerts parameters. A link's lang goes too: it has
+ * done its work by then, and would undo a later choice of language on reload.
  */
 export function alertsSearch(search, { open, zip = null, replay = null }) {
   const p = new URLSearchParams(search || "");
   if (open || p.get("tab") === "alerts") p.delete("tab");
   p.delete("zip");
   p.delete("replay");
+  p.delete("lang");
   if (open) {
     if (replay) {
       p.set("replay", replay);

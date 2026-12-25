@@ -21,6 +21,10 @@ function esA(place) {
   return ES_ARTICLE_EL.test(s) ? s.replace(ES_ARTICLE_EL, "al ") : `a ${s}`;
 }
 
+// "about 1 mile", "about 5 miles"; "a cerca de 1 milla", "a unas 5 millas" (n is whole miles).
+const aboutMiles = (n) => `about ${n} ${String(n) === "1" ? "mile" : "miles"}`;
+const aUnasMillas = (n) => (String(n) === "1" ? "a cerca de 1 milla" : `a unas ${n} millas`);
+
 const TRANSLATIONS = {
   en: {
     brand_tagline_level: "Census Tract Level",
@@ -264,7 +268,7 @@ const TRANSLATIONS = {
     alerts: {
       title: "Shared Skies Alerts",
       tagline: "Dallas County · ZIP code air alerts",
-      intro: "Shared Skies Alerts checks the air quality sensors in and around Dallas County every hour. When the air near your ZIP code is likely to turn unhealthy within 3 hours, or a nearby sensor already shows it, we email you in English, Spanish or both.",
+      intro: "Shared Skies Alerts checks the air quality sensors in and around Dallas County every hour. When the air near your ZIP code may turn unhealthy within 3 hours, or a nearby sensor already shows it, we email you in English, Spanish or both.",
       get_alerts: "Get air alerts",
       status_loading: "Loading the latest air status...",
       status_waking: "Waking up the alert service. This can take a minute; the status will appear on its own.",
@@ -310,7 +314,7 @@ const TRANSLATIONS = {
       no_data_airnow: "Check AirNow for official air quality where you are.",
       airnow_link: "Check AirNow",
       new_tab: "(opens in a new tab)",
-      distance_note: (km) => `The closest sensor is about ${km} km away, so the air where you are may be different.`,
+      distance_note: (miles) => `The closest sensor is ${aboutMiles(miles)} away, so the air where you are may be different.`,
       active_title: "Active alert",
       level: {
         orange: "Orange: Unhealthy for Sensitive Groups",
@@ -334,12 +338,12 @@ const TRANSLATIONS = {
       map_clear_aria: "Clear the highlighted sensors",
       map_sensor_title: (id) => `PurpleAir sensor ${id}`,
       map_sensor_used: (place) => `Used for ${place}`,
-      map_sensor_nearest: (place, km) => `Closest sensor to ${place}, about ${km} km away`,
+      map_sensor_nearest: (place, miles) => `Closest sensor to ${place}, ${aboutMiles(miles)} away`,
       map_zip_hint: "Click to see its current air",
       map_area_legend: "Area covered by alerts",
       signup: {
         title: "Get air alerts by email",
-        intro: "Choose up to 3 Dallas County ZIP codes. We email you when the air there is likely to turn unhealthy or a nearby sensor already shows it, and again when it improves.",
+        intro: "Choose up to 3 Dallas County ZIP codes. We email you when the air there may turn unhealthy or a nearby sensor already shows it, and again when it improves.",
         close: "Close the sign-up form",
         email_label: "Email",
         zips_legend: "ZIP codes (up to 3)",
@@ -358,17 +362,17 @@ const TRANSLATIONS = {
           everyone: "Everyone: red and up",
         },
         level_hint: {
-          sensitive: "Alerts start at orange, Unhealthy for Sensitive Groups.",
-          everyone: "Alerts start at red, Unhealthy.",
+          sensitive: "Alerts start at orange, Unhealthy for Sensitive Groups. Includes early warnings.",
+          everyone: "Alerts start at red, Unhealthy, once a sensor shows it. No early warnings.",
         },
         adult_label: "I am 18 or older.",
         honeypot_label: "Leave this field empty",
-        privacy: "We only keep your email and ZIP codes. No account, no password. Unsubscribe anytime and your info is deleted.",
+        privacy: "We keep your email, your alert choices and which alerts we send you. No account, no password. Unsubscribe anytime and your info is deleted.",
         submit: "Sign up",
         sending: "Sending...",
         sending_slow: "The server may be waking up. This can take up to a minute.",
         success_title: "Check your email",
-        success_body: "If this address is not signed up yet, we emailed it a link: click it to start your alerts. If it is already signed up, we emailed a short note instead. Each address gets at most one of these emails an hour. If nothing arrives in a few minutes, check your spam folder.",
+        success_body: "If this address is not signed up yet, we emailed it a link: click it to start your alerts. If it is already signed up, we emailed a short note instead. If nothing arrives in a few minutes, check your spam folder. You can sign up again for a new email after an hour, then once a day.",
         success_again: "Sign up another email",
         err_email: "Enter a valid email address.",
         err_zip_needed: "Add at least one Dallas County ZIP code.",
@@ -413,7 +417,7 @@ const TRANSLATIONS = {
         reason: {
           forecast: "the forecast passed the alert threshold",
           sensor_first_here: "this sensor reached orange",
-          sensor_first_nearby: "a sensor within 1.5 km reached orange",
+          sensor_first_nearby: "a sensor within a mile reached orange",
         },
         alert_sent_reason: (reason) => `Alert sent: ${reason}`,
         alert_already: "Alert already sent",
@@ -675,7 +679,7 @@ const TRANSLATIONS = {
     alerts: {
       title: "Shared Skies Alerts",
       tagline: "Condado de Dallas · Por código postal",
-      intro: "Shared Skies Alerts revisa cada hora los sensores de calidad del aire en el condado de Dallas y sus alrededores. Cuando es probable que el aire cerca de su código postal se vuelva insalubre en las próximas 3 horas, o un sensor cercano ya lo muestra, le enviamos un correo electrónico en inglés, en español o en ambos idiomas.",
+      intro: "Shared Skies Alerts revisa cada hora los sensores de calidad del aire en el condado de Dallas y sus alrededores. Cuando el aire cerca de su código postal puede volverse insalubre en las próximas 3 horas, o un sensor cercano ya lo muestra, le enviamos un correo electrónico en inglés, en español o en ambos idiomas.",
       get_alerts: "Recibir alertas del aire",
       status_loading: "Cargando el estado más reciente del aire...",
       status_waking: "Activando el servicio de alertas. Esto puede tardar un minuto; el estado aparecerá automáticamente.",
@@ -721,7 +725,7 @@ const TRANSLATIONS = {
       no_data_airnow: "Consulte AirNow para ver la calidad del aire oficial donde usted está.",
       airnow_link: "Consultar AirNow",
       new_tab: "(se abre en una pestaña nueva)",
-      distance_note: (km) => `El sensor más cercano está a unos ${km} km, así que el aire donde usted está puede ser diferente.`,
+      distance_note: (miles) => `El sensor más cercano está ${aUnasMillas(miles)}, así que el aire donde usted está puede ser diferente.`,
       active_title: "Alerta activa",
       level: {
         orange: "Naranja: Insalubre para grupos sensibles",
@@ -745,12 +749,12 @@ const TRANSLATIONS = {
       map_clear_aria: "Quitar los sensores resaltados",
       map_sensor_title: (id) => `Sensor PurpleAir ${id}`,
       map_sensor_used: (place) => `Usado para ${place}`,
-      map_sensor_nearest: (place, km) => `Sensor más cercano ${esA(place)}, a unos ${km} km`,
+      map_sensor_nearest: (place, miles) => `Sensor más cercano ${esA(place)}, ${aUnasMillas(miles)}`,
       map_zip_hint: "Haga clic para ver su aire actual",
       map_area_legend: "Área cubierta por las alertas",
       signup: {
         title: "Reciba alertas del aire por correo electrónico",
-        intro: "Elija hasta 3 códigos postales del condado de Dallas. Le escribimos cuando es probable que el aire ahí se vuelva insalubre o un sensor cercano ya lo muestra, y otra vez cuando mejore.",
+        intro: "Elija hasta 3 códigos postales del condado de Dallas. Le escribimos cuando el aire ahí puede volverse insalubre o un sensor cercano ya lo muestra, y otra vez cuando mejore.",
         close: "Cerrar el formulario de suscripción",
         email_label: "Correo electrónico",
         zips_legend: "Códigos postales (hasta 3)",
@@ -769,17 +773,17 @@ const TRANSLATIONS = {
           everyone: "Todos: rojo o más",
         },
         level_hint: {
-          sensitive: "Las alertas empiezan en naranja, Insalubre para grupos sensibles.",
-          everyone: "Las alertas empiezan en rojo, Insalubre.",
+          sensitive: "Las alertas empiezan en naranja, Insalubre para grupos sensibles. Incluye avisos anticipados.",
+          everyone: "Las alertas empiezan en rojo, Insalubre, cuando un sensor ya lo muestra. Sin avisos anticipados.",
         },
         adult_label: "Tengo 18 años o más.",
         honeypot_label: "Deje este campo vacío",
-        privacy: "Solo guardamos su correo electrónico y sus códigos postales. Sin cuenta y sin contraseña. Cancele su suscripción cuando quiera y su información se borrará.",
+        privacy: "Guardamos su correo electrónico, sus opciones de alerta y qué alertas le enviamos. Sin cuenta y sin contraseña. Cancele su suscripción cuando quiera y su información se borrará.",
         submit: "Suscribirme",
         sending: "Enviando...",
         sending_slow: "Es posible que el servidor se esté activando. Esto puede tardar hasta un minuto.",
         success_title: "Revise su correo electrónico",
-        success_body: "Si esta dirección todavía no está inscrita, le enviamos un enlace: haga clic en él para empezar a recibir alertas. Si ya está inscrita, le enviamos una nota breve. Cada dirección recibe como máximo uno de estos correos por hora. Si no llega nada en unos minutos, revise su carpeta de correo no deseado.",
+        success_body: "Si esta dirección todavía no está inscrita, le enviamos un enlace: haga clic en él para empezar a recibir alertas. Si ya está inscrita, le enviamos una nota breve. Si no llega nada en unos minutos, revise su carpeta de correo no deseado. Puede inscribirse otra vez para recibir otro correo después de una hora y, luego, una vez al día.",
         success_again: "Suscribir otro correo",
         err_email: "Escriba un correo electrónico válido.",
         err_zip_needed: "Agregue al menos un código postal del condado de Dallas.",
@@ -824,7 +828,7 @@ const TRANSLATIONS = {
         reason: {
           forecast: "el pronóstico pasó el umbral de alerta",
           sensor_first_here: "este sensor llegó a naranja",
-          sensor_first_nearby: "un sensor a menos de 1.5 km llegó a naranja",
+          sensor_first_nearby: "un sensor a menos de una milla llegó a naranja",
         },
         alert_sent_reason: (reason) => `Alerta enviada: ${reason}`,
         alert_already: "La alerta ya se envió",
@@ -907,6 +911,12 @@ export function t(lang = 'en', key, ...args) {
   }
   if (typeof val === 'function') return val(...args);
   return val ?? TRANSLATIONS.en[key] ?? key;
+}
+
+/** The language a link asks for (?lang=es in the Spanish alert emails), or null. */
+export function linkedLang(search) {
+  const lang = new URLSearchParams(search || "").get("lang");
+  return lang === "en" || lang === "es" ? lang : null;
 }
 
 export function translateCategory(lang = 'en', cat) {

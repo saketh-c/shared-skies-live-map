@@ -57,8 +57,8 @@ export function alertSensorTip(sensor, highlight, lang) {
   const place = alertPlace(highlight, lang);
   return {
     title: t(lang, "alerts.map_sensor_title", sensor.id),
-    lines: [highlight.usesNearest && highlight.nearestKmText
-      ? t(lang, "alerts.map_sensor_nearest", place, highlight.nearestKmText)
+    lines: [highlight.usesNearest && highlight.nearestMilesText
+      ? t(lang, "alerts.map_sensor_nearest", place, highlight.nearestMilesText)
       : t(lang, "alerts.map_sensor_used", place)],
   };
 }

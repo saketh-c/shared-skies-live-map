@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getAQIInfo } from "./utils/aqi.js";
-import { formatPercentile, t, translateHealth } from "./i18n.js";
+import { formatPercentile, linkedLang, t, translateHealth } from "./i18n.js";
 
 const CATEGORY_PM25 = { Good: 5, Moderate: 11, Elevated: 14, High: 30 };
 
@@ -16,6 +16,16 @@ describe("health messages", () => {
       const es = translateHealth("es", cat);
       expect(es).not.toBe(translateHealth("en", cat));
       expect(es).not.toContain("\u2014");
+    }
+  });
+});
+
+describe("the language a link asks for", () => {
+  it("is read from lang, and only when the site speaks it", () => {
+    expect(linkedLang("?tab=alerts&zip=75212&lang=es")).toBe("es");
+    expect(linkedLang("?lang=en")).toBe("en");
+    for (const search of ["", undefined, "?tab=alerts", "?lang=", "?lang=fr", "?lang=ES", "?lang=constructor"]) {
+      expect(linkedLang(search)).toBeNull();
     }
   });
 });
