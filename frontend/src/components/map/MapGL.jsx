@@ -17,9 +17,10 @@ import { t } from "../../i18n.js";
 import { loadEngine } from "./engine.js";
 import { registerTractTiles, tractNumber, TRACT_LAYER, TRACT_SOURCE, warmTiles } from "./tractTiles.js";
 import { tractFill } from "./tractColors.js";
+import { blendTracts } from "./tractBlend.js";
 import { addRoadBadge, setBasemapLanguage, watchBasemap } from "./basemap.js";
 import {
-  AREA_OPACITY, COUNTY_LINE_OPACITY, DOT_LAYERS, emptyCollection, mapStyle,
+  AREA_OPACITY, COUNTY_LINE_OPACITY, DOT_LAYERS, emptyCollection, mapStyle, TRACT_LINE_OPACITY,
 } from "./mapStyle.js";
 import {
   alertSensorPoints, areaSources, existingPoints, readingPoints, recommendedPoints, zipAtPlace, zipBounds,
@@ -325,6 +326,7 @@ export default memo(function MapGL({
         clearTimeout(lostTimer);
         lostTimer = 0;
         addRoadBadge(m);
+        blendTracts(m);
         drawn.current = {};
         hover.map = m;
         setMap(m);
@@ -547,6 +549,7 @@ export default memo(function MapGL({
       if (!map.isSourceLoaded(TRACT_SOURCE)) return;
       map.off("render", appear);
       map.setPaintProperty("tract-fill", "fill-opacity", 1);
+      map.setPaintProperty("tract-line", "line-opacity", TRACT_LINE_OPACITY);
       map.setPaintProperty("county-line", "line-opacity", COUNTY_LINE_OPACITY);
     };
     map.on("render", appear);

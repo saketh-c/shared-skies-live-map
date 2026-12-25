@@ -37,9 +37,18 @@ function tractLayers(tractColor) {
         // Hidden until the colors are in, then faded in (see MapGL.jsx).
         "fill-opacity": 0,
         "fill-opacity-transition": fade(450),
-        // A hairline between tracts, up close only: from farther away a city's
-        // hundreds of borders run together into a dark smudge that looks like data.
-        "fill-outline-color": byZoom(8, "rgba(5, 8, 16, 0)", 10, "rgba(5, 8, 16, 0.25)", 11, "rgba(5, 8, 16, 0.38)"),
+        "fill-antialias": false, // tractBlend.js softens the edges between tracts
+      },
+    }),
+    // A hairline between tracts. Laid out like "tract-outline" below, so that the
+    // engine keeps one set of lines for both.
+    tract("tract-line", "line", {
+      layout: { "line-join": "round" },
+      paint: {
+        "line-color": INK,
+        "line-width": 0.5,
+        "line-opacity": 0,
+        "line-opacity-transition": fade(450),
       },
     }),
     {
@@ -71,6 +80,9 @@ function tractLayers(tractColor) {
 }
 
 export const COUNTY_LINE_OPACITY = byZoom(4, 0.35, 7, 0.5, 11, 0.65);
+// Faint, and up close only: from farther away a city's hundreds of borders run
+// together into a dark smudge that looks like data.
+export const TRACT_LINE_OPACITY = byZoom(8, 0, 10, 0.13, 11, 0.2, 13, 0.28);
 
 /** Layers of the Alerts tab, with the opacity each one fades to while it is open. */
 export const AREA_OPACITY = {
