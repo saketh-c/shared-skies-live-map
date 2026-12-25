@@ -90,6 +90,21 @@ def clean_and_correct(a, b, humidity, fallback_rh, cf1_max: float | None = C.PA_
             "rh_fallback": use_fb & channels_ok, "rh_sensor": rh_s}
 
 
+def not_clean_hours(a, b, pm):
+    """Per sensor (column): the hours in which either channel read C.NOT_CLEAN_CF1 or more, and how
+    many of them passed the cleaning rules. a, b: the channels' cf_1; pm: clean_and_correct's."""
+    a, b, pm = (np.asarray(x, dtype=float) for x in (a, b, pm))
+    with np.errstate(invalid="ignore"):
+        not_clean = np.fmax(a, b) >= C.NOT_CLEAN_CF1
+    return not_clean.sum(axis=0), (not_clean & np.isfinite(pm)).sum(axis=0)
+
+
+def mostly_fails(hours, passed):
+    """True where a sensor had at least C.NOT_CLEAN_MIN_HOURS such hours and fewer than half passed."""
+    hours, passed = np.asarray(hours), np.asarray(passed)
+    return (hours >= C.NOT_CLEAN_MIN_HOURS) & (2 * passed < hours)
+
+
 # ── NowCast (spec 1.3) ───────────────────────────────────────────────────────
 def truncate1(x):
     """Truncate to 0.1 (vectorised; the round guards against float error, as in alerts.aqi)."""

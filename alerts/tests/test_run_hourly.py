@@ -251,6 +251,52 @@ def test_fetch_set_covers_every_zip_sensor(static):
 
 
 # ── The hourly run ───────────────────────────────────────────────────────────
+def break_a_channel(sensor: int, hours: list[int], a: float = 20.0, b: float | None = 0.0) -> None:
+    with dbm.connect() as db:
+        db.upsert_sensor_hourly([{"sensor_index": sensor, "time_utc": h, "pm25_cf_1_a": a, "pm25_cf_1_b": b,
+                                  "humidity": 50.0} for h in hours])
+
+
+def test_the_log_names_the_sensors_with_a_broken_channel(env, static, capsys):
+    target = target_sensor(static)
+    others = [s for s in R.core_sensors(static) if s != target]
+    week = [H0 - 3600 * k for k in range(C.SENSOR_HOURLY_KEEP_DAYS * 24)]
+    write_hours(static, week, {})
+    break_a_channel(target, week[:30])                              # dead when the air is not clean
+    break_a_channel(others[0], week[:C.NOT_CLEAN_MIN_HOURS], b=None)   # the channel is missing
+    break_a_channel(others[1], week[:C.NOT_CLEAN_MIN_HOURS - 1])    # too few hours to judge
+    break_a_channel(others[2], week[:15])                           # half of its 30 hours pass
+    break_a_channel(others[2], week[15:30], b=20.0)
+    neighbor = min(set(R.fetch_set(static)) - set(R.core_sensors(static)))
+    break_a_channel(neighbor, week[:30])                            # no ZIP code uses it, so it is not named
+    break_a_channel(others[3], week[-12:])                          # the oldest hours of the week count too
+    break_a_channel(others[3], week[:12], a=10.0)
+    summary = run_at(H0)
+    lines = [line for line in own_lines(capsys.readouterr().out) if "broken sensors" in line]
+    named = {target: "0 of 30", others[0]: f"0 of {C.NOT_CLEAN_MIN_HOURS}", others[3]: "0 of 24"}
+    assert len(lines) == 1 and lines[0].endswith(
+        "in alerts/README.md): " + ", ".join(f"{s} ({named[s]} hours passed)" for s in sorted(named)))
+    assert "### When a sensor breaks" in (C.ROOT / "README.md").read_text()
+    # What the line is about: these sensors' ZIP codes have no reading, unless they have another sensor.
+    assert summary["no_data"] >= len([z for z in zips_using(static, target)
+                                      if R.zip_sensors(static["zip_index"]["zips"][z]) == [target]])
+
+
+def test_without_a_broken_sensor_the_log_says_nothing_about_one(env, static, capsys):
+    write_hours(static, [H0 - 3600 * k for k in range(60)], {H0 - 3600 * k: 80.0 for k in range(40)})
+    run_at(H0)
+    assert "broken sensors" not in capsys.readouterr().out
+
+
+def test_a_failing_check_for_broken_sensors_stops_nothing(env, static, monkeypatch, capsys):
+    write_hours(static, [H0 - 3600 * k for k in range(12)], {H0: 80.0, H0 - 3600: 80.0, H0 - 7200: 80.0})
+    monkeypatch.setattr(R, "failing_sensors", lambda *a: 1 / 0)
+    summary = run_at(H0)
+    assert "] the check for broken sensors failed (ZeroDivisionError)" in capsys.readouterr().out
+    assert summary["alerts"] and not summary["errors"]
+    assert len(rows("SELECT * FROM alert_status")) == len(static["zip_index"]["zips"])
+
+
 def test_orange_alert_cooldown_rerun_and_improving(env, static, capsys):
     target = target_sensor(static)
     affected = zips_using(static, target)
@@ -954,18 +1000,19 @@ def test_while_the_fetch_keeps_being_cut_short_every_sensor_is_still_read_in_tur
                      [(s, H0 + 2 * 3600) for s in b]]
 
 
-@pytest.mark.parametrize("seconds", [9.0, 10.0])
-def test_while_purpleair_stays_slow_the_zip_index_sensors_take_turns_first(env, static, monkeypatch, seconds):
-    """At 9 s a request, one more sensor than the ZIP index has is read each hour: every ZIP index
-    sensor every hour, and the neighbors one an hour in turn, so each is read within as many hours
-    as there are neighbors. At 10 s a request, fewer than the ZIP index's sensors: they take turns,
-    so none is ever more than an hour behind, and the neighbors, which only feed the forecast, are
-    not read (one turn over all the sensors together would leave more of the ZIP index's sensors
-    without the latest hour)."""
+@pytest.mark.parametrize("more_than_core", [1, -3])
+def test_while_purpleair_stays_slow_the_zip_index_sensors_take_turns_first(env, static, monkeypatch, more_than_core):
+    """When requests are so slow that one more sensor than the ZIP index has is read each hour: every
+    ZIP index sensor every hour, and the neighbors one an hour in turn, so each is read within as many
+    hours as there are neighbors. Slower still, when 3 fewer than the ZIP index's sensors are read: they
+    take turns, so none is ever more than an hour behind, and the neighbors, which only feed the
+    forecast, are not read (one turn over all the sensors together would leave more of the ZIP index's
+    sensors without the latest hour)."""
     sensors, core = R.fetch_set(static), R.core_sensors(static)
     neighbors = sorted(set(sensors) - set(core))
-    per_hour = math.ceil(R.FETCH_BUDGET_S / seconds)                   # requests that start within the 5 minutes
-    assert neighbors and per_hour == (len(core) + 1 if seconds == 9.0 else len(core) - 3)
+    per_hour = len(core) + more_than_core                              # requests that start within the 5 minutes
+    seconds = R.FETCH_BUDGET_S / (per_hour - 0.5)
+    assert neighbors and per_hour == math.ceil(R.FETCH_BUDGET_S / seconds)
     write_hours(static, [H0 - 3600], {})                               # every sensor read up to the hour before H0
     now, read = [0.0], []
 
@@ -982,7 +1029,7 @@ def test_while_purpleair_stays_slow_the_zip_index_sensors_take_turns_first(env, 
             latest = db.latest_sensor_hours()
         assert (stats["calls"], stats["skipped"]) == (per_hour, len(sensors) - per_hour)
         assert max(t - latest[s] for s in core) <= 3600
-        if seconds == 9.0:
+        if more_than_core > 0:
             assert sorted(read[:len(core)]) == core and read[len(core):] == [neighbors[k]]
         else:
             assert not set(read) & set(neighbors)
@@ -1130,7 +1177,7 @@ def test_when_no_sensor_can_be_read_the_hour_goes_on_but_the_run_fails(env, stat
 
 def test_out_of_points_fails_the_run_even_after_some_sensors_were_read(env, static, monkeypatch, capsys):
     hours = [H0 - k * 3600 for k in range(R.FETCH_HOURS - 1, -1, -1)]
-    order = R.fetch_set(static)
+    order = R.core_sensors(static)              # read first, before their neighbors
 
     def history(sid, start, end, **kw):
         if sid == order[2]:

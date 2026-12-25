@@ -1,0 +1,37 @@
+{
+ "written_by": "python -m alerts.zips",
+ "what": "Each count is one sensor at one date. Hours: its not-clean hours in the 30 days after the date.",
+ "dates": 34,
+ "first_date_local": "2024-02-15",
+ "last_date_local": "2026-11-01",
+ "days_ahead": 30,
+ "not_clean_cf1_ug_m3": 10.0,
+ "min_hours": 24,
+ "days_judged": 14,
+ "rules": {
+  "every_hour_failed": {
+   "left_out": 156,
+   "left_out_hours": 106379,
+   "left_out_passed": 174,
+   "left_out_but_80_percent_passed": 0,
+   "kept": 2007,
+   "kept_hours": 630635,
+   "kept_passed": 547009,
+   "kept_but_mostly_failed": 210,
+   "left_out_share_passed": 0.0016,
+   "kept_share_passed": 0.8674
+  },
+  "both_rules": {
+   "left_out": 344,
+   "left_out_hours": 174113,
+   "left_out_passed": 7729,
+   "left_out_but_80_percent_passed": 8,
+   "kept": 1819,
+   "kept_hours": 562901,
+   "kept_passed": 539454,
+   "kept_but_mostly_failed": 38,
+   "left_out_share_passed": 0.0444,
+   "kept_share_passed": 0.9583
+  }
+ }
+}

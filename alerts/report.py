@@ -5,11 +5,12 @@
 Every number below is read from a file a script wrote; nothing is typed by
 hand. Sources: alerts/eval/history_quote.json, dataset_summary.json,
 training.json, evaluation.json, message_test.json (after the message test),
-alerts/models/forecast_v1_meta.json, alerts/static/zip_index.json and
-alerts/static/sensors.json. Nothing is read from alerts/data (gitignored), so
+alerts/eval/sensor_rule_check.json, alerts/models/forecast_v1_meta.json,
+alerts/static/zip_index.json and alerts/static/sensors.json. Nothing is read from alerts/data (gitignored), so
 a checkout without it writes the same file. A missing source file stops the
-report with an error, except message_test.json: without it the message test is
-reported as pending.
+report with an error, except message_test.json, without which the message test
+is reported as pending, and sensor_rule_check.json, without which its item is
+left out.
 """
 from __future__ import annotations
 
@@ -450,22 +451,25 @@ def build() -> str:
     w("")
     # history_quote.json gives the registered counts; how many sensors the history download actually
     # returned data for comes from dataset_summary.json (the quote's in-range counts were the download plan).
-    active, failed = _dallas_active(zi)
+    active, failed, weak = _dallas_active(zi)
+    usable = active - failed - weak
+    weak_text = (f", and **{weak}** because {'its' if weak == 1 else 'their'} hours mostly failed them when the air was "
+                 f"not clean" if weak else "")
     w(f"- Outdoor PurpleAir sensors registered in Dallas County: **{q['outdoor_sensors_in_dallas_county']}**; that "
       f"returned history data for {C.HISTORY_START} to {C.HISTORY_END}: **{ds['dallas_county_sensors_with_any_row']}** "
       f"(**{ds['dallas_county_sensors_with_valid_hours']}** with at least one valid hour after cleaning); reporting in "
       f"the 30 days before the sensor list was fetched ({q['sensor_list_fetched_at_utc'][:10]}): **{active}**, of which "
       f"**{failed}** {'was' if failed == 1 else 'were'} left out because every hour {'it' if failed == 1 else 'they'} "
-      f"reported in the last 30 days of the history failed the cleaning rules, leaving **{active - failed}**.")
+      f"reported in the last 30 days of the history failed the cleaning rules{weak_text}, leaving **{usable}**.")
     fetched = date.fromisoformat(q["sensor_list_fetched_at_utc"][:10])
     bc = _sensors_by_county(zi)
     when = fetched.strftime("%B %Y")
-    if bc["read_dallas"] == active - failed:
+    if bc["read_dallas"] == usable:
         where = (f"the {bc['read_dallas']} in the county that were reporting usable data when we checked in {when} "
                  f"({q['outdoor_sensors_in_dallas_county']} have been registered there) and "
                  f"{bc['read'] - bc['read_dallas']} in neighboring counties")
     else:
-        where = (f"{bc['read_dallas']} of them in the county ({active - failed} Dallas County sensors were reporting "
+        where = (f"{bc['read_dallas']} of them in the county ({usable} Dallas County sensors were reporting "
                  f"usable data when we checked in {when}; {q['outdoor_sensors_in_dallas_county']} have been "
                  f"registered there)")
     w(f"  > Sentence: \"Every hour, Shared Skies Alerts reads {bc['read']} public outdoor PurpleAir sensors in and "
@@ -479,16 +483,16 @@ def build() -> str:
       f"orange. After an alert it waits {C.COOLDOWN_H} hours before the ZIP code's next one, unless the air gets worse "
       f"than that alert said or turns bad again after the note that the alert is over.\"")
     zc = zi["counts"]
-    w(f"- Dallas County ZIP codes covered: **{zc['zips']}**; with a sensor inside or within {C.ZIP_BUFFER_KM:g} km: "
+    w(f"- Dallas County ZIP codes covered: **{zc['zips']}**; with a working sensor inside or within {C.ZIP_BUFFER_KM:g} km: "
       f"**{zc['zips_with_sensor_inside_or_within_buffer']}**; the other **{zc['zips_using_nearest']}** use the nearest "
-      f"sensor, and **{zc['zips_with_distance_note']}** of those carry the distance note (nearest sensor more than "
+      f"working sensor, and **{zc['zips_with_distance_note']}** of those carry the distance note (that sensor more than "
       f"{C.DISTANCE_NOTE_KM:g} km away).")
     noted = zc["zips_with_distance_note"]
     far = (f"for all {noted} of them, so their emails say" if noted == zc["zips_using_nearest"] else
            f"for {noted} of them, and those emails say")
     w(sentence(f"Of Dallas County's {zc['zips']} ZIP codes, {zc['zips_with_sensor_inside_or_within_buffer']} have a "
-               f"sensor inside them or within {C.ZIP_BUFFER_KM:g} km; the other {zc['zips_using_nearest']} use the "
-               f"nearest sensor, which is more than {C.DISTANCE_NOTE_KM:g} km away {far} how far it is."))
+               f"working sensor inside them or within {C.ZIP_BUFFER_KM:g} km; the other {zc['zips_using_nearest']} use the "
+               f"nearest working sensor, which is more than {C.DISTANCE_NOTE_KM:g} km away {far} how far it is."))
     other = bc["used_other_counties"]
     n_other = sum(n for _, n in other)
     counties = "neighboring county" if len(other) == 1 else "neighboring counties"
@@ -501,6 +505,9 @@ def build() -> str:
       f"use only sensors outside Dallas County.")
     w(sentence(f"Many of the nearest sensors are in neighboring counties: for {bc['zips_outside_only']} of Dallas "
                f"County's {zc['zips']} ZIP codes, every sensor the alerts use is outside the county."))
+    if rc := _load("sensor_rule_check.json"):
+        for line in rule_check_lines(rc, len(zc["excluded_failed_when_not_clean"])):
+            w(line)
     w("")
     w("## How we tested it")
     w("")
@@ -662,9 +669,31 @@ def _months(rng):
     return f"{a.strftime('%B %Y')} to {b.strftime('%B %Y')}"
 
 
-def _dallas_active(zi) -> tuple[int, int]:
+def rule_check_lines(rc: dict, left_out: int) -> list[str]:
+    """The broken-channel rule of the ZIP index (alerts.zips.rule_check) and its sentence."""
+    new, before = rc["rules"]["both_rules"], rc["rules"]["every_hour_failed"]
+    added = (new["left_out_passed"] - before["left_out_passed"]) / (new["left_out_hours"] - before["left_out_hours"])
+    return [
+        f"- Sensors with a broken channel (`eval/sensor_rule_check.json`): the ZIP codes also use none of "
+        f"**{left_out}** sensors in the eight counties whose hours mostly failed the cleaning rules when the air was "
+        f"not clean (a channel at {rc['not_clean_cf1_ug_m3']:g} µg/m³ or more) in the last {rc['days_judged']} days of "
+        f"the history. Tried on {rc['dates']} dates from {rc['first_date_local']} to {rc['last_date_local']}, judging "
+        f"by the days before each date only: in the next {rc['days_ahead']} days, "
+        f"**{pct(added, 1)}** of such hours passed at the sensors this rule adds to those left out and "
+        f"**{pct(new['kept_share_passed'], 1)}** at the ones kept ({pct(before['kept_share_passed'], 1)} without this "
+        f"rule).",
+        sentence(f"We leave out sensors with a broken channel, which can look fine until the air gets worse: in "
+                 f"{rc['dates']} monthly checks on past data, the sensors this rule finds passed our quality checks in "
+                 f"only {pct(added)} of the hours of the next {rc['days_ahead']} days in which one of their two "
+                 f"channels read {rc['not_clean_cf1_ug_m3']:g} µg/m³ or more, and the sensors we kept in "
+                 f"{pct(new['kept_share_passed'])}."),
+    ]
+
+
+def _dallas_active(zi) -> tuple[int, int, int]:
     """(Dallas County sensors reporting in the 30 days before the sensor list was fetched, how many of
-    them the ZIP index left out because every hour they reported late in the history failed cleaning)."""
+    them the ZIP index left out because every hour they reported late in the history failed cleaning, and
+    how many because their hours mostly failed it when the air was not clean)."""
     sens = json.loads((C.STATIC / "sensors.json").read_text())
     from datetime import datetime
     fetched = int(datetime.fromisoformat(sens["fetched_at_utc"]).timestamp())
@@ -672,8 +701,9 @@ def _dallas_active(zi) -> tuple[int, int]:
     active = {s["sensor_index"] for s in sens["sensors"]
               if s["county_fips"] == C.OPERATING_COUNTY and s.get("two_channel", True)
               and (s.get("last_seen") or 0) >= cut}
-    failed = {int(k) for k in zi["counts"].get("excluded_failed_cleaning", {})}
-    return len(active), len(active & failed)
+    failed, weak = ({int(k) for k in zi["counts"].get(f"excluded_{why}", {})}
+                    for why in ("failed_cleaning", "failed_when_not_clean"))
+    return len(active), len(active & failed), len(active & weak)
 
 
 def _sensors_by_county(zi) -> dict:

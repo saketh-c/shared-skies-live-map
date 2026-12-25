@@ -46,6 +46,12 @@ CORR_SLOPE, CORR_RH, CORR_INTERCEPT = 0.524, -0.0862, 5.75
 # PM2.5 range as at least 1,000 µg/m³. Some sensors in the history were stuck at thousands of
 # µg/m³ with both channels agreeing, which the A/B rule cannot catch.
 PA_CF1_MAX = 1000.0            # µg/m³
+# A sensor whose hours mostly fail these rules when the air is not clean, added to the spec's rules
+# (DIFFERENCES_FROM_SPEC.md, item 4): one of its channels is usually dead or drifting. In clean air a
+# channel that reads about 0 is less than AB_ABS_DIFF from the good one, so the A/B rule passes the sensor.
+NOT_CLEAN_CF1 = 10.0           # µg/m³: an hour counts as not clean if either channel's cf_1 is this high
+NOT_CLEAN_MIN_HOURS = 24       # with fewer such hours a sensor is not judged
+NOT_CLEAN_DAYS = 14            # the ZIP index judges the last days of the history
 
 # ── AQI levels ───────────────────────────────────────────────────────────────
 LEVEL1 = 35.5                  # orange, Unhealthy for Sensitive Groups

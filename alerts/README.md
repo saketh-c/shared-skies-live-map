@@ -37,8 +37,9 @@ written by a script from a JSON file. Anything that differs from the build spec 
    * **orange** if any of the ZIP's sensors has a chance at or above the threshold, or already reads orange
      (the sensor-first rule); **red** (or **purple**) if any already reads red (or purple);
    * the ZIP's sensors are those inside it or within 1.5 km; with none, the nearest sensor, plus a distance
-     note when it is more than 2 km away (`static/zip_index.json`, built by `zips.py`; a sensor whose every
-     hour in November 2026 failed the cleaning rules is left out);
+     note when it is more than 2 km away (`static/zip_index.json`, built by `zips.py`; a sensor whose hours
+     late in November 2026 failed the cleaning rules, all of them or most of those when the air was not clean,
+     is left out);
    * a sensor more than 2 hours out of date is ignored; a ZIP with no current sensor shows "No current data";
    * after an alert, a pause: the ZIP's next one waits 6 hours, unless the air is worse than that alert said
      (orange now after only a chance of it, then red, purple, Hazardous) or a sensor shows bad air after the note
@@ -276,11 +277,36 @@ hour. The cron schedule stays as the backup that starts the chain again if a lin
 
 It cannot run away (`timer.py`): only one timer waits at a time; a timer that did not really wait (a deleted
 environment, say) starts nothing and shows as a failed run; and no timer starts a run when 36 have started in the
-last 24 hours. An hour costs 200 to 240 PurpleAir points by PurpleAir's published prices (40 sensors, one new hour
-each), about 145,000 to 175,000 a month, and a second run in the same hour asks only for what is still missing.
+last 24 hours. An hour costs 195 to 234 PurpleAir points by PurpleAir's published prices (39 sensors, one new hour
+each), about 142,000 to 171,000 a month, and a second run in the same hour asks only for what is still missing.
 
 To stop it, set the repository variable `ALERTS_TIMER` to `off`. To start it again, delete that variable and run
 *Alerts hourly* by hand.
+
+### When a sensor breaks
+
+A PurpleAir sensor has two channels, and often only one of them breaks. In clean air nobody notices. When the air
+gets worse the channels disagree, the cleaning rules drop the sensor's hours, and a ZIP code with no other sensor
+shows "No current data" just when it matters. So the ZIP index leaves such sensors out (item 4 of
+`DIFFERENCES_FROM_SPEC.md`), and each hourly run's log names the ones it still uses that did this in the last 7
+days, in a line that starts with `broken sensors:`.
+
+To leave those out too, the ZIP index needs a newer history (with the old one in `alerts/data`, or all of it is
+downloaded again):
+
+1. Set `HISTORY_END` in `config.py` to yesterday. The rules judge the last 14 and 30 days before that date, so with
+   a date after the last downloaded hour there is nothing to judge, and every broken sensor comes back.
+2. Run `python -m alerts.sensors --refresh`, then `python -m alerts.download --from <the first day not downloaded
+   yet>`. That prints the price; add `--approved` once it is approved. (Without `--from` it asks for up to 180 days
+   per sensor again.)
+3. Run `python -m alerts.dataset` and `python -m alerts.zips`, and check that the printed lists have the sensors the
+   log named.
+4. Put `config.py` and `eval/dataset_summary.json` back, because they describe the data the model was trained and
+   tested on, and run `python -m alerts.report`.
+5. Commit `static/zip_index.json`, its copy in `frontend/src/data/`, `static/sensors.json`,
+   `eval/sensor_rule_check.json` and `eval/REPORT_NUMBERS.md` together, at a time when no ZIP code that gets another
+   sensor has an open alert: a clean new sensor would close it with a note that the alert is over. The hourly job
+   uses the new index from its next run, the Alerts tab once Vercel has built it.
 
 ## 10-minute test plan
 
@@ -353,8 +379,8 @@ Render has `ALERTS_DRY_RUN=false` and `ALERTS_TEST_INBOX` set to an inbox you ca
   show how many unconfirmed sign-ups it deleted, and an error that stops a run shows only its type and where in
   the code it happened.
 * **Sensor coverage.** Many Dallas County ZIP codes have no PurpleAir sensor inside them. Their alerts come
-  from the nearest sensor, often one in a neighboring county, and the email says how far away it is. For some
-  ZIP codes every sensor used is outside Dallas County; the counts are in `eval/REPORT_NUMBERS.md`.
+  from the nearest working sensor, often one in a neighboring county, and the email says how far away it is. For
+  some ZIP codes every sensor used is outside Dallas County; the counts are in `eval/REPORT_NUMBERS.md`.
 
 ## Before launch: native Spanish speaker review
 

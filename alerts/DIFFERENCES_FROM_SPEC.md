@@ -56,10 +56,17 @@ left a choice open and we had to pick. Update the written report to match.
    range rule, or one channel broken so that the A/B rule drops every hour) is treated as gone, like a sensor
    that stopped reporting. Otherwise its ZIPs would show "No current data" for good, while a working sensor
    farther away can serve them with the distance note. Two such sensors, both stuck, were the only sensors
-   for many central and southern Dallas ZIPs. The list is in `static/zip_index.json`
-   (`counts.excluded_failed_cleaning`). A sensor that breaks after November is still handled only by the
-   2-hour stale rule, so rebuild the index (`python -m alerts.dataset`, then `python -m alerts.zips`) after a
-   new history download.
+   for many central and southern Dallas ZIPs.
+   Since December 25, 2026 the same goes for a sensor whose hours mostly failed when the air was not clean: in
+   the last 14 days of the history, fewer than half of at least 24 hours in which either channel read 10 µg/m³
+   (cf_1) or more passed the cleaning rules. One of its channels is usually dead or drifting. The A/B rule does
+   not see a dead one in clean air, where the channels are less than 5 µg/m³ apart anyway, so the sensor looked
+   fine and its ZIPs lost their reading just when the air got worse. `eval/sensor_rule_check.json` tries the rule on
+   the history, judging by the days before each date only, and `REPORT_NUMBERS.md` has the result.
+   Both lists are in `static/zip_index.json` (`counts.excluded_failed_cleaning` and
+   `counts.excluded_failed_when_not_clean`). The sensors left out may still be read as neighbors for the
+   forecast, as in training. A sensor that breaks later is handled only by the 2-hour stale rule, and the
+   hourly log names it (*When a sensor breaks* in the README).
 5. **Weather timing and source.** Features for hour t (the PurpleAir average from t to t+1 h) use the weather
    stamped t+1 h, the end of that hour, when the forecast is made; the correction's RH fallback uses the same
    stamp. Training uses the Open-Meteo historical archive (ERA5 reanalysis) as the spec says; the hourly job

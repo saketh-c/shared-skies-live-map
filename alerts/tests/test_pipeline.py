@@ -583,6 +583,38 @@ def test_the_orange_nowcast_hours_are_counted_out_of_the_hours_with_a_nowcast():
     assert "of those sensor-hours" not in text
 
 
+@pytest.mark.parametrize("weak, words, left", [
+    (0, "failed the cleaning rules, leaving **9**.", 9),
+    (1, "failed the cleaning rules, and **1** because its hours mostly failed them when the air was not clean, "
+        "leaving **8**.", 8),
+    (3, "failed the cleaning rules, and **3** because their hours mostly failed them when the air was not clean, "
+        "leaving **6**.", 6),
+])
+def test_the_report_counts_the_sensors_left_out_for_each_reason(monkeypatch, weak, words, left):
+    monkeypatch.setattr(R, "_dallas_active", lambda zi: (11, 2, weak))
+    text = R.build()
+    assert words in text
+    assert (f"({left} Dallas County sensors were reporting usable data when we checked in " in text
+            or f"the {left} in the county that were reporting usable data when we checked in " in text)
+
+
+def test_the_report_gives_the_check_of_the_broken_channel_rule():
+    c = json.loads((C.EVAL / "sensor_rule_check.json").read_text())
+    zi = json.loads((C.STATIC / "zip_index.json").read_text())
+    new, old = c["rules"]["both_rules"], c["rules"]["every_hour_failed"]
+    text = R.build()
+    assert f"use none of **{len(zi['counts']['excluded_failed_when_not_clean'])}** sensors in the eight counties" in text
+    added = (new["left_out_passed"] - old["left_out_passed"]) / (new["left_out_hours"] - old["left_out_hours"])
+    assert (f"**{R.pct(added, 1)}** of such hours passed at the sensors this rule adds to those left out and "
+            f"**{R.pct(new['kept_share_passed'], 1)}** at the ones kept ({R.pct(old['kept_share_passed'], 1)} without "
+            f"this rule).") in text
+
+
+def test_the_committed_report_is_what_the_files_give():
+    """If this fails, a file the report reads has changed: run python -m alerts.report."""
+    assert (C.EVAL / "REPORT_NUMBERS.md").read_text(encoding="utf-8") == R.build()
+
+
 def test_the_y_line_says_when_the_warned_events_got_their_alert():
     assert R.lead_clause(29, 81) == ("; 29 of the 81 warned events got their alert at least 1 hour before onset, "
                                      "the rest in the onset hour.")

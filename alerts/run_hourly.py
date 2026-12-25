@@ -30,6 +30,8 @@ Each run:
     code 1.
  3. Stale rule: a sensor whose latest valid hour is more than 2 hours old is
     ignored; a ZIP with no fresh sensor gets "No current data" and no alert.
+    A sensor with a broken channel keeps going stale when the air gets worse:
+    the log names those (failing_sensors), so the ZIP index can drop them.
  4. Per ZIP (its sensors: inside it or within 1.5 km, else the nearest one):
     level 1 (orange) if any sensor's probability >= the threshold or any
     NowCast >= 35.5; level 2 (red, or purple at 125.5) if any NowCast >= 55.5
@@ -328,6 +330,37 @@ def fetch_problem(stats: dict) -> str | None:
         return (f"the PurpleAir fetch reached its {FETCH_BUDGET_S // 60}-minute limit, so "
                 f"{sensors_text(skipped)} not read this hour")
     return None
+
+
+def failing_sensors(db, sensors: list[int], t_now: int) -> dict[int, tuple[int, int]]:
+    """The sensors of `sensors` whose hours mostly failed the cleaning rules when the air was not
+    clean, in the days of readings the database keeps (C.SENSOR_HOURLY_KEEP_DAYS, up to hour t_now):
+    {sensor: (those hours, how many of them passed)}. The ZIP index leaves out the sensors that did
+    so in the history (alerts.zips), but it cannot know of one that broke later."""
+    n = C.SENSOR_HOURLY_KEEP_DAYS * 24
+    first = t_now - (n - 1) * 3600
+    col = {s: j for j, s in enumerate(sensors)}
+    a, b = np.full((n, len(sensors)), np.nan), np.full((n, len(sensors)), np.nan)
+    for r in db.sensor_hourly_since(first):
+        i, j = (int(r["time_utc"]) - first) // 3600, col.get(int(r["sensor_index"]))
+        if j is not None and i < n:
+            a[i, j], b[i, j] = (np.nan if r[k] is None else float(r[k]) for k in ("pm25_cf_1_a", "pm25_cf_1_b"))
+    pm = F.clean_and_correct(a, b, np.full(a.shape, 50.0), np.nan)["pm"]   # which humidity makes no difference here
+    hours, passed = F.not_clean_hours(a, b, pm)
+    return {int(sensors[j]): (int(hours[j]), int(passed[j])) for j in np.flatnonzero(F.mostly_fails(hours, passed))}
+
+
+def log_failing_sensors(db, sensors: list[int], t_now: int) -> None:
+    """Name the failing_sensors in the log. This check must never stop the hour's alerts."""
+    try:
+        failing = failing_sensors(db, sensors, t_now)
+    except Exception as e:
+        log(f"the check for broken sensors failed ({type(e).__name__})")
+        return
+    if failing:
+        log(f"broken sensors: of the hours when their air was not clean in the last {C.SENSOR_HOURLY_KEEP_DAYS} days, "
+            f"most failed the cleaning rules (see 'When a sensor breaks' in alerts/README.md): "
+            + ", ".join(f"{s} ({passed} of {hours} hours passed)" for s, (hours, passed) in failing.items()))
 
 
 # ── Forecast ─────────────────────────────────────────────────────────────────
@@ -1076,6 +1109,7 @@ def run(now: datetime | None = None, skip_fetch: bool = False, weather_frames: d
                 fetch_error = fetch_problem(fs)
             fc = forecast(db, static, sensors, t_now, weather_frames)
             log(f"forecast: {int(fc['fresh'][-1].sum())} fresh sensors, {len(fc['prob'])} probabilities")
+            log_failing_sensors(db, core, t_now)
             # No sensor the ZIP codes use is current: every ZIP code shows "No current data".
             no_current = not any(fc["fresh"][-1, fc["col"][s]] for s in core if s in fc["col"])
             subs = db.confirmed_subscriptions()
